@@ -12,6 +12,7 @@ import {generateVapid} from '../scripts/notifications-setup.mjs';
 import {digest,randomToken,sign,totpCode} from '../worker/security.mjs';
 import {dispatchReviewPush} from '../worker/reviews.mjs';
 import {todaySP} from '../worker/domain.mjs';
+const lastBusinessDay=()=>{const d=new Date(todaySP()+'T12:00:00Z');if(d.getUTCDay()===0)d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10);};
 
 const origin='https://fine-form.test',key='reviews-test-only-admin-key-at-least-thirty-two-characters',secret='GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 const encode=bytes=>Buffer.from(bytes).toString('base64url');
@@ -137,10 +138,10 @@ test('inscrição após entrega gera um convite; falha temporária reprocessa e 
 });
 test('conclusão de visita Care vinculada ao pedido também cria um único convite',async t=>{
  const f=await fixture(t);
- const created=await f.call('/api/admin/subscriptions',{method:'POST',body:{name:'Mariana Care',phone:'11900009922',model:'Modelo Care',planId:'careEssential',paidConfirmed:true,startsOn:todaySP()}});
+ const created=await f.call('/api/admin/subscriptions',{method:'POST',body:{name:'Mariana Care',phone:'11900009922',model:'Modelo Care',planId:'careEssential',paidConfirmed:true,startsOn:lastBusinessDay()}});
  assert.equal(created.status,201);const s=created.data.subscription,token=randomToken();
- const requested=await f.call('/api/subscriptions/'+s.id+'/requests',{method:'POST',token:created.data.portalToken,body:{creditKind:'premium',date:todaySP(),time:'',flexibleDate:true,ack:true,submissionToken:token}});
- assert.equal(requested.status,201);const q={...requested.data.quote,token};await f.enroll(q,await browser());assert.equal((await f.update(q,'accepted')).status,200);
+ const requested=await f.call('/api/subscriptions/'+s.id+'/requests',{method:'POST',token:created.data.portalToken,body:{creditKind:'premium',date:'',time:'',flexibleDate:true,ack:true,submissionToken:token}});
+ assert.equal(requested.status,201);const q={...requested.data.quote,token};await f.enroll(q,await browser());assert.equal((await f.call('/api/admin/quotes/'+q.id,{method:'PATCH',body:{version:q.version,status:'accepted',scheduledDate:lastBusinessDay()}})).status,200);
  const visit=await f.db.prepare('SELECT * FROM visits WHERE quote_id=?').bind(q.id).first();
  const result=await f.call('/api/admin/visits/'+visit.id,{method:'PATCH',body:{version:visit.version,status:'completed'}});assert.equal(result.status,200);
  assert.equal((await f.call('/api/quotes/'+q.id+'/review',{token})).data.eligible,true);assert.equal((await f.db.prepare('SELECT COUNT(*) n FROM customer_push_jobs WHERE quote_id=?').bind(q.id).first()).n,1);

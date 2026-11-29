@@ -10,7 +10,8 @@ let mf,db,cookie,csrf,ip=1;
 import {applyMigrations} from './helpers/database.mjs';
 const key='test-only-64-character-admin-key-used-in-local-integration-tests-01';
 const token=()=>Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
-const date=todaySP();
+const lastBusinessDay=()=>{const d=new Date(todaySP()+'T12:00:00Z');if(d.getUTCDay()===0)d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10);};
+const date=lastBusinessDay();
 const nextSunday=()=>{const day=new Date(todaySP()+'T12:00:00Z');day.setUTCDate(day.getUTCDate()+((7-day.getUTCDay())%7||7));return day.toISOString().slice(0,10);};
 async function call(path,{method='GET',body,auth=false,cap,origin='http://localhost',address}={}){
  await vehicleFixture(db,path,body);
@@ -152,7 +153,7 @@ test('reagendamento sincroniza visita e bloqueia conclusão futura ou fora do ci
  const active=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{name:'Agenda teste',phone:'11900000007',model:'Audi teste',planId:'careEssential',paidConfirmed:true,startsOn:date}}),s=active.data.subscription,cap=active.data.portalToken;
  const saved=await call('/api/subscriptions/'+s.id+'/requests',{method:'POST',cap,body:selection({creditKind:'premium'})}),id=saved.data.quote.id;
  await call('/api/admin/quotes/'+id,{method:'PATCH',auth:true,body:{version:1,status:'accepted',scheduledDate:date}});
- const tomorrow=new Date(new Date(date+'T12:00:00Z').getTime()+86400000).toISOString().slice(0,10);
+ const next=new Date(todaySP()+'T12:00:00Z');do{next.setUTCDate(next.getUTCDate()+1);}while(next.getUTCDay()===0);const tomorrow=next.toISOString().slice(0,10);
  const changed=await call('/api/admin/quotes/'+id,{method:'PATCH',auth:true,body:{version:2,scheduledDate:tomorrow,scheduledTime:'10:00'}});assert.equal(changed.status,200);
  const view=(await call('/api/subscriptions/'+s.id,{cap})).data.subscription;assert.equal(view.visits[0].date,tomorrow);assert.equal(view.visits[0].time,'10:00');
  assert.equal((await call('/api/admin/quotes/'+id,{method:'PATCH',auth:true,body:{version:3,status:'completed'}})).status,400);
@@ -161,7 +162,7 @@ test('reagendamento sincroniza visita e bloqueia conclusão futura ou fora do ci
 test('cliente que retorna após intervalo ganha um mês a partir da nova data',async()=>{
  const old=String(Number(date.slice(0,4))-1)+'-01-31';
  const active=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{name:'Intervalo teste',phone:'11900000008',model:'Peugeot teste',planId:'careEssential',paidConfirmed:true,startsOn:old}}),s=active.data.subscription;
- const renewed=await call('/api/admin/subscriptions/'+s.id+'/renew',{method:'POST',auth:true,body:{version:1,paidConfirmed:true}});assert.equal(renewed.status,200);assert.equal(renewed.data.subscription.cycle.starts_on,date);assert.equal(renewed.data.subscription.cycle.ends_on,nextMonth(date));
+ const renewed=await call('/api/admin/subscriptions/'+s.id+'/renew',{method:'POST',auth:true,body:{version:1,paidConfirmed:true}});assert.equal(renewed.status,200);assert.equal(renewed.data.subscription.cycle.starts_on,todaySP());assert.equal(renewed.data.subscription.cycle.ends_on,nextMonth(todaySP()));
 });
 test('novos links revogam as capacidades anteriores e produção exige o autenticador',async()=>{
  const body=selection(),saved=await call('/api/quotes',{method:'POST',body}),id=saved.data.quote.id;

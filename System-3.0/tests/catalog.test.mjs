@@ -75,7 +75,7 @@ test('benefícios dos três cards Care são explícitos e correspondem às visit
   '2 Essenciais + 1 Premium',
   '2 Moto Premium'
  ]);
- assert.deepEqual(plans.map(p=>p.price),[229,309,269]);
+ assert.deepEqual(plans.map(p=>p.price),[229,309,169]);
  assert.deepEqual(plans.map(p=>p.visits),[2,3,2]);
 });
 test('economias dos três planos batem com os mesmos serviços avulsos',()=>{
@@ -152,9 +152,9 @@ test('plano separa mensalidade de adicionais para uma visita',()=>{
  assert.equal(quote.additional,459); // 399 + 149 - 89 de lavagem já no plano; bancos já incluídos
  assert.equal(quote.total,688);
  const plain=quoteFor({...sample,mode:'plan',plan:'careMoto',vehicle:'moto',service:'motoPremium'});
- assert.equal(plain.recurring,269);
+ assert.equal(plain.recurring,169);
  assert.equal(plain.additional,0);
- assert.equal(plain.total,269);
+ assert.equal(plain.total,169);
 });
 test('orientação sem serviço não herda total, e mensagem usa o mesmo orçamento',()=>{
  const guidance={...sample,mode:'guidance',service:'extra',extras:[],treatments:[]};
@@ -185,7 +185,7 @@ test('escopo de lavagem e oferta pública dos polimentos estão consistentes',as
   readFile('dist/assets/app.mjs','utf8'),
   readFile('dist/assets/booking.mjs','utf8')
  ]);
- assert.ok(app.includes("['polishLight','polishPremium','coating']"));
+ assert.ok(app.includes("['polishLight','polishPremium','coating','ceramicMaintenance','ceramicReview']"));
  assert.ok(!app.includes("[...polishIds,'coating'].map"));
  assert.ok(booking.includes("s.id!=='polishMedium'"));
  assert.equal(quoteFor({...sample,service:'polishLight',treatments:['fullClean']}).total,789);
@@ -196,4 +196,20 @@ test('escopo de lavagem e oferta pública dos polimentos estão consistentes',as
  assert.ok(plastico.description.length<220);
  assert.match(plastico.description,/cura/i);
  assert.match(plastico.description,/pneus, freios, banco, manoplas ou pedaleiras/);
+});
+
+test('manutenção cerâmica abate lavagem, substitui cera e não acumula com aplicação inicial',()=>{
+ for(const [id,price] of [['ceramicMaintenance',139],['ceramicReview',249]]){
+  assert.equal(quoteFor({...sample,service:id}).total,price);
+  assert.equal(quoteFor({...sample,service:'essential',treatments:[id]}).total,price);
+  assert.equal(quoteFor({...sample,service:'premium',treatments:[id]}).total,price+70);
+  assert.equal(quoteFor({...sample,mode:'plan',plan:'careEssential',treatments:[id]}).additional,price-89);
+  assert.equal(includedFor({...sample,treatments:[id]}).includes('wax'),false);
+  assert.deepEqual(normalizeTreatments({...sample,service:'coating',treatments:[id]}),[]);
+  assert.equal(availableTreatments({...sample,service:id}).some(x=>x.id==='coating'),false);
+ }
+ assert.deepEqual(normalizeTreatments({...sample,treatments:['ceramicMaintenance','ceramicReview']}),['ceramicReview']);
+ assert.equal(quoteFor({...sample,service:'polishPremium',treatments:['coating','ceramicMaintenance']}).total,1990);
+ assert.match(createSummary({...sample,service:'coating'}),/6 dias/);
+ assert.match(createSummary({...sample,service:'coating'}),/cortesia/);
 });

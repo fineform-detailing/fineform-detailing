@@ -1,5 +1,8 @@
 export const money = n => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:0,maximumFractionDigits:2}).format(n);
 export const polishIds = ['polishLight','polishMedium','polishPremium'];
+export const ceramicMaintenanceIds = ['ceramicMaintenance','ceramicReview'];
+export const ceramicAftercare = 'V-Paint: proteja da água por pelo menos 6 horas; cura total em 72 horas. A primeira lavagem deve ocorrer somente após 6 dias. No 4º dia, a Vonixx recomenda SiO2-Pro; manutenção a cada 30–45 dias. Se chover antes da cura total, seque cuidadosamente. Primeira Lavagem Essencial de acompanhamento por cortesia para vitrificações de pintura feitas na Fine Form, após o 6º dia, mediante agendamento.';
+const maintenanceNotice = 'Somente para revestimento cerâmico já aplicado, com cura e intervalo de lavagem respeitados. Confirme produto e data da aplicação. Não inclui reaplicação integral do vitrificador nem correção abrasiva.';
 const paintPreparation = ['Lavagem técnica e descontaminação da pintura conforme necessidade','Inspeção da pintura e teste para definir o processo'];
 const premiumPaintPreparation = ['Lavagem Essencial e descontaminação da pintura conforme necessidade',paintPreparation[1]];
 const paintNotice = 'O teste define os riscos que podem ser melhorados sem comprometer a pintura. Não inclui lixamento, retoque, repintura ou funilaria.';
@@ -22,14 +25,16 @@ const extraDetails = [
 ];
 const detailItems=sections=>sections.flatMap(section=>section.items);
 export const services = [
- {id:'essential',vehicle:'car',label:'Essencial',class:'Classe A',price:89,tag:'Manutenção bem-feita',description:'Lavagem externa, rodas, pneus, vidros e limpeza interna de manutenção.',includes:detailItems(essentialDetails),sections:essentialDetails,included:[],notice:'Cuidado de manutenção. Higienização profunda, cera e tratamentos de pintura são serviços separados.'},
- {id:'premium',vehicle:'car',label:'Premium',class:'Classe B',price:159,tag:'Mais detalhes e proteção',description:'Tudo da Essencial, mais frestas, emblemas, proteção dos plásticos internos e cera.',includes:detailItems(premiumDetails),sections:premiumDetails,included:['wax','interiorPlastic'],notice:'Higienização profunda, polimento, vitrificação e tratamento de marcas d’água são serviços separados.'},
+ {id:'essential',vehicle:'car',label:'Essencial',class:'Classe A',price:89,tag:'Manutenção bem-feita',description:'Lavagem externa, rodas, pneus, vidros e limpeza interna de manutenção.',includes:detailItems(essentialDetails),sections:essentialDetails,included:[],notice:'Cuidado de manutenção. Higienização profunda, cera e tratamentos de pintura são separados. Informe se há vitrificação: após a primeira lavagem permitida, usamos produtos compatíveis, sem abrasivos.'},
+ {id:'premium',vehicle:'car',label:'Premium',class:'Classe B',price:159,tag:'Mais detalhes e proteção',description:'Tudo da Essencial, mais frestas, emblemas, proteção dos plásticos internos e cera.',includes:detailItems(premiumDetails),sections:premiumDetails,included:['wax','interiorPlastic'],notice:'Higienização profunda, polimento, vitrificação e tratamento de marcas d’água são separados. Em pintura vitrificada, não aplicamos cera limpadora; a manutenção cerâmica pode substituir a cera.'},
  {id:'extra',vehicle:'car',label:'Extra',class:'PACOTE COMPLETO',price:1290,tag:'Cuidado completo',description:'Higienização profunda, cuidados externos, rodas, vidros e acabamento. Correção da pintura à parte.',includes:detailItems(extraDetails),sections:extraDetails,included:['wax','interiorPlastic','exteriorPlastic','leather','fabric','carpet','wheelIron','paintIron','glassCare'],covered:['fullClean'],notice:'Os bancos precisam de tempo para secar após a higienização. O prazo de entrega é combinado considerando essa secagem.'},
  {id:'fullClean',vehicle:'car',label:'Higienização completa',class:'Classe C',price:399,tag:'Interior renovado',description:'Higienização profunda dos bancos, carpete, tapetes e acabamentos internos, com secagem planejada.',includes:['Bancos de tecido por extração ou couro com limpeza e condicionamento compatível','Carpete acessível, tapetes e porta-malas vazio','Painel, console e forros','Limpeza e proteção dos plásticos internos','Lavagem Essencial'],included:['interiorPlastic','leather','fabric','carpet'],notice:'Prazo de secagem combinado. Teto e cintos dependem de avaliação específica. Sem desmontagem ou tratamento do ar-condicionado.'},
  {id:'polishLight',vehicle:'car',label:'Polimento de realce',class:'Classe C',price:390,tag:'Brilho e marcas leves',description:'Uma etapa para realçar o brilho e suavizar marcas superficiais, após avaliação da pintura.',includes:[...paintPreparation,'Uma etapa de polimento na pintura elegível','Finalização com cera compatível'],included:['wax','paintIron'],notice:paintNotice},
  {id:'polishMedium',vehicle:'car',label:'Polimento médio',class:'Classe C',price:690,tag:'Correção localizada',description:'Correção em até quatro peças, conforme teste e condição da pintura.',includes:[...paintPreparation,'Corte e refino nas peças acordadas, até quatro peças pintadas','Lavagem Essencial e finalização com cera compatível'],included:['wax','paintIron'],notice:paintNotice+' Para correção distribuída pelo carro inteiro, escolha o Premium.'},
  {id:'polishPremium',vehicle:'car',label:'Polimento Premium',class:'Classe C',price:990,tag:'Correção completa',description:'Corte, refino e lustro em toda a pintura elegível, definidos por teste.',includes:[...premiumPaintPreparation,'Tratamento de toda a pintura externa elegível','Corte, refino e lustro conforme a necessidade de cada área','Finalização com cera compatível'],included:['wax','paintIron'],notice:paintNotice+' As etapas respeitam o estado e a espessura disponível da pintura.'},
- {id:'coating',vehicle:'car',label:'Vitrificação de pintura',class:'Classe C',price:1390,preparedPrice:1000,tag:'Proteção cerâmica',description:'Preparação e aplicação de proteção cerâmica na pintura, com orientação de cura e manutenção.',includes:[...paintPreparation,'Polimento de realce incluído na preparação','Remoção de óleos e resíduos antes do revestimento','Aplicação manual, nivelamento e inspeção do revestimento cerâmico','Orientação de cura e manutenção conforme o produto utilizado'],included:['paintIron'],covered:['polishLight'],notice:'R$ 1.390 pelo atendimento completo. Com um polimento já contratado: acréscimo de R$ 1.000, sem repetir a preparação. Substitui a cera. Polimento Premium pode ser combinado, com abatimento do realce já incluído. Produto, condições de cura e entrega são combinados antes; vidros, rodas e plásticos não recebem este revestimento de pintura.'},
+ {id:'coating',vehicle:'car',label:'Vitrificação de pintura',class:'Classe C',price:1390,preparedPrice:1000,tag:'Proteção cerâmica',description:'Preparação e aplicação de proteção cerâmica na pintura, com orientação de cura e manutenção.',includes:[...paintPreparation,'Polimento de realce incluído na preparação','Remoção de óleos e resíduos antes do revestimento','Aplicação manual, nivelamento e inspeção do revestimento cerâmico','Orientação de cura e manutenção conforme o produto utilizado'],included:['paintIron'],covered:['polishLight'],notice:'R$ 1.390 pelo atendimento completo. Com um polimento já contratado: acréscimo de R$ 1.000, sem repetir a preparação. Substitui a cera. Polimento Premium pode ser combinado, com abatimento do realce já incluído. Produto, condições de cura e entrega são combinados antes; vidros, rodas e plásticos não recebem este revestimento de pintura. '+ceramicAftercare},
+ {id:'ceramicMaintenance',vehicle:'car',label:'Manutenção de vitrificação',class:'Classe C',price:139,tag:'Conservação cerâmica',description:'Lavagem Essencial compatível, inspeção e manutenção do revestimento existente com SiO2-Pro quando compatível.',includes:['Lavagem Essencial com shampoo compatível e secagem cuidadosa','Inspeção visual e avaliação da repelência','Aplicação de SiO2-Pro quando compatível com o revestimento','Revisão do acabamento'],included:[],notice:maintenanceNotice+' Intervalo recomendado para V-Paint: 30 a 45 dias.'},
+ {id:'ceramicReview',vehicle:'car',label:'Revisão cerâmica semestral',class:'Classe C',price:249,tag:'Revisão aprofundada',description:'Manutenção cerâmica com inspeção aprofundada e descontaminação compatível quando necessária.',includes:['Tudo da manutenção de vitrificação','Avaliação aprofundada da contaminação e da repelência','Descontaminação compatível quando indicada, sem polimento abrasivo','Revisão e orientação para próximas manutenções'],included:['paintIron'],covered:['ceramicMaintenance'],notice:maintenanceNotice+' Revisão sugerida a cada 6 meses, ajustada ao uso do veículo.'},
  {id:'motoPremium',vehicle:'moto',label:'Moto Premium',class:'Classe D',price:89,tag:'Cuidado em duas rodas',description:'Lavagem de carenagens, tanque, rodas acessíveis, banco e painel, com acabamento seguro.',includes:['Carenagens e tanque compatíveis','Para-lamas externos e faces acessíveis das rodas','Banco, espelhos e painel','Frestas externas acessíveis, secagem e cera em pintura compatível'],included:['wax'],notice:'Sem motor, inferior/chassi, corrente/transmissão, desmontagem, lubrificação ou manutenção mecânica. Sem pretinho nos pneus e sem acabamento escorregadio em banco, manoplas, pedaleiras ou freios.'}
 ];
 export const extras = [
@@ -46,7 +51,7 @@ export const extraPrice=(extra,vehicle)=>vehicle==='moto'&&extra.motoPrice?extra
 export const plans = [
  {id:'careEssential',vehicle:'car',name:'Care Essencial',visits:2,premium:1,essential:1,price:229,saving:19,description:'1 Premium + 1 Essencial'},
  {id:'careFrequent',vehicle:'car',name:'Care Premium',visits:3,premium:1,essential:2,price:309,saving:28,description:'2 Essenciais + 1 Premium'},
- {id:'careMoto',vehicle:'moto',name:'Care Moto',visits:2,premium:2,essential:0,price:269,saving:0,description:'2 Moto Premium'}
+ {id:'careMoto',vehicle:'moto',name:'Care Moto',visits:2,premium:2,essential:0,price:169,saving:9,description:'2 Moto Premium'}
 ];
 export const findService=id=>services.find(x=>x.id===(id==='correction'?'polishMedium':id));
 export const findPlan=id=>plans.find(x=>x.id===id);
@@ -66,13 +71,19 @@ export function normalizeTreatments(state){
  const chosenPolish=selected.filter(id=>polishIds.includes(id)).at(-1);
  selected=selected.filter(id=>!polishIds.includes(id)||id===chosenPolish);
  if(selected.includes('coating')) selected=selected.filter(id=>id!=='polishLight');
+ const prepIds=[...polishIds,'coating'];
+ if(ceramicMaintenanceIds.includes(base)) selected=selected.filter(id=>!prepIds.includes(id)&&!ceramicMaintenanceIds.includes(id));
+ else if(prepIds.includes(base)||selected.some(id=>prepIds.includes(id))) selected=selected.filter(id=>!ceramicMaintenanceIds.includes(id));
+ if(selected.includes('ceramicReview')) selected=selected.filter(id=>id!=='ceramicMaintenance');
  return selected;
 }
 export function availableTreatments(state){
  if(state.vehicle!=='car')return [];
  const base=baseFor(state),covered=findService(base)?.covered||[];
- return services.filter(s=>s.class==='Classe C'&&s.id!=='polishMedium'&&s.id!==base&&!covered.includes(s.id)&&!(polishIds.includes(base)&&polishIds.includes(s.id))&&!(normalizeTreatments(state).includes('coating')&&s.id==='polishLight'));
+ const selected=normalizeTreatments(state), prepIds=[...polishIds,'coating'];
+ return services.filter(s=>s.class==='Classe C'&&s.id!=='polishMedium'&&s.id!==base&&!covered.includes(s.id)&&!(polishIds.includes(base)&&polishIds.includes(s.id))&&!(selected.includes('coating')&&s.id==='polishLight')&&!(ceramicMaintenanceIds.includes(s.id)&&(prepIds.includes(base)||selected.some(id=>prepIds.includes(id))||ceramicMaintenanceIds.includes(base)||(s.id==='ceramicMaintenance'&&selected.includes('ceramicReview'))))&&!(prepIds.includes(s.id)&&ceramicMaintenanceIds.includes(base)));
 }
+export function hasCeramicMaintenance(state){return ceramicMaintenanceIds.includes(baseFor(state))||normalizeTreatments(state).some(id=>ceramicMaintenanceIds.includes(id));}
 export function hasCoating(state){return baseFor(state)==='coating'||normalizeTreatments(state).includes('coating');}
 export function treatmentPrice(id,state){
  const service=findService(id),base=baseFor(state),treatments=normalizeTreatments(state);
@@ -84,7 +95,7 @@ export function treatmentPrice(id,state){
 export function includedFor(state){
  const ids=[baseFor(state),...normalizeTreatments(state)];
  const included=[...new Set(ids.flatMap(id=>findService(id)?.included||[]))];
- return hasCoating(state)?included.filter(id=>id!=='wax'):included;
+ return (hasCoating(state)||hasCeramicMaintenance(state))?included.filter(id=>id!=='wax'):included;
 }
 export function extraPriceFor(extra,state){
  const price=extraPrice(extra,state.vehicle);
@@ -194,7 +205,8 @@ export function createSummary(state){
  const base=baseFor(state);
  if(base==='extra'||base==='fullClean'||treatments.includes('fullClean')||selected.some(x=>x.id==='fabric')) lines.push('','Podemos combinar a entrega considerando a secagem dos bancos.');
  if(selected.some(x=>x.id==='plasticCoating'))lines.push('','Revestimento cerâmico nos plásticos externos compatíveis, com preparação e prazo de cura a combinar.');
- if(hasCoating(state)) lines.push('','Vitrificação em substituição à cera, com prazo de cura a combinar.');
+ if(hasCoating(state)) lines.push('','Vitrificação em substituição à cera, com prazo de cura a combinar.',ceramicAftercare);
+ if(hasCeramicMaintenance(state)) lines.push('','Manutenção em revestimento existente: informar produto e data de aplicação. Sem cera limpadora ou polimento abrasivo.');
  lines.push('',quote.hasBase?'Podemos conferir a disponibilidade e confirmar as etapas desse orçamento?':'Pode avaliar minhas necessidades e indicar o orçamento adequado?','Aguardo seu retorno. Obrigado!');
  return lines.join('\n');
 }

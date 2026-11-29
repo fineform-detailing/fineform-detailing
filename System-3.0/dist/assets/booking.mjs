@@ -4,7 +4,7 @@ import {api,submissionToken,trackingUrl,saveBookmark,copyText,clearPendingSubmis
 import {preferredContact} from './contacts.mjs';
 import {PRIVACY_VERSION,DRAFT_TTL,readDraft} from './privacy-storage.mjs';
 import {REQUEST_NOTICE} from './business-stage.mjs';
-import {services,extras,plans,money,findService,findPlan,compatibleExtras,extraPrice,extraPriceFor,polishIds,availableTreatments,treatmentPrice,hasCoating,normalizeExtras,normalizeTreatments,includedFor,baseFor,todaySP,validDate,isBusinessDay,timesFor,validatePreference,createSummary,quoteFor} from './catalog.mjs';
+import {services,extras,plans,money,findService,findPlan,compatibleExtras,extraPrice,extraPriceFor,polishIds,availableTreatments,treatmentPrice,hasCoating,hasCeramicMaintenance,ceramicAftercare,normalizeExtras,normalizeTreatments,includedFor,baseFor,todaySP,validDate,isBusinessDay,timesFor,validatePreference,createSummary,quoteFor} from './catalog.mjs';
 const $=s=>document.querySelector(s);
 const content=$('#wizard-content'),form=$('#care-form');
 if(!form)throw new Error('Missing care form');
@@ -87,7 +87,8 @@ function stepDetails(){
  if(state.vehicle==='car'){
   const available=availableTreatments(state);
   if(available.length)html+='<section class="booking-treatments" aria-label="Tratamentos adicionais de pintura"><h3>Acrescente um tratamento de pintura</h3><fieldset class="fieldset-clean" style="margin-top:30px"><legend class="field-label legend">Tratamentos para combinar <small>(opcional)</small></legend>'+available.map(s=>{const price=treatmentPrice(s.id,state);return '<label class="extra-choice"><input type="checkbox" name="treatment" value="'+s.id+'" '+(state.treatments.includes(s.id)?'checked':'')+'><span><b>'+s.label+'</b><small>'+s.description+'</small><span class="option-price">'+money(price)+(price!==s.price?' · complemento':'')+'</span></span></label>';}).join('')+'</fieldset></section>';
-  if(hasCoating(state))html+='<p class="booking-inline-notice">A vitrificação substitui a cera. A cura e a entrega serão confirmadas na avaliação.</p>';
+  if(hasCoating(state))html+='<p class="booking-inline-notice">A vitrificação substitui a cera. '+esc(ceramicAftercare)+'</p>';
+  if(hasCeramicMaintenance(state))html+='<p class="booking-inline-notice">Informe a data e o produto da vitrificação nas observações. A manutenção é para revestimento existente e substitui a cera.</p>';
  }
  const s=findService(baseFor(state));if(s?.notice)html+='<p class="booking-inline-notice">'+s.notice+'</p>';
  return html;

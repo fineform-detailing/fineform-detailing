@@ -324,7 +324,8 @@ test('visão geral mantém indicadores operacionais sem total financeiro e prese
  assert.equal(Object.hasOwn(dashboard.data,'monthlyPayments'),false);
  assert.deepEqual(Object.keys(dashboard.data).sort(),['activeSubscriptions','expiring','quotes','today','todayVisits']);
  assert.equal(dashboard.data.activeSubscriptions,before.activeSubscriptions+1);
- assert.equal(dashboard.data.todayVisits,before.todayVisits+2);
+ // Both fixture visits are on the last business day, not today when today is Sunday.
+ assert.equal(dashboard.data.todayVisits,before.todayVisits+(date===todaySP()?2:0));
  assert.equal(dashboard.data.quotes.accepted,(before.quotes.accepted||0)+1);
  assert.deepEqual(dashboard.data.expiring,before.expiring);
  assert.deepEqual((await db.prepare('SELECT * FROM payment_receipts ORDER BY id').all()).results,receipts.results);

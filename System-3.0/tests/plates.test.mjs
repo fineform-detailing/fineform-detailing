@@ -5,6 +5,7 @@ import {Miniflare,Log,LogLevel} from 'miniflare';
 import {applyMigrations} from './helpers/database.mjs';
 import {createSummary,todaySP} from '../dist/assets/catalog.mjs';
 import {digest,REAUTH_SECONDS} from '../worker/security.mjs';
+const lastBusinessDay=()=>{const d=new Date(todaySP()+'T12:00:00Z');if(d.getUTCDay()===0)d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10);};
 let mf,db,cookie,csrf,ip=1,sequence=0,source;
 const key='test-only-in-person-registration-access-key-more-than-32-chars';
 const token=()=>Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
@@ -18,7 +19,7 @@ after(async()=>{await mf?.dispose();});
 async function quote(extra={}){const body=selection(extra),result=await call('/api/quotes',{method:'POST',body});assert.equal(result.status,201,JSON.stringify(result.data));return {q:result.data.quote,body};}
 const register=(q,extra={})=>call('/api/admin/quotes/'+q.id+'/plate',{method:'PATCH',auth:true,body:{version:q.version,plate:plate(),confirm:true,...extra}});
 const update=(q,extra={})=>call('/api/admin/quotes/'+q.id,{method:'PATCH',auth:true,body:{version:q.version,...extra}});
-async function care(extra={}){const result=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{name:'Cliente Care',phone:'11900001501',model:'Honda Civic',planId:'careEssential',plate:plate(),confirmVehicle:true,paidConfirmed:true,...extra}});assert.equal(result.status,201,JSON.stringify(result.data));return result.data;}
+async function care(extra={}){const result=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{name:'Cliente Care',phone:'11900001501',model:'Honda Civic',planId:'careEssential',plate:plate(),confirmVehicle:true,paidConfirmed:true,startsOn:lastBusinessDay(),...extra}});assert.equal(result.status,201,JSON.stringify(result.data));return result.data;}
 const request=(c,extra={})=>call('/api/subscriptions/'+c.subscription.id+'/requests',{method:'POST',cap:c.portalToken,body:selection({creditKind:'premium',...extra})});
 const subPlate=(s,newPlate,extra={})=>call('/api/admin/subscriptions/'+s.id+'/plate',{method:'PATCH',auth:true,body:{version:s.version,plate:newPlate,confirm:true,reason:'Correção conferida pessoalmente',...extra}});
 
@@ -26,9 +27,9 @@ test('cliente envia qualquer modalidade sem placa, e dados forjados não cadastr
  for(const mode of ['single','plan','guidance']){const {q,body}=await quote({mode,plan:'careEssential',plate:'FAL1A23',plateVerified:true,plate_verified_at:new Date().toISOString(),confirm:true});assert.equal(q.plate,null);assert.equal(q.plateVerified,false);assert.equal(q.selection.plate,undefined);assert.equal(q.selection.plateVerified,undefined);assert.doesNotMatch(createSummary(q.selection),/FAL1A23/);const again=await call('/api/quotes',{method:'POST',body:{...body,plate:{inventada:true}}});assert.equal(again.status,200);assert.equal(again.data.quote.id,q.id);}
 });
 test('orçamento pode ser aceito e agendado antes da chegada; iniciar requer cadastro presencial',async()=>{
- const {q}=await quote(),accepted=await update(q,{status:'accepted',scheduledDate:todaySP(),scheduledTime:'10:00'});assert.equal(accepted.status,200);const current=accepted.data.quote;
+ const {q}=await quote(),accepted=await update(q,{status:'accepted',scheduledDate:lastBusinessDay(),scheduledTime:'10:00'});assert.equal(accepted.status,200);const current=accepted.data.quote;
  for(const status of ['in_progress','ready','completed'])assert.equal((await update(current,{status})).status,409);
- const registered=await register(current,{plate:'abc-1234'});assert.equal(registered.status,200);const received=registered.data.quote;assert.equal(received.plate,'ABC1234');assert.equal(received.plateVerified,true);assert.equal(received.selection.plateVerified,true);assert.equal(received.scheduledDate,todaySP());assert.equal(received.budget.total,89);assert.equal(received.status,'accepted');
+ const registered=await register(current,{plate:'abc-1234'});assert.equal(registered.status,200);const received=registered.data.quote;assert.equal(received.plate,'ABC1234');assert.equal(received.plateVerified,true);assert.equal(received.selection.plateVerified,true);assert.equal(received.scheduledDate,lastBusinessDay());assert.equal(received.budget.total,89);assert.equal(received.status,'accepted');
  assert.equal((await update(received,{status:'in_progress'})).status,200);
 });
 test('conferência atualiza o mesmo link privado e guarda operador, data e histórico',async()=>{
@@ -82,7 +83,7 @@ test('uso do Care confere a placa física e não consome saldo de outro veículo
  const done=await call(path,{method:'POST',auth:true,body:{...body,checkedPlate:s.plate.toLowerCase()}});assert.equal(done.status,201);assert.equal(done.data.subscription.visits[0].plate,s.plate);assert.ok(done.data.subscription.visits[0].plateCheckedAt);assert.equal(done.data.subscription.cycle.credits.premium.done,1);
 });
 test('pedido Care e visita agendada exigem conferência para iniciar ou concluir',async()=>{
- const c=await care(),saved=await request(c),q=saved.data.quote,accepted=(await update(q,{status:'accepted',scheduledDate:todaySP()})).data.quote;
+ const c=await care(),saved=await request(c),q=saved.data.quote,accepted=(await update(q,{status:'accepted',scheduledDate:lastBusinessDay()})).data.quote;
  assert.equal((await update(accepted,{status:'in_progress'})).status,400);assert.equal((await update(accepted,{status:'completed',checkedPlate:'XYZ9Z99'})).status,409);
  const visit=await db.prepare('SELECT * FROM visits WHERE quote_id=?').bind(q.id).first();assert.equal((await call('/api/admin/visits/'+visit.id,{method:'PATCH',auth:true,body:{version:visit.version,status:'completed',checkedPlate:'XYZ9Z99'}})).status,409);
  const done=await update(accepted,{status:'completed',checkedPlate:c.subscription.plate});assert.equal(done.status,200);assert.ok(done.data.quote.plateCheckedAt);

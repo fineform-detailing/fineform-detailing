@@ -76,3 +76,45 @@ body[data-page="review"] .review-thanks .review-check{background:#e5f4e9;color:#
 @keyframes ff-seal-arrive{0%{opacity:0;transform:translateY(26px) scale(.76) rotate(-5deg)}100%{opacity:1;transform:translateY(0) scale(1) rotate(0)}}@keyframes ff-seal-halo{0%{opacity:0;transform:scale(.55)}100%{opacity:1;transform:scale(1)}}@keyframes ff-seal-star{0%{opacity:0;transform:translateY(-13px) scale(.2) rotate(-22deg)}65%{opacity:1;transform:translateY(0) scale(1.17) rotate(5deg)}100%{opacity:1;transform:scale(1) rotate(0)}}@keyframes ff-seal-check{0%{opacity:0;transform:scale(.15)}100%{opacity:1;transform:scale(1)}}@keyframes ff-seal-draw{to{stroke-dashoffset:0}}@keyframes ff-seal-spark{0%{opacity:0;transform:scale(.6)}50%{opacity:1}100%{opacity:.85;transform:scale(1)}}@keyframes ff-seal-shadow{from{opacity:0;transform:scale(.7)}to{opacity:.08;transform:scale(1)}}@keyframes ff-seal-copy{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .ff-review-seal.is-static :is(.ff-seal-bubble,.ff-seal-star,.ff-seal-halo,.ff-seal-check,.ff-seal-tick,.ff-seal-spark,.ff-seal-shadow){animation:none!important}.ff-review-seal.is-static .ff-seal-tick{stroke-dashoffset:0}
 @media(prefers-reduced-motion:reduce){.ff-review-seal :is(.ff-seal-bubble,.ff-seal-star,.ff-seal-halo,.ff-seal-check,.ff-seal-tick,.ff-seal-spark,.ff-seal-shadow),.ff-review-receipt-enter{animation:none!important;transform:none!important;opacity:1}.ff-seal-tick{stroke-dashoffset:0!important}.ff-seal-shadow{opacity:.08!important}}
+
+
+/* Fine Form — home card refresh: neutral surfaces, microfiber red accent. */
+body[data-page=home] .reviews-list .reviews-empty{
+  display:flex;flex-direction:column;align-items:flex-start;text-align:left;
+  min-height:0;padding:clamp(24px,4vw,42px);gap:14px;
+  background:#fff;border:1px solid #dedede;border-radius:20px;color:#0f0f0f;
+}
+body[data-page=home] .reviews-list .reviews-empty>span{
+  display:grid;place-items:center;width:42px;height:42px;
+  font-size:27px;line-height:1;color:#de141d;background:#fbe5e6;border-radius:12px;
+}
+body[data-page=home] .reviews-list .reviews-empty h3{
+  color:#0f0f0f;font-size:clamp(21px,3vw,28px);line-height:1.2;margin:0;
+}
+body[data-page=home] .reviews-list .reviews-empty p{
+  color:#595959;font-size:14px;line-height:1.65;max-width:54ch;margin:0;
+}
+body[data-page=home] #react-closing .closing-panel{
+  background:#0f0f0f;border:1px solid #0f0f0f;border-radius:24px;
+  color:#fff;text-align:left;padding:clamp(26px,5vw,52px);
+  box-shadow:none;
+}
+body[data-page=home] #react-closing .closing-panel.native-glow:before,
+body[data-page=home] #react-closing .closing-panel.native-glow:after{display:none}
+body[data-page=home] #react-closing .closing-panel h2{
+  color:#fff;font-size:clamp(28px,4vw,44px);line-height:1.14;max-width:18ch;
+}
+body[data-page=home] #react-closing .closing-panel h2 br{display:none}
+body[data-page=home] #react-closing .closing-panel p:not(.kicker){
+  color:#d1d1d1;font-size:15px;line-height:1.65;max-width:46ch;margin:18px 0 24px;
+}
+body[data-page=home] #react-closing .closing-panel .button.orange{
+  background:#de141d;border-color:#de141d;color:#fff;margin:0;
+  min-height:48px;max-width:100%;white-space:normal;
+}
+body[data-page=home] #react-closing .closing-panel .button.orange:hover{
+  background:#ad121a;border-color:#ad121a;
+}
+body[data-page=home] #react-closing .closing-panel .button.orange:focus-visible{
+  outline:3px solid #fff;outline-offset:4px;
+}

@@ -412,8 +412,8 @@ body[data-page="admin"] .ff-care-summary{
  body[data-page="admin"] .admin-metric:hover,
  body[data-page="admin"] .ff-recent-order:hover,
  body[data-page="admin"] .ff-care-summary:hover{
-  border-color:#f09599;
-  background:#fceaeb;
+  border-color:#f0c795;
+  background:#fcf4ea;
   transform:translateY(-2px);
  }
 }
@@ -456,7 +456,7 @@ body[data-page="admin"] .ff-section-heading h2{
  font-size:21px;
  letter-spacing:-.045em;
 }
-body[data-page="admin"] .ff-care-summary>i{background:#fbe5e6}
+body[data-page="admin"] .ff-care-summary>i{background:#fbf1e5}
 body[data-page="admin"] .ff-statistics-link{
  border-bottom:1px solid var(--ff-line);
  color:var(--ff-black);
@@ -620,7 +620,7 @@ body[data-page="admin"] #admin-view>.system-muted{
 }
 body[data-page="admin"] .system-input:focus,
 body[data-page="admin"] .admin-global-search:focus-within{
- border-color:#e44149;
+ border-color:#e98a16;
  outline:2px solid #fc9f2a40;
  outline-offset:1px;
 }

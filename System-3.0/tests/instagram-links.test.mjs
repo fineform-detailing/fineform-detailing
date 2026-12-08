@@ -18,7 +18,7 @@ test('estados de foco e toque da página de links usam a paleta Fine Form, sem h
  assert.match(css,/hover:none/);
  assert.match(css,/hover:not\(:active\)/);
  assert.match(css,/focus-visible\{/);
- assert.match(css,/outline:3px solid #a01118!important/);
+ assert.match(css,/outline:3px solid #985007!important/);
  assert.doesNotMatch(css,/\.links-request:hover\{background:#60c9b7/);
  assert.equal((css.match(/\{/g)||[]).length,(css.match(/\}/g)||[]).length);
 });

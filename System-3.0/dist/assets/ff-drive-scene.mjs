@@ -1,8 +1,8 @@
 import * as T from './ff-drive-three.mjs';
-import './ff-drive-gsap.js';
+import gsap from './ff-drive-gsap-core.mjs';
 export async function runDrive({stage,mark,white,done,signal,soundButton}){
- const gsap=window.gsap;if(!gsap||signal.aborted){done('unavailable');return}
-const scene=new T.Scene();scene.background=new T.Color(0xffffff);
+ if(!gsap||signal.aborted){done('unavailable');return}
+stage.dataset.phase='initializing';const scene=new T.Scene();scene.background=new T.Color(0xffffff);
 const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<700?1.6:1.8));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;stage.prepend(renderer.domElement);renderer.domElement.className='ff-drive-canvas';renderer.domElement.setAttribute('aria-hidden','true');
 const pmrem=new T.PMREMGenerator(renderer),studio=new T.Scene();
 studio.background=new T.Color(0x242b33);
@@ -105,5 +105,5 @@ const cleanup=()=>{if(disposed)return;disposed=true;if(tl)tl.kill();window.remov
 const lost=e=>{e.preventDefault();done('context-lost')};
 const toggleSound=()=>{if(sound)return;sound=true;soundButton.textContent='Som ligado';soundButton.setAttribute('aria-pressed','true');audio()};
 signal.addEventListener('abort',cleanup,{once:true});renderer.domElement.addEventListener('webglcontextlost',lost);window.addEventListener('resize',resize,{passive:true});soundButton?.addEventListener('click',toggleSound);
-try{resize();draw(0);await renderer.compileAsync(scene,camera);if(signal.aborted){cleanup();return}stage.dataset.engine='three-gsap';stage.classList.add('ff-drive-rendering');tl=gsap.timeline({onComplete:()=>done('complete')});tl.to(clock,{t:5.3,duration:5.3,ease:'none',onUpdate:()=>{if(signal.aborted)return;try{draw(clock.t)}catch{done('render-error')}}});return cleanup}catch(e){cleanup();throw e}
+try{resize();draw(0);await renderer.compileAsync(scene,camera);if(signal.aborted){cleanup();return}stage.dataset.phase='ready';stage.dataset.engine='three-gsap';stage.classList.add('ff-drive-rendering');tl=gsap.timeline({onComplete:()=>done('complete')});tl.to(clock,{t:5.3,duration:5.3,ease:'none',onUpdate:()=>{if(signal.aborted)return;try{draw(clock.t)}catch{done('render-error')}}});return cleanup}catch(e){cleanup();throw e}
 }

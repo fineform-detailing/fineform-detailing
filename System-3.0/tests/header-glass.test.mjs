@@ -32,5 +32,6 @@ test('estilo frosted glass preserva marca e menu, com ajuste mobile e texto mais
 });
 test('loader não foi removido e suas regras mantêm logo isolada',()=>{
  const intro=readFileSync(new URL('../src/intro/intro.css',import.meta.url),'utf8');
- assert.match(intro,/somente o simbolo transparente e transicao dissolve/);
+ assert.match(intro,/#ff-intro\.ff-drive-revealing/);
+ assert.match(intro,/\.ff-drive-mark/);
 });

@@ -1,6 +1,6 @@
 /* Fine Form: shared workspace navigation and task-based order detail. */
 body[data-page="admin"][data-layout="organized"]{
- --ff-surface:#fff;--ff-canvas:#f7f8f5;--ff-accent:#de141d;
+ --ff-surface:#fff;--ff-canvas:#f7f8f5;--ff-accent:#fc9f2a;
  --ff-soft:#fbe5e6;--ff-border:#e1e7e2;background:var(--ff-canvas);
 }
 body[data-layout="organized"] .ff-workspace{grid-template-columns:236px minmax(0,1fr)!important;max-width:1560px!important;background:var(--ff-canvas)!important}

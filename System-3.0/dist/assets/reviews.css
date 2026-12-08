@@ -26,7 +26,7 @@ body[data-page="review"] .rating-options{display:grid!important;grid-template-co
 body[data-page="review"] .rating-options label{border:0!important;background:transparent!important;border-radius:12px!important;min-width:0!important;min-height:66px!important;gap:3px;padding:6px 0;color:#7b8179!important;touch-action:manipulation}
 body[data-page="review"] .rating-star{width:clamp(30px,9vw,42px);height:auto;overflow:visible;transition:fill .18s ease,color .18s ease,transform .25s cubic-bezier(.2,.8,.2,1)}
 body[data-page="review"] .rating-options label.is-selected{color:#9e1018!important}
-body[data-page="review"] .rating-options label.is-selected .rating-star{fill:#de141d;color:#920f16}
+body[data-page="review"] .rating-options label.is-selected .rating-star{fill:#fc9f2a;color:#920f16}
 body[data-page="review"] .rating-options label.is-current .rating-star{animation:review-star-pop .42s cubic-bezier(.18,.9,.25,1.3) both}
 body[data-page="review"] .rating-options label.is-current .rating-number{font-weight:750;color:#7c0d13}
 body[data-page="review"] .rating-number{font-size:12px!important;line-height:1.3}
@@ -86,7 +86,7 @@ body[data-page=home] .reviews-list .reviews-empty{
 }
 body[data-page=home] .reviews-list .reviews-empty>span{
   display:grid;place-items:center;width:42px;height:42px;
-  font-size:27px;line-height:1;color:#de141d;background:#fbe5e6;border-radius:12px;
+  font-size:27px;line-height:1;color:#fc9f2a;background:#fbe5e6;border-radius:12px;
 }
 body[data-page=home] .reviews-list .reviews-empty h3{
   color:#0f0f0f;font-size:clamp(21px,3vw,28px);line-height:1.2;margin:0;
@@ -109,7 +109,7 @@ body[data-page=home] #react-closing .closing-panel p:not(.kicker){
   color:#d1d1d1;font-size:15px;line-height:1.65;max-width:46ch;margin:18px 0 24px;
 }
 body[data-page=home] #react-closing .closing-panel .button.orange{
-  background:#de141d;border-color:#de141d;color:#fff;margin:0;
+  background:#fc9f2a;border-color:#fc9f2a;color:#fff;margin:0;
   min-height:48px;max-width:100%;white-space:normal;
 }
 body[data-page=home] #react-closing .closing-panel .button.orange:hover{

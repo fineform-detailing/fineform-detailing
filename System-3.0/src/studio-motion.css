@@ -65,7 +65,7 @@
 
 /* The browser drives this line; unsupported browsers keep the plain header. */
 @supports(animation-timeline:scroll()){
- body[data-page=home] .site-header:after{content:"";position:absolute;pointer-events:none;height:2px;left:20px;right:20px;bottom:-1px;border-radius:5px;background:linear-gradient(90deg,#53c3b1,#287f70);transform:scaleX(0);transform-origin:left;animation:ff-reading-progress auto linear both;animation-timeline:scroll(root block)}
+ body[data-page=home] .site-header:after{content:"";position:absolute;pointer-events:none;height:2px;left:20px;right:20px;bottom:-1px;border-radius:5px;background:linear-gradient(90deg,#fc9f2a,#287f70);transform:scaleX(0);transform-origin:left;animation:ff-reading-progress auto linear both;animation-timeline:scroll(root block)}
  @keyframes ff-reading-progress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 }
 @media(hover:hover) and (pointer:fine){

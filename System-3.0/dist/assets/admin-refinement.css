@@ -1,7 +1,7 @@
 /* Fine Form 3.0 — acabamento do painel e movimento funcional. */
 /* Camada isolada após os estilos legados; não altera fluxos de negócio. */
 body[data-page="admin"][data-layout="organized"]{
- --ff-ui-ink:#171a18;--ff-ui-sub:#63706a;--ff-ui-line:#e5eae6;--ff-ui-accent:#de141d;
+ --ff-ui-ink:#171a18;--ff-ui-sub:#63706a;--ff-ui-line:#e5eae6;--ff-ui-accent:#fc9f2a;
  --ff-ui-ease:cubic-bezier(.2,.8,.2,1);
 }
 body[data-page="admin"] :is(button,a,summary){-webkit-tap-highlight-color:transparent}
@@ -36,7 +36,7 @@ body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .
 body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-order-panel[hidden]{display:none!important}
 body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-order-tabs>button{position:relative;transition:color .17s var(--ff-ui-ease),background-color .17s var(--ff-ui-ease),transform .17s var(--ff-ui-ease)!important}
 body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-order-tabs>button[aria-selected="true"]{background:#fbe4e5;color:#79151a}
-body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-order-tabs>button[aria-selected="true"]::before{content:"";position:absolute;top:3px;left:22%;width:56%;height:2px;background:#de141d;border-radius:99px}
+body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-order-tabs>button[aria-selected="true"]::before{content:"";position:absolute;top:3px;left:22%;width:56%;height:2px;background:#fc9f2a;border-radius:99px}
 body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-quote-head{background:#fafbf8!important}
 body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-quote-fold{margin:0!important;border-radius:18px!important;border:1px solid var(--ff-ui-line)!important;overflow:clip}
 body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-quote-fold>summary{min-height:60px;padding:17px 18px;font-size:14px}
@@ -63,7 +63,7 @@ body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-stage-track{display:gr
 body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-stage-track li{min-width:0}
 body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-stage-track li::before{content:"";display:block;height:5px;border-radius:99px;background:#e5e9e5;transition:background .18s var(--ff-ui-ease),transform .18s var(--ff-ui-ease)}
 body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-stage-track li.is-complete::before{background:#191d1a}
-body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-stage-track li.is-current::before{background:#de141d}
+body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-stage-track li.is-current::before{background:#fc9f2a}
 body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-stage-track span{display:block;font-size:10px;line-height:1.35;padding-top:7px;color:#69736d;overflow-wrap:break-word}
 body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-stage-track li.is-current span{font-weight:750;color:#1b211d}
 body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-quote-intro{font-size:12px;line-height:1.55;margin:0 0 15px!important;color:#66716b}
@@ -74,7 +74,7 @@ body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-quick-status:not(:disa
 body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-quote-quick>.ff-quick-statuses>.ff-quick-status:first-child:not(:disabled){background:#1a1e1b!important;color:#fff!important;border-color:#1a1e1b!important}
 body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-quote-quick>.ff-quick-statuses>.ff-quick-status:first-child:not(:disabled)::after{color:#ea6c72}
 body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-quick-status:disabled{background:#f4f5f3!important;color:#9ca49f!important;border-color:#e5e9e5!important;cursor:not-allowed}
-body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-quick-warning{background:#f9faf7!important;border:1px solid #e1e6df!important;border-left:3px solid #de141d!important;border-radius:12px!important;padding:12px 14px!important;color:#47554c!important;line-height:1.5;margin:14px 0 0!important}
+body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-quick-warning{background:#f9faf7!important;border:1px solid #e1e6df!important;border-left:3px solid #fc9f2a!important;border-radius:12px!important;padding:12px 14px!important;color:#47554c!important;line-height:1.5;margin:14px 0 0!important}
 body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-quick-warning button{font-weight:750}
 body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-quick-secondary{margin:15px 0 0;border:0;background:transparent}
 body[data-page="admin"] #admin-dialog.ff-quote-dialog .ff-quick-secondary>summary{min-height:40px;display:flex;align-items:center;padding:5px 0;color:#764649;font-size:12px;cursor:pointer}
@@ -191,7 +191,7 @@ body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .
 body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog [data-quote-panel="customer"]>.system-actions>button{width:100%;justify-content:space-between;background:#f5f5f2!important;border:0!important;color:#242724!important}
 body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-quote-quick{padding:0 0 20px!important;border:0!important;border-bottom:1px solid var(--order-line)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
 body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-stage-eyebrow{display:none}
-body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-quick-preview{border:0!important;border-left:3px solid #de141d!important;background:#f7f7f5!important;border-radius:0 10px 10px 0!important;padding:12px 14px!important}
+body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-quick-preview{border:0!important;border-left:3px solid #fc9f2a!important;background:#f7f7f5!important;border-radius:0 10px 10px 0!important;padding:12px 14px!important}
 body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-quick-statuses{grid-template-columns:1fr!important}
 body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-order-footer{position:relative!important;inset:auto!important;z-index:1;min-width:0;background:#fff!important;box-shadow:none!important;padding:6px 18px calc(8px + env(safe-area-inset-bottom,0px))!important}
 body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-order-tabs{position:relative;gap:6px}
@@ -203,7 +203,7 @@ body[data-page="admin"] #admin-dialog .ff-loyalty-empty{border:0!important;borde
 body[data-page="admin"] #admin-dialog .ff-loyalty-card{background:#1a1c1a!important;color:#fff!important;border:0!important;border-radius:16px!important}
 body[data-page="admin"] #admin-dialog .ff-loyalty-card footer{border-color:#ffffff30!important}
 body[data-page="admin"] #admin-dialog .ff-loyalty-card footer span{color:#d6d9d3!important}
-body[data-page="admin"] #admin-dialog .ff-loyalty .ff-loyalty-circle.is-stamped{background:#de141d!important;border-color:#de141d!important;color:#171817!important}
+body[data-page="admin"] #admin-dialog .ff-loyalty .ff-loyalty-circle.is-stamped{background:#fc9f2a!important;border-color:#fc9f2a!important;color:#171817!important}
 body[data-page="admin"] #admin-dialog .ff-loyalty .ff-loyalty-circle:not(.is-stamped){background:#30332f!important;color:#eee!important;border-color:#686c64!important}
 body[data-page="admin"] #admin-dialog .ff-loyalty-circle[data-loyalty-stamp]{border-color:#ec787e!important}
 @media(max-width:650px){

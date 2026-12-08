@@ -160,7 +160,7 @@ em{font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:in
 .faq-list details[open] summary>span{rotate:45deg}
 .faq-list p{font-size:11px;line-height:1.85}
 .closing-section{padding-top:0;padding-bottom:60px}
-.closing-card{position:relative;background:#de141d12;border:1px solid #de141d55;border-radius:24px;padding:55px 30px;text-align:center;overflow:hidden}
+.closing-card{position:relative;background:#fc9f2a12;border:1px solid #fc9f2a55;border-radius:24px;padding:55px 30px;text-align:center;overflow:hidden}
 .closing-card .eyebrow{font-size:9px;margin-bottom:21px}
 .closing-card h2{font-size:clamp(37px,4.1vw,57px)!important}
 .closing-card>p:not(.eyebrow){font-size:12px;line-height:1.8;margin-top:21px}
@@ -217,7 +217,7 @@ body[data-page=booking] .booking-aside h1{font-family:Georgia,serif;font-size:42
 body[data-page=booking] .booking-aside p{color:#a1aa9c}
 body[data-page=booking] .booking-panel{background:#faf9f5}
 body[data-page=booking] .wizard-title{font-family:Georgia,serif;letter-spacing:-.045em;font-size:35px;font-weight:400;line-height:1.15}
-body[data-page=booking] .choice-card.selected{background:#de141d0a;border-color:#e44149}
+body[data-page=booking] .choice-card.selected{background:#fc9f2a0a;border-color:#e44149}
 
 @media(max-width:1050px){
   .guidance-section{gap:48px}.guidance-photo{min-height:480px}.service-grid{gap:13px}.services-section .service-card{padding:25px 21px}.services-section .service-card h3{font-size:25px}.services-section .card-bottom{gap:13px}.services-section .card-price{font-size:21px}.process-grid{gap:35px}.plan-card{padding:27px 20px}.plan-card h3{font-size:23px}.plan-price{font-size:32px}.personal-section{gap:55px}.hours-card{padding:28px}.faq-section{gap:55px}.footer-top{gap:40px}
@@ -275,7 +275,7 @@ body.motion-paused{scroll-behavior:auto}body.motion-paused *{animation-play-stat
 .extra-title h4{margin-bottom:0}.extra-title>span{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .services-section .complete-card{background:#111713;color:#f2f0ea;border-color:#111713}
 .services-section .complete-card .class-tag,.services-section .complete-card p,.services-section .complete-card .card-bottom button,.services-section .complete-card .card-price small{color:#d1d3c9!important}
-.services-section .complete-card .card-symbol{color:#de141d}.services-section .complete-card h3,.services-section .complete-card .card-price{color:#f2f0ea}
+.services-section .complete-card .card-symbol{color:#fc9f2a}.services-section .complete-card h3,.services-section .complete-card .card-price{color:#f2f0ea}
 .option-price{display:block;font-size:12px;font-weight:600;margin-top:9px;color:#a01118}
 .booking-treatments{margin-top:20px;border-top:1px solid #0b0d0c20;border-bottom:1px solid #0b0d0c20}
 .booking-treatments>summary{display:flex;justify-content:space-between;gap:20px;font-size:12px;cursor:pointer;list-style:none;padding:19px 0;line-height:1.7}

@@ -1,4 +1,4 @@
-export const INTRO=Object.freeze({seenKey:'ff-drive-seen-v8',motionKey:'ff-motion-paused',bootDeadline:6500,activeDeadline:2600});
+export const INTRO=Object.freeze({seenKey:'ff-drive-seen-v8',motionKey:'ff-motion-paused',bootDeadline:6500,activeDeadline:4360});
 export const normalizePath=path=>path.replace(/\/index\.html$/,'/').replace(/\/?$/,'/');
 export function browserStorage(w,n){try{return w[n]}catch{return null}}
 export function readStorage(s,k){try{return s?.getItem(k)||null}catch{return null}}

@@ -12,7 +12,7 @@ export function carePlanBudget(state){
  return {items:[{id:state.plan,label:p.name+' · Care 2.0',price:p.price,kind:'monthly'}],gross:p.price,total:p.price,discount:0,recurring:p.price,additional:0,hasBase:true,careVersion:CARE_VERSION,contract:c};
 }
 export function carePlanSummary(state,money,budget=carePlanBudget(state)){
- return ['Olá, Mateus! Quero conhecer o '+names[state.plan]+' 2.0.', 'Veículo: '+String(state.model||'').replace(/[\r\n]+/g,' '),'Mensalidade: '+money(budget.recurring),'Plano em homologação; ativação após aprovação, conferência da placa e pagamento.'].join('\n');
+ return ['Olá, Mateus! Quero conhecer o '+names[state.plan]+' 2.0.', 'Veículo: '+String(state.model||'').replace(/[\r\n]+/g,' '),'Mensalidade: '+money(budget.recurring),'Ativação após confirmação das condições, conferência da placa e pagamento.'].join('\n');
 }
 // A paid visit is a credit, not a new sale. Only independent extras can be automatically quoted.
 // Glass and plastic upgrades over Premium require a separate reviewed quotation.

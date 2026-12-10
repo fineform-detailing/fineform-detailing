@@ -1,3 +1,4 @@
+import {RELEASE,releaseMode,allowManualContract} from './release.mjs';
 import {saveOpsSettings,getOpsJob,saveOpsJob,opsDay,opsReport} from './operations.mjs';
 import {requirePlate} from './domain.mjs';
 import {rewardsView,changeRewards,passportView,savePassport,changePassportAccess} from './rewards.mjs';
@@ -33,7 +34,7 @@ async function subscriptionList(env,url){
  const picked=selected.map(s=>{const list=cycles.filter(c=>c.subscription_id===s.id).sort((a,b)=>b.starts_on.localeCompare(a.starts_on));return list.find(c=>c.starts_on<=today&&c.ends_on>today)||[...list].reverse().find(c=>c.starts_on>today)||list[0];});
  const cycleIds=picked.filter(Boolean).map(c=>c.id);
  const visits=cycleIds.length?await all(env,`SELECT * FROM visits WHERE cycle_id IN (${cycleIds.map(()=>'?').join(',')})`,...cycleIds):[];
- return {items:selected.map((s,i)=>({id:s.id,name:s.name,phone:s.phone,model:s.model,vehicle:s.vehicle,plate:s.plate||null,plateVerified:Boolean(s.plate_verified_at),planId:s.plan_id,...contractView(s),status:s.status,version:s.version,cycle:cycleView(picked[i],visits.filter(v=>v.cycle_id===picked[i]?.id))})),page,hasMore:rows.length>30};
+ return {items:selected.map((s,i)=>({id:s.id,name:s.name,phone:s.phone,model:s.model,vehicle:s.vehicle,plate:s.plate||null,plateVerified:Boolean(s.plate_verified_at),planId:s.plan_id,...contractView(s),nonrenewalStatus:s.nonrenewal_status||null,status:s.status,version:s.version,cycle:cycleView(picked[i],visits.filter(v=>v.cycle_id===picked[i]?.id))})),page,hasMore:rows.length>30};
 }
 async function dashboard(env){
  const today=todaySP();
@@ -59,7 +60,8 @@ async function api(req,env,ctx){
   let database=false;try{if(env.DB)await first(env,'SELECT id FROM quotes LIMIT 1');database=Boolean(env.DB);}catch{}
   let security=false;try{security=Boolean(database&&await first(env,'SELECT id FROM admin_sessions LIMIT 1')!==undefined&&await first(env,'SELECT id FROM payment_receipts LIMIT 1')!==undefined);}catch{}
   let locationSharing=false;try{locationSharing=Boolean(await first(env,'SELECT location_json FROM quotes LIMIT 1')!==undefined&&await first(env,'SELECT id FROM business_profile WHERE id=1'));}catch{}
-  return response({version:'3.0.0',release:'2026-10-21-appointments',ready:database&&security&&locationSharing&&adminReady(req,env),database,security,locationSharing,realtime:Boolean(env.LIVE),mfa:mfaReady(env)});
+  let reformulation=false;try{await env.DB.batch([stmt(env,'SELECT contract_json,nonrenewal_status FROM subscriptions LIMIT 1'),stmt(env,'SELECT paid_cycle_number FROM cycles LIMIT 1'),stmt(env,'SELECT customer_id FROM rewards_balances LIMIT 1'),stmt(env,'SELECT customer_id FROM passport_access LIMIT 1'),stmt(env,'SELECT id FROM ops_settings LIMIT 1'),stmt(env,'SELECT id FROM ops_jobs LIMIT 1')]);reformulation=true;}catch{}
+  return response({version:'3.0.0',release:RELEASE,releaseMode:releaseMode(req,env),ready:database&&security&&locationSharing&&reformulation&&adminReady(req,env),database,security,locationSharing,reformulation,realtime:Boolean(env.LIVE),mfa:mfaReady(env)});
  }
  if(method!=='GET')checkOrigin(req);
  if(!env.DB||!keyReady(env))fail(503,'O sistema ainda precisa da configuração do banco e da chave do painel.');
@@ -180,7 +182,7 @@ async function api(req,env,ctx){
   }
   if(path==='/api/admin/subscriptions'){
    if(method==='GET')return response(await subscriptionList(env,url));
-   if(method==='POST'){const result=await activateSubscription(env,await jsonBody(req));emit(ctx,env,['subscription:'+result.subscription.id,...(result.subscription.originQuoteId?['quote:'+result.subscription.originQuoteId]:[])]);return response(result,201);}
+   if(method==='POST'){const body=await jsonBody(req);allowManualContract(req,env,body);const result=await activateSubscription(env,body);emit(ctx,env,['subscription:'+result.subscription.id,...(result.subscription.originQuoteId?['quote:'+result.subscription.originQuoteId]:[])]);return response(result,201);}
   }
   match=path.match(/^\/api\/admin\/subscriptions\/([^/]+)(\/(renew|visits|portal|plate))?$/);
   if(match){const id=idFrom(match[1]),action=match[3];
@@ -197,7 +199,7 @@ async function api(req,env,ctx){
   match=path.match(/^\/api\/admin\/visits\/([^/]+)$/);
   if(match&&method==='PATCH'){const result=await updateVisit(env,idFrom(match[1]),await jsonBody(req));emit(ctx,env,['subscription:'+result.subscriptionId,...(result.quoteId?['quote:'+result.quoteId]:[])]);wakeReviewPush(ctx,env);return response(result);}
   match=path.match(/^\/api\/admin\/customers\/([^/]+)\/(rewards|passport)$/);
-  if(match){const id=idFrom(match[1]);if(match[2]==='rewards'){if(method==='GET')return response(await rewardsView(env,id,{admin:true}));if(method==='POST'){const result=await changeRewards(env,id,await jsonBody(req));emit(ctx,env,[]);return response(result);}}
+  if(match){const id=idFrom(match[1]);if(match[2]==='rewards'){if(method==='GET')return response(await rewardsView(env,id,{admin:true}));if(method==='POST'){const body=await jsonBody(req);if(body.action==='enroll'&&releaseMode(req,env)==='hold')fail(503,'Novas adesões ao Rewards temporariamente suspensas.');const result=await changeRewards(env,id,body);emit(ctx,env,[]);return response(result);}}
    else{if(method==='GET')return response(await passportView(env,id,requirePlate(url.searchParams.get('plate')),{admin:true}));if(method==='POST'){const body=await jsonBody(req);return response(body.action==='access'?await changePassportAccess(env,id,body):await savePassport(env,id,body));}}}
   match=path.match(/^\/api\/admin\/customers\/([^/]+)\/loyalty$/);
   if(match){const id=idFrom(match[1]);if(method==='GET')return response(await loyaltyView(env,id));if(method==='POST'){const result=await changeLoyalty(env,id,await jsonBody(req));emit(ctx,env,[]);return response(result);}}
@@ -239,6 +241,10 @@ export default {async fetch(req,env,ctx){
     const headers=new Headers(result.headers);headers.delete('Content-Length');headers.delete('ETag');headers.set('Cache-Control','no-store');
     result=new Response(html,{status:result.status,headers});
    }catch{result=new Response('Não foi possível consultar as informações. Fale com Mateus pelo WhatsApp (11) 95947-3298 ou fineformcare@gmail.com.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});}
+  }
+  if(result.ok&&req.method==='GET'&&result.headers.get('Content-Type')?.includes('text/html')){
+   const html=(await result.text()).replace('</head>','<meta name="ff-release-mode" content="'+releaseMode(req,env)+'"></head>');
+   const headers=new Headers(result.headers);headers.delete('Content-Length');headers.delete('ETag');headers.set('Cache-Control','no-store');result=new Response(html,{status:result.status,headers});
   }
   return securityHeaders(req,result,{privatePage});
  }

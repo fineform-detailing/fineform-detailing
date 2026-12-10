@@ -45,7 +45,7 @@ export function quoteProposal({vehicle,porte,ids}={}){
   assert(s.status!=='future'&&s.priceCents!==null,'Serviço não disponível para orçamento');
  }
  const original=[...selected].sort();
- const included=new Set(),review=new Set(['Tabela proposta não aprovada para publicação']);
+ const included=new Set(),review=new Set(['Valor final e condições dependem de confirmação do atendimento']);
  const credit=(id)=>{selected.delete(id);included.add(id);};
  const has=id=>selected.has(id);
  assert(!(has('leatherHydration')&&has('fabric')),'Escolha tratamento conforme material dos bancos');

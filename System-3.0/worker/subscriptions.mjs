@@ -46,7 +46,7 @@ export async function renewSubscription(env,id,body){
  if(contract.premiumScope===VERSION&&!operation)fail(400,'Identifique a confirmação do pagamento.');
  if(operation){const previous=await first(env,'SELECT starts_on FROM cycles WHERE subscription_id=? AND renewal_operation=?',id,operation);if(previous){if(body.paidConfirmed!==true||(body.startsOn&&body.startsOn!==previous.starts_on))fail(409,'Esta confirmação já foi utilizada em outro ciclo.');return subView(env,s,true);}}
  checkVersion(body,s);
- if(s.status!=='active')fail(400,'Reative o plano antes de renovar.');
+ if(s.status!=='active'||s.nonrenewal_status)fail(400,'Há pausa ou encerramento solicitado. Confirme a continuidade antes de renovar.');
  requireRegisteredVehicle(s);
  if(body.paidConfirmed!==true)fail(400,'Confirme o recebimento do pagamento.');
  const last=await first(env,'SELECT * FROM cycles WHERE subscription_id=? ORDER BY starts_on DESC LIMIT 1',id);
@@ -71,16 +71,22 @@ export async function reconcileContract(env,id,body){
  const result=await env.DB.batch([stmt(env,'UPDATE subscriptions SET contract_json=?,contract_review=0,version=version+1,last_op=?,updated_at=? WHERE id=? AND version=? AND contract_review=1 AND contract_json IS NULL',JSON.stringify(contract),op,stamp,id,s.version),stmt(env,"INSERT INTO audit_events(id,entity,entity_id,action,detail,created_at,actor_id) SELECT ?,'subscription',id,'contract_reconciled',?,?,? FROM subscriptions WHERE id=? AND last_op=?",uuid(),reason,stamp,env.ADMIN_SESSION?.id||'server',id,op)]);
  if(result[0].meta.changes!==1)fail(409,'O contrato mudou. Atualize a página.');return subView(env,await getSub(env,id),true);
 }
+function contractIsNew(s){try{return JSON.parse(s.contract_json||'null')?.premiumScope===VERSION;}catch{return false;}}
 export async function changeSubscription(env,id,body){
  const s=await getSub(env,id);checkVersion(body,s);const status=text(body.status,16);
  if(!['active','paused','cancelled'].includes(status))fail(400,'Status de assinatura inválido.');
  if(s.status==='cancelled'&&status!=='cancelled')fail(400,'Uma assinatura cancelada permanece no histórico. Crie um novo plano para esse veículo.');
- const r=await stmt(env,'UPDATE subscriptions SET status=?,version=version+1,updated_at=? WHERE id=? AND version=?',status,now(),id,s.version).run();if(r.meta.changes!==1)fail(409,'A assinatura mudou. Atualize e tente novamente.');
- await audit(env,'subscription',id,status);
+ const stamp=now(),newCare=contractIsNew(s);
+ // New Care: keep previously paid current/future cycles available. No new renewal until explicit resumption.
+ const remaining=newCare&&status!=='active'&&s.status==='active'&&await first(env,'SELECT id FROM cycles WHERE subscription_id=? AND paid=1 AND ends_on>? LIMIT 1',id,todaySP());
+ const next=remaining?'active':status,pending=remaining?status:null;
+ const r=await stmt(env,'UPDATE subscriptions SET status=?,nonrenewal_status=?,nonrenewal_requested_at=?,version=version+1,updated_at=? WHERE id=? AND version=?',next,pending,pending?stamp:null,stamp,id,s.version).run();if(r.meta.changes!==1)fail(409,'A assinatura mudou. Atualize e tente novamente.');
+ await audit(env,'subscription',id,pending?'nonrenewal_'+pending:status,pending?'Novas renovações bloqueadas; ciclos pagos preservados.':undefined);
  return subView(env,await getSub(env,id),true);
 }
 export async function deleteSubscription(env,id,body){
  const s=await getSub(env,id);checkVersion(body,s);if(s.status!=='cancelled'||body.confirm!==true)fail(400,'Cancele o plano e confirme a exclusão definitiva.');
+ if(contractIsNew(s))fail(409,'Preserve o histórico financeiro do Care 2.0. Solicitações de eliminação de dados seguem o procedimento de privacidade.');
  await env.DB.batch([stmt(env,'UPDATE quotes SET subscription_id=NULL WHERE subscription_id=?',id),stmt(env,'DELETE FROM subscriptions WHERE id=? AND status=\'cancelled\' AND version=?',id,s.version)]);
  await audit(env,'subscription',id,'deleted','Assinatura e histórico de visitas excluídos pelo operador.');return {deleted:true};
 }

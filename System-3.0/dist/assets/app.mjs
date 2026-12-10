@@ -1,3 +1,4 @@
+import {liveRelease,holdRelease} from './release-mode.mjs';
 import {proposalPlans} from './care-versioned.mjs';
 import {PREVIEW_PARAM,CATALOG,listFor,groupLabels,descriptions,proposalPrice} from './commercial-preview.mjs';
 import {mountPublicBusiness} from './public-business.mjs';
@@ -8,7 +9,8 @@ import {mountHeaderGlass} from './header-glass.mjs';
 import {services,extras,plans,findService,money,extraPrice,polishIds} from './catalog.mjs';
 import {socialContacts,emailMessage,preferredContact,whatsappMessage} from './contacts.mjs';
 const cfg=window.FINE_FORM_CONFIG||{};
-const previewCatalog=new URLSearchParams(location.search).get('catalog')===PREVIEW_PARAM;
+const liveCatalog=liveRelease(),holdCatalog=holdRelease();
+const previewCatalog=liveCatalog||holdCatalog||new URLSearchParams(location.search).get('catalog')===PREVIEW_PARAM;
 const root=document.body.dataset.root||'./';
 const $=(s,scope=document)=>scope.querySelector(s);
 const $$=(s,scope=document)=>[...scope.querySelectorAll(s)];
@@ -88,13 +90,13 @@ window.addEventListener('ff:motion',event=>{if(!event.detail.enabled){menuAnimat
 function openProposal(id){
  const s=CATALOG[id];if(!Object.hasOwn(CATALOG,id)||!s)return;
  const list=(s.scope||[]).map(item=>'<li>'+escape(item)+'</li>').join('');
- const available=s.status!=='future'&&s.priceCents!==null;
- showDialog('<p class="eyebrow dark">CATÁLOGO EM HOMOLOGAÇÃO</p><h2 id="dialog-title">'+escape(s.label)+'</h2><p>'+escape(descriptions[id])+'</p>'+(list?'<ul>'+list+'</ul>':'')+(available?'<p>Valores iniciais sujeitos à avaliação.</p><a class="button dark-button" href="'+root+'atendimento/?catalog='+PREVIEW_PARAM+'&vehicle='+menuVehicle+'&service='+encodeURIComponent(id)+'">Solicitar avaliação ↗</a>':'<p>Em breve, após capacitação e validação técnica. Não disponível para contratação.</p>'));
+ const available=!holdCatalog&&s.status!=='future'&&s.priceCents!==null&&(!liveCatalog||s.status==='proposed');
+ showDialog('<p class="eyebrow dark">'+(liveCatalog?'CUIDADO FINE FORM':holdCatalog?'SOLICITAÇÕES TEMPORARIAMENTE SUSPENSAS':'CATÁLOGO EM HOMOLOGAÇÃO')+'</p><h2 id="dialog-title">'+escape(s.label)+'</h2><p>'+escape(descriptions[id])+'</p>'+(list?'<ul>'+list+'</ul>':'')+(available?'<p>Valores iniciais sujeitos à avaliação.</p><a class="button dark-button" href="'+root+'atendimento/?catalog='+PREVIEW_PARAM+'&vehicle='+menuVehicle+'&service='+encodeURIComponent(id)+'">Solicitar avaliação ↗</a>':'<p>'+(holdCatalog?'Novas solicitações temporariamente suspensas.': 'Em breve, após capacitação ou validação técnica. Não disponível para contratação.')+'</p>'));
 }
 function renderPreviewMenu(vehicle,grid){
  const rows=listFor(vehicle,{includeFuture:true});
  const cards=(items)=>items.map((s,i)=>'<article class="service-row '+(s.id==='premium'?'service-featured':'')+'"><span class="menu-number">'+String(i+1).padStart(2,'0')+'</span><div class="menu-row-copy"><h3>'+escape(s.label)+'</h3><p class="service-positioning">'+escape(groupLabels[s.group])+'</p><p>'+escape(descriptions[s.id])+'</p></div><div class="menu-row-price"><small>'+ (s.priceCents===null?'STATUS':'A PARTIR DE')+'</small><strong>'+(s.priceCents===null?(s.status==='future'?'Em breve':'Sob avaliação'):money(proposalPrice(s.id,vehicle)))+'</strong></div><button class="service-open" type="button" data-proposal-service="'+s.id+'" aria-label="Ver detalhes de '+escape(s.label)+'"><span>Ver detalhes</span><b aria-hidden="true">↗</b></button></article>').join('');
- grid.innerHTML='<p class="booking-inline-notice">Fine Form 10/10 — catálogo em homologação. Preços iniciais, sujeitos à avaliação. <a href="'+root+'#cuidados">Ver catálogo vigente ↗</a></p>'+cards(rows.filter(s=>s.group==='wash'));
+ grid.innerHTML='<p class="booking-inline-notice">'+(holdCatalog?'Novas solicitações temporariamente suspensas. Consulte seus pedidos existentes.':liveCatalog?'Fine Form · Detalhamento, proteção e conservação. Preços iniciais, sujeitos à avaliação.':'Fine Form 10/10 — catálogo em homologação. Preços iniciais, sujeitos à avaliação. <a href="'+root+'#cuidados">Ver catálogo vigente ↗</a>')+'</p>'+cards(rows.filter(s=>s.group==='wash'));
  const treatments=$('#paint-treatments');if(treatments)treatments.hidden=true;
  const extraMenu=$('#extra-menu');if(extraMenu)extraMenu.innerHTML=Object.entries(groupLabels).filter(([group])=>group!=='wash').map(([group,label])=>{const entries=rows.filter(s=>s.group===group);return entries.length?'<section aria-label="'+escape(label)+'"><h3>'+escape(label)+'</h3>'+cards(entries)+'</section>':'';}).join('');
  $$('[data-menu-vehicle]').forEach(b=>{b.classList.toggle('active',b.dataset.menuVehicle===vehicle);b.setAttribute('aria-pressed',String(b.dataset.menuVehicle===vehicle));});
@@ -125,5 +127,6 @@ $$('[data-menu-vehicle]').forEach(b=>b.addEventListener('click',()=>renderMenu(b
 renderMenu();
 if($('#service-grid')&&!previewCatalog){const a=document.createElement('a');a.className='text-link';a.href=root+'?catalog='+PREVIEW_PARAM+'#cuidados';a.textContent='Conheça a proposta Fine Form 10/10 (homologação) ↗';$('#service-grid').after(a);}
 if($('#plan-grid'))mountCarePlans($('#plan-grid'),{plans:previewCatalog?proposalPlans:plans,money,root});
+if(holdCatalog)$$('.care-interest').forEach(a=>{a.removeAttribute('href');a.setAttribute('aria-disabled','true');a.textContent='Novas adesões suspensas';});
 
 document.addEventListener('click',e=>{if(e.target.closest('[data-credits]'))showDialog('<h2 id="dialog-title">Créditos de imagem.</h2><p>As imagens ilustrativas da Fine Form foram fornecidas para este projeto em um pacote com seis composições. Não representam necessariamente instalações, veículos atendidos ou resultados reais.</p><p>Identidade visual e logotipo Fine Form mantidos. <a href="'+root+'creditos/">Ver todos os créditos ↗</a></p>');});

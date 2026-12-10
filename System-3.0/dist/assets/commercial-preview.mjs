@@ -50,5 +50,5 @@ export function proposalBudget(state){
 export function proposalSummary(state,money,budget){
  const b=budget||proposalBudget(state);
  const clean=s=>String(s||'').replace(/[\r\n]+/g,' ').trim();
- return ['Olá, Mateus! Gostaria de uma avaliação da Fine Form.','Sou '+clean(state.name)+'.','Veículo: '+clean(state.model)+(state.porte?' · Porte '+state.porte:''),'Catálogo em homologação — orçamento sujeito à confirmação.',...b.items.map(x=>x.label+' — '+money(x.price)),...(b.included||[]).map(x=>x.label+' — contemplado'), 'Subtotal estimado: '+money(b.total),...(b.reviewReasons||[]).slice(1), 'Data: '+(state.date?state.date.split('-').reverse().join('/'):'A combinar')+(state.time?' · '+state.time:''),...(state.notes?['Observações: '+clean(state.notes)]:[])].join('\n');
+ return ['Olá, Mateus! Gostaria de uma avaliação da Fine Form.','Sou '+clean(state.name)+'.','Veículo: '+clean(state.model)+(state.porte?' · Porte '+state.porte:''),'Catálogo versionado — orçamento sujeito à confirmação.',...b.items.map(x=>x.label+' — '+money(x.price)),...(b.included||[]).map(x=>x.label+' — contemplado'), 'Subtotal estimado: '+money(b.total),...(b.reviewReasons||[]).slice(1), 'Data: '+(state.date?state.date.split('-').reverse().join('/'):'A combinar')+(state.time?' · '+state.time:''),...(state.notes?['Observações: '+clean(state.notes)]:[])].join('\n');
 }

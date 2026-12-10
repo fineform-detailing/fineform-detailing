@@ -500,3 +500,26 @@ test('Rewards preserva cartão legado e exige saldo de pontos para resgate',asyn
  assert.equal((await reward(b.id,{action:'claim',operationId:crypto.randomUUID(),confirm:true})).status,409);
  assert.equal((await call('/api/admin/customers/'+b.id+'/loyalty',{method:'POST',auth:true,body:{action:'issue',target:2,reward:'Prêmio duplicado'}})).status,409);
 });
+
+test('dez visitas geram crédito único sob concorrência; exclusão de serviço entregue não restitui crédito consumido',async()=>{
+ const r=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{name:'Rewards dez visitas',phone:'11900000888',model:'Care teste',planId:'careEssential',paidConfirmed:true,startsOn:date}});assert.equal(r.status,201);
+ const sub=r.data.subscription,id=sub.customerId;
+ await reward(id,{action:'enroll',confirm:true});
+ const stamp=new Date(Date.now()+1000).toISOString();
+ // Five paid cycles, two completed visits each. Synthetic history only in local D1.
+ for(let i=0;i<5;i++){
+  const start='2025-'+String(i+1).padStart(2,'0')+'-01',end='2025-'+String(i+2).padStart(2,'0')+'-01',cy=crypto.randomUUID();
+  await db.prepare('INSERT INTO cycles(id,subscription_id,starts_on,ends_on,price_cents,premium_quota,essential_quota,moto_quota,paid,created_at,confirmed_by) VALUES (?,?,?,?,?,?,?,?,1,?,?)').bind(cy,sub.id,start,end,22900,1,1,0,stamp,'fixture').run();
+  for(const kind of ['premium','essential'])await db.prepare("INSERT INTO visits(id,cycle_id,kind,status,visit_date,completed_at,created_at,updated_at,plate,plate_checked_at,plate_checked_by) VALUES (?,?,?,'completed',?,?,?,?,?,?,?)").bind(crypto.randomUUID(),cy,kind,start,stamp,stamp,stamp,sub.plate,stamp,'fixture').run();
+ }
+ assert.equal((await call(rewardsPath(id),{auth:true})).data.points,10);
+ const op=crypto.randomUUID(),claim={action:'claim',operationId:op,confirm:true};
+ const claims=await Promise.all([reward(id,claim),reward(id,claim)]);assert.ok(claims.every(x=>x.status===200));assert.equal(claims[1].data.creditCents,3000);assert.equal(claims[1].data.points,0);
+ assert.equal((await reward(id,{...claim,operationId:crypto.randomUUID()})).status,409);
+ const a=await rewardsCustomer('11900000888');assert.equal(a.id,id);
+ const spent=await reward(id,{action:'spend',quoteId:a.q.id,version:a.q.version,amountCents:3000,confirm:true});assert.equal(spent.status,200);assert.equal(spent.data.creditCents,0);
+ const read=await call('/api/admin/quotes/'+a.q.id,{auth:true});const q=await deliverRewardOrder(read.data.quote);
+ assert.equal((await call('/api/admin/quotes/'+q.id,{method:'DELETE',auth:true,body:{version:q.version,confirm:true}})).status,200);
+ assert.equal((await call(rewardsPath(id),{auth:true})).data.creditCents,0);
+ assert.equal((await db.prepare('SELECT amount_cents FROM rewards_spent_archive WHERE quote_id=?').bind(q.id).first()).amount_cents,3000);
+});

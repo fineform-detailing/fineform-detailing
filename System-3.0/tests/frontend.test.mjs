@@ -416,3 +416,17 @@ test('assistente apresenta Care 2.0 por versão, sem substituir Care legado',asy
  const url=new URL(w.document.querySelector('.tracking-link').href),id=url.searchParams.get('id'),cap=new URLSearchParams(url.hash.slice(1)).get('t');
  const saved=await request('/api/quotes/'+id,null,null,cap);assert.equal(saved.data.quote.budget.recurring,259);assert.equal(saved.data.quote.selection.careVersion,'care-2026-12-10');closeWindow(w);
 });
+
+test('Passport aparece no portal Care somente após autorização do veículo',async()=>{
+ const login=await request('/api/admin/session',{key});const cookie=login.r.headers.get('Set-Cookie').split(';')[0];
+ const sub=(await request('/api/admin/subscriptions/'+subId,null,cookie)).data.subscription;
+ const w=await open('assinatura','membership','http://localhost/assinatura/?id='+subId+'#t='+portalToken);
+ await until(()=>w.document.getElementById('care-overview')?.textContent.includes('Essencial'));
+ assert.doesNotMatch(w.document.getElementById('care-overview').textContent,/Fine Form Passport/);
+ const endpoint='/api/admin/customers/'+sub.customerId+'/passport';
+ const result=await request(endpoint,{action:'access',plate:sub.plate,grant:true,confirm:true},cookie);assert.equal(result.r.status,200);
+ w.document.getElementById('refresh-care').click();await until(()=>w.document.getElementById('care-overview').textContent.includes('Fine Form Passport'));
+ assert.match(w.document.getElementById('care-overview').textContent,/Histórico do veículo conferido/);
+ const revoke=await request(endpoint,{action:'access',plate:sub.plate,grant:false,confirm:true},cookie);assert.equal(revoke.r.status,200);
+ closeWindow(w);
+});

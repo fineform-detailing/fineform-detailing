@@ -8,6 +8,9 @@ export function releaseMode(req,env){
  if(mode==='live'||mode==='hold')return mode;
  // Never expose the experimental policy by query string on a public production URL.
  if(isLocal(req)&&(mode===undefined||mode==='preview'))return 'preview';
+ // An explicitly configured, reserved test hostname supports realistic HTTPS/MFA fixtures.
+ // Remote preview resources must use live/hold with a separately verified isolated binding.
+ if(mode==='preview'&&typeof env.FF_PREVIEW_HOST==='string'&&env.FF_PREVIEW_HOST.endsWith('.test')&&new URL(req.url).hostname===env.FF_PREVIEW_HOST)return 'preview';
  return 'hold';
 }
 export function allowNewQuote(req,env,body){

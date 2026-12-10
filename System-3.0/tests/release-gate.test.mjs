@@ -11,7 +11,7 @@ const old=()=>({...base(),mode:'single',service:'premium'});
 const proposal=()=>({...base(),mode:'guidance',catalogVersion:VERSION,porte:'P',proposalIds:['premium']});
 test('modo ausente ou preview em host público nunca libera ofertas experimentais',()=>{
  const publicReq=new Request('https://fine-form.example/'),local=new Request('http://localhost/');
- assert.equal(releaseMode(publicReq,{}),'hold');assert.equal(releaseMode(publicReq,{FF_RELEASE_MODE:'preview'}),'hold');assert.equal(releaseMode(local,{}),'preview');
+ assert.equal(releaseMode(publicReq,{}),'hold');assert.equal(releaseMode(publicReq,{FF_RELEASE_MODE:'preview'}),'hold');assert.equal(releaseMode(local,{}),'preview');assert.equal(releaseMode(publicReq,{FF_RELEASE_MODE:'preview',FF_PREVIEW_HOST:'fine-form.test'}),'hold');assert.equal(releaseMode(new Request('https://fine-form.test/'),{FF_RELEASE_MODE:'preview',FF_PREVIEW_HOST:'fine-form.test'}),'preview');assert.equal(releaseMode(publicReq,{FF_RELEASE_MODE:'preview',FF_PREVIEW_HOST:'fine-form.example'}),'hold');
  assert.throws(()=>allowNewQuote(publicReq,{},proposal()),/temporariamente/);
 });
 test('Worker em live aplica nova tabela, bloqueia versão antiga e serviços sem validação; hold preserva links históricos',async()=>{

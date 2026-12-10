@@ -24,6 +24,7 @@ const quoteScope='customer_id=? OR phone=?';
 const cycleScope='subscription_id IN(SELECT id FROM subscriptions WHERE customer_id=?)';
 const visitScope='cycle_id IN(SELECT id FROM cycles WHERE '+cycleScope+') OR quote_id IN(SELECT id FROM quotes WHERE '+quoteScope+')';
 function graphQueries(id,phone){return [
+ ["SELECT COALESCE(group_concat(value,'|'),'') value FROM(SELECT j.id||':'||j.version value FROM ops_jobs j LEFT JOIN quotes q ON q.id=j.quote_id LEFT JOIN visits v ON v.id=j.visit_id LEFT JOIN cycles cy ON cy.id=v.cycle_id LEFT JOIN subscriptions s ON s.id=cy.subscription_id WHERE q.customer_id=? OR q.phone=? OR s.customer_id=? ORDER BY j.id)",[id,phone,id]],
  ["SELECT COALESCE(group_concat(value,'|'),'') value FROM(SELECT json_array(plate,granted_at) value FROM passport_access WHERE customer_id=? ORDER BY plate)",[id]],
  ["SELECT COALESCE(group_concat(value,'|'),'') value FROM(SELECT quote_id value FROM rewards_spent_archive WHERE customer_id=? ORDER BY quote_id)",[id]],
  ["SELECT COALESCE(group_concat(value,'|'),'') value FROM(SELECT json_array(code,enrolled_at) value FROM rewards_accounts WHERE customer_id=?)",[id]],

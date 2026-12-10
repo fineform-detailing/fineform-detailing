@@ -1,0 +1,58 @@
+// Real Chromium against an isolated Miniflare instance. No remote resources or real data.
+import assert from 'node:assert/strict';
+import {mkdir,readFile,writeFile,stat} from 'node:fs/promises';
+import {resolve,sep,extname} from 'node:path';
+import {createRequire} from 'node:module';
+import {build} from 'esbuild';
+import {Miniflare,Log,LogLevel} from 'miniflare';
+import {applyMigrations} from '../tests/helpers/database.mjs';
+const output=process.env.FF_QA_OUTPUT||'.test-build/homologation';
+await mkdir(output,{recursive:true});
+const require=createRequire(resolve(process.env.FF_BROWSER_TOOLS||'node_modules','../package.json'));
+const {chromium}=require('playwright');
+const AxeBuilder=require('@axe-core/playwright').default;
+const root=resolve('dist'),types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.json':'application/json','.webmanifest':'application/manifest+json','.ico':'image/x-icon','.mp4':'video/mp4'};
+async function asset(req){
+ let path;try{path=resolve(root,'.'+decodeURIComponent(new URL(req.url).pathname));if(path!==root&&!path.startsWith(root+sep))return new Response(null,{status:403});if((await stat(path)).isDirectory())path=resolve(path,'index.html');const data=await readFile(path);return new Response(data,{headers:{'Content-Type':types[extname(path)]||'application/octet-stream'}});}catch{return new Response('Not found',{status:404});}
+}
+const bundled=await build({entryPoints:['worker/index.mjs'],bundle:true,format:'esm',write:false});
+const key='homologation-only-local-test-key-000000000000000';
+const mf=new Miniflare({modules:true,script:bundled.outputFiles[0].text,compatibilityDate:'2026-07-30',cf:false,host:'127.0.0.1',port:0,bindings:{ADMIN_KEY:key},d1Databases:{DB:'fine-form-isolated-browser'},durableObjects:{LIVE:{className:'LiveUpdates',useSQLite:true}},serviceBindings:{ASSETS:asset},log:new Log(LogLevel.ERROR)});
+let browser;const report={environment:'Chromium / local synthetic D1',pages:[],failures:[]};
+try{
+ const db=await mf.getD1Database('DB');await applyMigrations(db);
+ const origin=(await mf.ready).origin;
+ browser=await chromium.launch({headless:true});
+ for(const [device,width,height] of [['mobile',390,844],['desktop',1440,900]]){
+  const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce',serviceWorkers:'block'});
+  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+  const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(String(e.message)));
+  async function scan(name,path,ready,action){
+   const start=Date.now();errors.length=0;
+   try{
+    const response=await page.goto(origin+path,{waitUntil:'domcontentloaded'});assert.equal(response.status(),200);await page.locator(ready).first().waitFor({state:'visible',timeout:15000});
+    if(action)await action();
+    await page.screenshot({path:resolve(output,device+'-'+name+'.png'),fullPage:true,animations:'disabled'});
+    const metrics=await page.evaluate(()=>{const nav=performance.getEntriesByType('navigation')[0];return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,domContentLoadedMs:Math.round(nav?.domContentLoadedEventEnd||0),resources:performance.getEntriesByType('resource').length,encodedBytes:performance.getEntriesByType('resource').reduce((sum,r)=>sum+(r.encodedBodySize||0),0)};});
+    const accessibility=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+    const violations=accessibility.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary})).slice(0,10)}));
+    const elapsed=Date.now()-start;
+    report.pages.push({device,name,elapsedMs:elapsed,metrics,violations,pageErrors:[...errors]});
+    if(metrics.documentWidth>width+2)report.failures.push(device+'/'+name+': horizontal overflow '+metrics.documentWidth);
+    if(errors.length)report.failures.push(device+'/'+name+': '+errors.join('; '));
+    if(violations.some(v=>['critical','serious'].includes(v.impact)))report.failures.push(device+'/'+name+': serious/critical axe violations');
+   }catch(err){report.failures.push(device+'/'+name+': '+err.message);}
+  }
+  await scan('home','/','body');
+  await scan('catalogo','/?catalog=10-10#cuidados','#service-grid',async()=>{assert.match(await page.locator('#service-grid').innerText(),/Premium/);});
+  await scan('orcamento','/atendimento/?catalog=10-10&vehicle=car&service=premium','[name="model"]');
+  await scan('care','/atendimento/?care=10-10&plan=careFrequent','[name="model"]');
+  await scan('painel','/painel/','#access-form',async()=>{await page.locator('[name="key"]').fill(key);await page.locator('#access-form button[type="submit"]').click();await page.locator('.ff-overview-hero').waitFor({state:'visible',timeout:15000});});
+  await context.close();
+ }
+}finally{
+ await browser?.close();await mf.dispose();
+ await writeFile(resolve(output,'report.json'),JSON.stringify(report,null,2));
+ console.log(JSON.stringify(report,null,2));
+}
+assert.equal(report.failures.length,0,report.failures.join('\n'));

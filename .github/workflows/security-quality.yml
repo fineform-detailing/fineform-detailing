@@ -28,5 +28,40 @@ jobs:
           cache-dependency-path: 'System-3.0/package-lock.json'
       - run: npm ci
       - run: npm run audit:deps
+      - name: Full dependency audit diagnostics
+        run: |
+          npm audit --json > "$RUNNER_TEMP/ff-audit.json" || true
+          node -e 'const a=require(process.env.RUNNER_TEMP+"/ff-audit.json"); if(!a.vulnerabilities) throw Error(JSON.stringify(a)); console.log(JSON.stringify(a.vulnerabilities,null,2));'
       - run: npm test
       - run: npm run build && node scripts/verify-build-assets.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: System-3.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: 'System-3.0/package-lock.json'
+      - run: npm ci
+      - run: npm run build && node scripts/verify-build-assets.mjs
+      - name: Install isolated browser test tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ff-browser" --no-save --no-audit playwright@1.58.2 @axe-core/playwright@4.11.1
+          "$RUNNER_TEMP/ff-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Browser, accessibility and performance checks (local D1 only)
+        env:
+          FF_BROWSER_TOOLS: ${{ runner.temp }}/ff-browser/node_modules
+          FF_QA_OUTPUT: ${{ runner.temp }}/ff-qa
+        run: node scripts/homologation-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fine-form-homologation-browser
+          path: ${{ runner.temp }}/ff-qa
+          if-no-files-found: warn
+          retention-days: 7

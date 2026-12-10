@@ -1,5 +1,5 @@
 import {isBusinessDay} from '../dist/assets/catalog.mjs';
-import {fail,validateSelection,validateProposalSelection,transitions,text,idValid,validDate,todaySP,matchPlate} from './domain.mjs';
+import {fail,validateSelection,validateProposalSelection,validateCareSelection,transitions,text,idValid,validDate,todaySP,matchPlate} from './domain.mjs';
 import {digest,randomToken,limit} from './security.mjs';
 import {now,uuid,stmt,first,all,getQuote,quoteView,checkVersion,customerFor} from './store.mjs';
 import {requireRegisteredVehicle} from './plates.mjs';
@@ -40,7 +40,7 @@ export async function publicQuote(req,env,body){
  if(body.website)fail(400,'Não foi possível receber este pedido.');
  if(body.ack!==true)fail(400,'Confirme o envio dos seus dados para a Fine Form.');
  await limit(req,env,'quote',8);
- const {state,budget}=body.catalogVersion===undefined?validateSelection(body):validateProposalSelection(body);
+ const {state,budget}=body.careVersion!==undefined?validateCareSelection(body):body.catalogVersion===undefined?validateSelection(body):validateProposalSelection(body);
  return saveQuote(env,{state,budget,token:body.submissionToken});
 }
 export async function updateQuote(env,id,body){

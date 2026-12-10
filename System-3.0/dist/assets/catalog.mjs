@@ -1,3 +1,4 @@
+import {CARE_VERSION,carePlanBudget,carePlanSummary} from './care-versioned.mjs';
 import {isProposal,proposalBudget,proposalSummary} from './commercial-preview.mjs';
 export const money = n => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:0,maximumFractionDigits:2}).format(n);
 export const polishIds = ['polishLight','polishMedium','polishPremium'];
@@ -135,6 +136,7 @@ export function validatePreference(state,now=new Date()){
  return '';
 }
 export function quoteFor(state){
+ if(state.careVersion===CARE_VERSION&&state.mode==='plan')return carePlanBudget(state);
  if(isProposal(state))return proposalBudget(state);
  const plan=state.mode==='plan'?findPlan(state.plan):undefined;
  const validPlan=plan?.vehicle===state.vehicle?plan:undefined;
@@ -162,6 +164,7 @@ export function quoteFor(state){
  return {items,gross,discount,total,recurring,additional:validPlan?total-recurring:0,hasBase:Boolean(validBase||validPlan)};
 }
 export function createSummary(state){
+ if(state.careVersion===CARE_VERSION&&state.mode==='plan')return carePlanSummary(state,money);
  if(isProposal(state))return proposalSummary(state,money);
  const plan=findPlan(state.plan);
  const service=findService(state.service);

@@ -1,3 +1,4 @@
+import {proposalPlans} from './care-versioned.mjs';
 import {PREVIEW_PARAM,CATALOG,listFor,groupLabels,descriptions,proposalPrice} from './commercial-preview.mjs';
 import {mountPublicBusiness} from './public-business.mjs';
 import {mountCarePlans} from './care-plans.mjs';
@@ -123,6 +124,6 @@ function renderMenu(vehicle='car',slide=false){
 $$('[data-menu-vehicle]').forEach(b=>b.addEventListener('click',()=>renderMenu(b.dataset.menuVehicle,true)));
 renderMenu();
 if($('#service-grid')&&!previewCatalog){const a=document.createElement('a');a.className='text-link';a.href=root+'?catalog='+PREVIEW_PARAM+'#cuidados';a.textContent='Conheça a proposta Fine Form 10/10 (homologação) ↗';$('#service-grid').after(a);}
-if($('#plan-grid'))mountCarePlans($('#plan-grid'),{plans,money,root});
+if($('#plan-grid'))mountCarePlans($('#plan-grid'),{plans:previewCatalog?proposalPlans:plans,money,root});
 
 document.addEventListener('click',e=>{if(e.target.closest('[data-credits]'))showDialog('<h2 id="dialog-title">Créditos de imagem.</h2><p>As imagens ilustrativas da Fine Form foram fornecidas para este projeto em um pacote com seis composições. Não representam necessariamente instalações, veículos atendidos ou resultados reais.</p><p>Identidade visual e logotipo Fine Form mantidos. <a href="'+root+'creditos/">Ver todos os créditos ↗</a></p>');});

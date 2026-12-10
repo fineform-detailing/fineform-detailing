@@ -1,3 +1,4 @@
+import {CARE_VERSION,proposalPlans,carePlanSummary} from './care-versioned.mjs';
 import {PREVIEW_PARAM,VERSION,CATALOG,groupLabels,listFor,selectable,proposalPrice,descriptions,proposalBudget,proposalSummary,coveredIds} from './commercial-preview.mjs';
 import {mountCustomerNotice} from './customer-notifications.mjs';
 import {startQuoteJourney,buildDigitalReceipt,downloadDigitalReceipt} from './quote-journey.mjs';
@@ -12,8 +13,9 @@ if(!form)throw new Error('Missing care form');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const goals=['Manutenção','Interior','Pintura','Rodas','Acabamentos','Quero orientação'];
 const proposalMode=new URLSearchParams(location.search).get('catalog')===PREVIEW_PARAM;
-const key=proposalMode?'ff-care-draft-10-10':'ff-care-draft-v1';
-const defaults=()=>({vehicle:'car',model:'',mode:'single',service:'essential',plan:'',goals:[],extras:[],treatments:[],date:'',time:'',flexibleDate:true,name:'',phone:'',notes:'',ack:false,rememberLink:false,...(proposalMode?{catalogVersion:VERSION,porte:'P',proposalIds:['essential'],mode:'guidance'}:{})});
+const careMode=!proposalMode&&new URLSearchParams(location.search).get('care')==='10-10';
+const key=proposalMode?'ff-care-draft-10-10':careMode?'ff-care-draft-care-10-10':'ff-care-draft-v1';
+const defaults=()=>({vehicle:'car',model:'',mode:'single',service:'essential',plan:'',goals:[],extras:[],treatments:[],date:'',time:'',flexibleDate:true,name:'',phone:'',notes:'',ack:false,rememberLink:false,...(proposalMode?{catalogVersion:VERSION,porte:'P',proposalIds:['essential'],mode:'guidance'}:careMode?{careVersion:CARE_VERSION,porte:'P',mode:'plan',plan:'careEssential'}:{})});
 let state=defaults(),step=0,remember=false,sending=false;
 function sanitize(raw){
  const next=defaults();
@@ -29,7 +31,7 @@ function sanitize(raw){
  next.extras=Array.isArray(raw.extras)?raw.extras.filter(x=>typeof x==='string'):[];
  next.treatments=Array.isArray(raw.treatments)?raw.treatments.filter(x=>typeof x==='string'):[];
  next.flexibleDate=raw.flexibleDate!==false;
- if(proposalMode){next.mode='guidance';next.porte=next.vehicle==='car'&&['P','M','G','GG'].includes(raw.porte)?raw.porte:next.vehicle==='car'?'P':null;next.proposalIds=Array.isArray(raw.proposalIds)?[...new Set(raw.proposalIds.filter(id=>selectable(id,next.vehicle)))].slice(0,20):[next.vehicle==='car'?'essential':'motoPremium'];next.extras=[];next.treatments=[];}else{next.treatments=normalizeTreatments(next);next.extras=normalizeExtras(next);}
+ if(proposalMode){next.mode='guidance';next.porte=next.vehicle==='car'&&['P','M','G','GG'].includes(raw.porte)?raw.porte:next.vehicle==='car'?'P':null;next.proposalIds=Array.isArray(raw.proposalIds)?[...new Set(raw.proposalIds.filter(id=>selectable(id,next.vehicle)))].slice(0,20):[next.vehicle==='car'?'essential':'motoPremium'];next.extras=[];next.treatments=[];}else if(careMode){next.mode='plan';next.porte=next.vehicle==='car'?'P':null;next.treatments=[];next.extras=[];}else{next.treatments=normalizeTreatments(next);next.extras=normalizeExtras(next);}
  return next;
 }
 try{const saved=readDraft(localStorage,Date.now(),key);if(saved){state=sanitize(saved);remember=true;step=Number.isInteger(saved.draftStep)?Math.max(0,Math.min(4,saved.draftStep)):0;}}catch{}
@@ -55,7 +57,7 @@ if(step===4&&validatePreference(state))step=3;
 const resumedStep=step;
 $('#remember-draft').checked=remember;
 function persist(){if(!remember)return;try{localStorage.setItem(key,JSON.stringify({...state,draftStep:step,ack:false,rememberLink:false,expiresAt:Date.now()+DRAFT_TTL}));}catch{remember=false;$('#remember-draft').checked=false;window.ff?.toast('Não foi possível guardar o rascunho. Você pode continuar normalmente.');}}
-function tidy(){if(!proposalMode){state.treatments=normalizeTreatments(state);state.extras=normalizeExtras(state);}persist();}
+function tidy(){if(!proposalMode&&!careMode){state.treatments=normalizeTreatments(state);state.extras=normalizeExtras(state);}persist();}
 function icon(type){return type==='car'?'<svg viewBox="0 0 100 50" aria-hidden="true"><path d="M9 32 13 22 26 18 37 9 64 9 80 20 91 24 93 36H8Z M28 18H76 M39 10 34 18 M61 10 67 18 M12 25H23 M83 27H91"/><circle cx="27" cy="36" r="8"/><circle cx="76" cy="36" r="8"/><circle cx="27" cy="36" r="3"/><circle cx="76" cy="36" r="3"/></svg>':'<svg viewBox="0 0 100 50" aria-hidden="true"><circle cx="23" cy="35" r="11"/><circle cx="79" cy="35" r="11"/><path d="m23 35 16-22h13l13 8-20 14H23l26-1-10-18 M52 13 61 8 72 8 79 35 M70 8 69 3H60 M28 12h19 M36 18 49 22 64 20"/></svg>';}
 function heading(title,lead){return '<h2 class="wizard-title" tabindex="-1">'+title+'</h2><p class="wizard-lead">'+lead+'</p>';}
 function choice({value,title,description,selected,action='service',extra=''}){return '<button type="button" class="choice-card '+(selected?'selected':'')+'" data-action="'+action+'" data-value="'+value+'" aria-pressed="'+selected+'"><h3>'+title+'</h3><p>'+description+'</p>'+extra+'</button>';}
@@ -85,10 +87,11 @@ function proposalChoices(primary){
  }).join('')+'</div></section>';
  }).join('');
 }
-function proposalCare(){return heading('Escolha o cuidado certo.','Catálogo Fine Form 10/10 em homologação. Valores estimados, sujeitos à avaliação.')+proposalChoices(true)+'<p class="booking-inline-notice">Care permanece no catálogo vigente até a migração contratual. PPF em breve, sem contratação.</p><a class="text-link" href="./?mode=plan">Consultar Care vigente ↗</a>';}
+function proposalCare(){return heading('Escolha o cuidado certo.','Catálogo Fine Form 10/10 em homologação. Valores estimados, sujeitos à avaliação.')+proposalChoices(true)+'<p class="booking-inline-notice">Care 2.0 em homologação. PPF em breve, sem contratação.</p><a class="text-link" href="./?care=10-10&plan=careEssential">Conhecer Care 2.0 ↗</a>';}
 function proposalDetails(){return heading('Personalize seu cuidado.','Selecione tratamentos complementares. O orçamento identifica inclusões e combinações que precisam de avaliação.')+proposalChoices(false);}
 function stepCare(){
  if(proposalMode)return proposalCare();
+ if(careMode)return heading('Fine Form Care 2.0','Planos em homologação. Disponível para porte P ou motocicleta; ativação após aprovação e pagamento.')+'<div class="choice-stack">'+proposalPlans.filter(p=>p.vehicle===state.vehicle).map(p=>choice({value:p.id,title:p.name,description:p.description,selected:state.plan===p.id,action:'plan',extra:'<strong class="booking-choice-price">'+money(p.price)+'/mês</strong>'})).join('')+'</div>';
  let html=heading('Escolha o cuidado certo.','Compare os serviços e selecione o que deseja melhorar.');
  html+='<div class="mode-tabs" role="group" aria-label="Modalidade de atendimento">'+[['single','Um atendimento'],['plan','Care mensal'],['guidance','Quero orientação']].map(([v,l])=>'<button type="button" class="'+(state.mode===v?'active':'')+'" data-action="mode" data-value="'+v+'" aria-pressed="'+(state.mode===v)+'">'+l+'</button>').join('')+'</div>';
  if(state.mode==='single'){
@@ -105,6 +108,7 @@ function stepCare(){
 }
 function stepDetails(){
  if(proposalMode)return proposalDetails();
+ if(careMode)return heading('Seu plano de conservação.','Os cuidados adicionais serão escolhidos em cada visita. O plano é exclusivo da placa cadastrada; os créditos não acumulam.');
  const included=includedFor(state);
  let html=heading('Cada superfície importa.','Adicione apenas o que faz sentido para o seu veículo.');
  if(state.mode==='plan')html+='';
@@ -157,6 +161,7 @@ content.addEventListener('click',event=>{
  if(action==='vehicle'){
   if(state.vehicle!==value){state.vehicle=value;state.service=value==='moto'?'motoPremium':'essential';state.plan=value==='moto'?'careMoto':'careEssential';state.extras=[];state.treatments=[];state.goals=state.goals.filter(g=>value==='car'||g!=='Interior');}
  }
+ if(careMode&&action==='vehicle')state.porte=state.vehicle==='car'?'P':null;
  if(proposalMode&&action==='vehicle'){state.porte=state.vehicle==='car'?'P':null;state.proposalIds=[state.vehicle==='car'?'essential':'motoPremium'];}
  if(proposalMode&&action==='proposal-primary'&&selectable(value,state.vehicle))state.proposalIds=[value];
  if(action==='mode'){state.mode=value;if(value==='plan'&&!plans.some(p=>p.id===state.plan&&p.vehicle===state.vehicle))state.plan=state.vehicle==='car'?'careEssential':'careMoto';}

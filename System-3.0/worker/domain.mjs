@@ -1,3 +1,4 @@
+import {CARE_VERSION,carePlanBudget} from '../dist/assets/care-versioned.mjs';
 import {VERSION,proposalBudget,selectable} from '../dist/assets/commercial-preview.mjs';
 import {services,extras,plans,findService,findPlan,normalizeTreatments,normalizeExtras,quoteFor,validDate,isBusinessDay,timesFor,todaySP,validatePreference} from '../dist/assets/catalog.mjs';
 import {normalizePlate,isPlate} from '../dist/assets/plates.mjs';
@@ -44,6 +45,11 @@ export function validateSelection(raw,now=new Date()){
  const preferenceError=validatePreference(state,now);if(preferenceError)fail(400,preferenceError);
  state.treatments=normalizeTreatments(state);state.extras=normalizeExtras(state);
  return {state,budget:quoteFor(state)};
+}
+export function validateCareSelection(raw,now=new Date()){
+ if(raw?.careVersion!==CARE_VERSION||raw.mode!=='plan'||(raw.extras?.length||raw.treatments?.length))fail(400,'Novo Care inválido; adicionais são combinados na visita.');
+ const {state}=validateSelection({...raw,extras:[],treatments:[]},now);state.careVersion=CARE_VERSION;state.porte=raw.porte??null;
+ try{return {state,budget:carePlanBudget(state)};}catch(e){if(e instanceof RangeError)fail(400,e.message);throw e;}
 }
 // Only the public quotation endpoint calls this adapter. Care visit requests retain legacy pricing.
 export function validateProposalSelection(raw,now=new Date()){

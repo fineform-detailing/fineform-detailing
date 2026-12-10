@@ -1,9 +1,10 @@
+import {contractView} from './care-contracts.mjs';
 import {loyaltyView,changeLoyalty} from './loyalty.mjs';
 import {AppError,fail,text,idValid,todaySP,plans,cycleView} from './domain.mjs';
 import {keyReady,adminReady,mfaReady,isLocal,digest,sign,verify,checkOrigin,jsonBody,adminSession,requireAdmin,limit,randomToken,bearer,createSession,sessionCookie,csrfToken,verifyCredentials,securityHeaders} from './security.mjs';
 import {all,first,stmt,now,uuid,getQuote,quoteView,authorizeQuote,getSub,authorizeSub,subView,audit,checkVersion} from './store.mjs';
 import {publicQuote,updateQuote,quoteList} from './quotes.mjs';
-import {activateSubscription,renewSubscription,changeSubscription,deleteSubscription,recordVisit,updateVisit,requestVisit} from './subscriptions.mjs';
+import {activateSubscription,renewSubscription,reconcileContract,changeSubscription,deleteSubscription,recordVisit,updateVisit,requestVisit} from './subscriptions.mjs';
 import {notify} from './live.mjs';
 import {deleteQuote,customerDeletionPreview,deleteCustomer} from './deletions.mjs';
 import {notificationStatus,registerPush,removePush,testPush,wakePush,dispatchPush} from './push.mjs';
@@ -29,7 +30,7 @@ async function subscriptionList(env,url){
  const picked=selected.map(s=>{const list=cycles.filter(c=>c.subscription_id===s.id).sort((a,b)=>b.starts_on.localeCompare(a.starts_on));return list.find(c=>c.starts_on<=today&&c.ends_on>today)||[...list].reverse().find(c=>c.starts_on>today)||list[0];});
  const cycleIds=picked.filter(Boolean).map(c=>c.id);
  const visits=cycleIds.length?await all(env,`SELECT * FROM visits WHERE cycle_id IN (${cycleIds.map(()=>'?').join(',')})`,...cycleIds):[];
- return {items:selected.map((s,i)=>({id:s.id,name:s.name,phone:s.phone,model:s.model,vehicle:s.vehicle,plate:s.plate||null,plateVerified:Boolean(s.plate_verified_at),planId:s.plan_id,status:s.status,version:s.version,cycle:cycleView(picked[i],visits.filter(v=>v.cycle_id===picked[i]?.id))})),page,hasMore:rows.length>30};
+ return {items:selected.map((s,i)=>({id:s.id,name:s.name,phone:s.phone,model:s.model,vehicle:s.vehicle,plate:s.plate||null,plateVerified:Boolean(s.plate_verified_at),planId:s.plan_id,...contractView(s),status:s.status,version:s.version,cycle:cycleView(picked[i],visits.filter(v=>v.cycle_id===picked[i]?.id))})),page,hasMore:rows.length>30};
 }
 async function dashboard(env){
  const today=todaySP();
@@ -168,7 +169,7 @@ async function api(req,env,ctx){
   match=path.match(/^\/api\/admin\/subscriptions\/([^/]+)(\/(renew|visits|portal|plate))?$/);
   if(match){const id=idFrom(match[1]),action=match[3];
    if(!action&&method==='GET')return response({subscription:await subView(env,await getSub(env,id),true)});
-   if(!action&&method==='PATCH'){const subscription=await changeSubscription(env,id,await jsonBody(req));emit(ctx,env,['subscription:'+id]);return response({subscription});}
+   if(!action&&method==='PATCH'){const body=await jsonBody(req);const subscription=body.reconcileContract===true?await reconcileContract(env,id,body):await changeSubscription(env,id,body);emit(ctx,env,['subscription:'+id]);return response({subscription});}
    if(!action&&method==='DELETE'){const result=await deleteSubscription(env,id,await jsonBody(req));emit(ctx,env,['subscription:'+id]);return response(result);}
    if(action==='plate'&&method==='PATCH'){const subscription=await changePlate(env,id,await jsonBody(req));const linked=await all(env,"SELECT id FROM quotes WHERE subscription_id=? AND kind='subscription_visit' AND status IN ('pending','accepted','in_progress','ready') LIMIT 200",id);const topics=['subscription:'+id,...linked.map(q=>'quote:'+q.id)];for(let i=0;i<topics.length;i+=4)emit(ctx,env,topics.slice(i,i+4));return response({subscription});}
    if(action==='renew'&&method==='POST'){const subscription=await renewSubscription(env,id,await jsonBody(req));emit(ctx,env,['subscription:'+id]);return response({subscription});}

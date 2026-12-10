@@ -1,5 +1,5 @@
 import {isBusinessDay} from '../dist/assets/catalog.mjs';
-import {fail,validateSelection,transitions,text,idValid,validDate,todaySP,matchPlate} from './domain.mjs';
+import {fail,validateSelection,validateProposalSelection,transitions,text,idValid,validDate,todaySP,matchPlate} from './domain.mjs';
 import {digest,randomToken,limit} from './security.mjs';
 import {now,uuid,stmt,first,all,getQuote,quoteView,checkVersion,customerFor} from './store.mjs';
 import {requireRegisteredVehicle} from './plates.mjs';
@@ -40,7 +40,7 @@ export async function publicQuote(req,env,body){
  if(body.website)fail(400,'Não foi possível receber este pedido.');
  if(body.ack!==true)fail(400,'Confirme o envio dos seus dados para a Fine Form.');
  await limit(req,env,'quote',8);
- const {state,budget}=validateSelection(body);
+ const {state,budget}=body.catalogVersion===undefined?validateSelection(body):validateProposalSelection(body);
  return saveQuote(env,{state,budget,token:body.submissionToken});
 }
 export async function updateQuote(env,id,body){
@@ -59,7 +59,7 @@ export async function updateQuote(env,id,body){
   if(body.confirmedTotal===null)confirmed=null;
   else{const amount=body.confirmedTotal;if(typeof amount!=='number'||!Number.isFinite(amount)||amount<0||amount>100000||Math.abs(amount*100-Math.round(amount*100))>0.000001)fail(400,'Valor confirmado inválido. Use até duas casas decimais.');confirmed=Math.round(amount*100);}
  }
- if(q.kind==='guidance'&&status==='accepted'&&confirmed===null)fail(400,'Defina o valor completo antes de aceitar o pedido de orientação.');
+ if((q.kind==='guidance'&&status==='accepted'||JSON.parse(q.selection_json).catalogVersion&&['accepted','in_progress','ready','completed'].includes(status))&&confirmed===null)fail(400,'Defina o valor completo antes de aceitar o pedido de orientação.');
  if(changing&&['declined','cancelled'].includes(status)&&!message)fail(400,'Explique ao cliente o motivo dessa atualização.');
  if(status==='completed'&&date&&date>todaySP())fail(400,'Não conclua um atendimento futuro.');
  let checkedAt=q.plate_checked_at||null,checkedBy=q.plate_checked_by||null,verifiedAt=q.plate_verified_at||null,verifiedBy=q.plate_verified_by||null;

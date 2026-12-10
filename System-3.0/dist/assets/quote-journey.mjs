@@ -14,7 +14,7 @@ const details=quote=>{
  const data=[
   ['Veículo',[quote.model,quote.vehicle==='moto'?'Moto':quote.vehicle==='car'?'Carro':''].filter(Boolean).join(' · ')],
   ['Cuidados escolhidos',services.map(item=>item.label).join(' · ')||(state.mode==='guidance'?'Orientação técnica solicitada':'')],
-  ['Interesses',Array.isArray(state.goals)?state.goals.join(' · '):''],
+  ['Porte',state.porte||''],['Interesses',Array.isArray(state.goals)?state.goals.join(' · '):''],
   ['Data desejada',state.date?state.date.split('-').reverse().join('/'):'A combinar'],
   ['Horário desejado',state.time||'A combinar'],
   ['Observações',state.notes||'']
@@ -26,7 +26,7 @@ export function buildDigitalReceipt(quote,link){
  const stamp=dateTime(quote.createdAt);
  const date=stamp?'<div class="ff-receipt-field"><dt>Recebida em</dt><dd>'+esc(stamp)+'</dd></div>':'';
  const rows=details(quote).map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('');
- const total=quote.budget?.hasBase&&Number.isFinite(Number(quote.budget.total))?'<div class="ff-receipt-amount"><span>Orçamento apresentado</span><strong>'+esc(money(Number(quote.budget.total)))+'</strong></div>':'';
+ const total=(quote.budget?.hasBase||quote.budget?.requiresReview)&&Number.isFinite(Number(quote.budget.total))?'<div class="ff-receipt-amount"><span>'+ (quote.budget?.requiresReview?'Subtotal estimado · sujeito à avaliação':'Orçamento apresentado')+'</span><strong>'+esc(money(Number(quote.budget.total)))+'</strong></div>':'';
  return '<article class="ff-digital-receipt receipt" id="ff-digital-receipt" aria-label="Comprovante digital de solicitação">'+
   '<div class="ff-receipt-brand"><img src="../assets/logo-transparent.svg" width="42" height="42" alt="Símbolo Fine Form"><span>FINE FORM<small>ESTÉTICA AUTOMOTIVA</small></span></div>'+
   '<div class="ff-receipt-hero"><span class="ff-receipt-check" aria-hidden="true">✓</span><h2 class="ff-receipt-title wizard-title" tabindex="-1">Solicitação recebida.</h2><p>Sua solicitação foi recebida. Vamos analisar os dados do veículo antes de confirmar o atendimento.</p></div>'+
@@ -42,7 +42,7 @@ export function downloadDigitalReceipt(quote,link){
  'body{font-family:Arial,sans-serif;background:#eee;padding:24px;color:#151515}main{max-width:600px;margin:auto;background:#fff;border-radius:20px;padding:28px;box-shadow:0 6px 28px #0001}h1{font-size:27px}dl>div{padding:13px 0;border-bottom:1px solid #eee}dt{font-size:12px;color:#555}dd{margin:4px 0 0;overflow-wrap:anywhere}a{color:#111}small{display:block}header{font-weight:750;font-size:23px}p{line-height:1.5}footer{font-size:12px;color:#555}@media print{body{padding:0;background:white}main{padding:16px;box-shadow:none}}</style></head><body><main>'+
  '<header>FINE FORM <small>ESTÉTICA AUTOMOTIVA</small></header><h1>Solicitação recebida.</h1>'+
  '<p>Este documento registra a solicitação, sem reservar horário ou confirmar serviços.</p>'+
- '<dl>'+[['Protocolo',quote.reference],['Recebida em',dateTime(quote.createdAt)],['Status','Solicitação recebida'],...details(quote),['Orçamento apresentado',quote.budget?.hasBase?money(quote.budget.total):'']].filter(([,v])=>Boolean(v)).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
+ '<dl>'+[['Protocolo',quote.reference],['Recebida em',dateTime(quote.createdAt)],['Status','Solicitação recebida'],...details(quote),[quote.budget?.requiresReview?'Subtotal estimado · sujeito à avaliação':'Orçamento apresentado',(quote.budget?.hasBase||quote.budget?.requiresReview)?money(quote.budget.total):'']].filter(([,v])=>Boolean(v)).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
  '<footer><p>O link abaixo permite acompanhar este pedido e deve ser mantido privado.</p><a href="'+esc(link)+'">'+esc(link)+'</a></footer></main></body></html>';
  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');

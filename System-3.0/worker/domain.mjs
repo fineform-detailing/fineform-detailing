@@ -1,3 +1,4 @@
+import {VERSION,proposalBudget,selectable} from '../dist/assets/commercial-preview.mjs';
 import {services,extras,plans,findService,findPlan,normalizeTreatments,normalizeExtras,quoteFor,validDate,isBusinessDay,timesFor,todaySP,validatePreference} from '../dist/assets/catalog.mjs';
 import {normalizePlate,isPlate} from '../dist/assets/plates.mjs';
 import {BUSINESS_STAGE} from '../dist/assets/business-stage.mjs';
@@ -42,6 +43,16 @@ export function validateSelection(raw,now=new Date()){
  const preferenceError=validatePreference(state,now);if(preferenceError)fail(400,preferenceError);
  state.treatments=normalizeTreatments(state);state.extras=normalizeExtras(state);
  return {state,budget:quoteFor(state)};
+}
+// Only the public quotation endpoint calls this adapter. Care visit requests retain legacy pricing.
+export function validateProposalSelection(raw,now=new Date()){
+ if(raw?.catalogVersion!==VERSION||raw.mode!=='guidance')fail(400,'Versão ou modalidade de orçamento inválida.');
+ const ids=raw.proposalIds;
+ if(!Array.isArray(ids)||ids.length<1||ids.length>20||ids.some(id=>typeof id!=='string'||!selectable(id,raw.vehicle)))fail(400,'Escolha cuidados disponíveis para este veículo.');
+ if(raw.vehicle==='car'&&!['P','M','G','GG'].includes(raw.porte)||raw.vehicle==='moto'&&raw.porte!=null)fail(400,'Escolha um porte válido.');
+ const {state}=validateSelection({...raw,mode:'guidance',service:undefined,plan:undefined,treatments:[],extras:[]},now);
+ state.catalogVersion=VERSION;state.porte=state.vehicle==='car'?raw.porte:null;state.proposalIds=[...new Set(ids)].sort();
+ try{return {state,budget:proposalBudget(state)};}catch(e){if(e instanceof RangeError)fail(400,e.message);throw e;}
 }
 export function cycleView(cycle,visits,today=todaySP()){
  if(!cycle)return null;

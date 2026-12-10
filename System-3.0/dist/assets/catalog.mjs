@@ -1,3 +1,4 @@
+import {isProposal,proposalBudget,proposalSummary} from './commercial-preview.mjs';
 export const money = n => new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:0,maximumFractionDigits:2}).format(n);
 export const polishIds = ['polishLight','polishMedium','polishPremium'];
 export const ceramicMaintenanceIds = ['ceramicMaintenance','ceramicReview'];
@@ -134,6 +135,7 @@ export function validatePreference(state,now=new Date()){
  return '';
 }
 export function quoteFor(state){
+ if(isProposal(state))return proposalBudget(state);
  const plan=state.mode==='plan'?findPlan(state.plan):undefined;
  const validPlan=plan?.vehicle===state.vehicle?plan:undefined;
  const base=state.mode==='single'?findService(state.service):undefined;
@@ -160,6 +162,7 @@ export function quoteFor(state){
  return {items,gross,discount,total,recurring,additional:validPlan?total-recurring:0,hasBase:Boolean(validBase||validPlan)};
 }
 export function createSummary(state){
+ if(isProposal(state))return proposalSummary(state,money);
  const plan=findPlan(state.plan);
  const service=findService(state.service);
  const clean=s=>String(s||'').replace(/[\r\n]+/g,' ').trim();

@@ -1,3 +1,4 @@
+import {PREVIEW_PARAM,VERSION,CATALOG,groupLabels,listFor,selectable,proposalPrice,descriptions,proposalBudget} from './commercial-preview.mjs';
 import {mountCustomerNotice} from './customer-notifications.mjs';
 import {startQuoteJourney,buildDigitalReceipt,downloadDigitalReceipt} from './quote-journey.mjs';
 import {api,submissionToken,trackingUrl,saveBookmark,copyText,clearPendingSubmission} from './system.mjs';
@@ -10,8 +11,9 @@ const content=$('#wizard-content'),form=$('#care-form');
 if(!form)throw new Error('Missing care form');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const goals=['Manutenção','Interior','Pintura','Rodas','Acabamentos','Quero orientação'];
-const key='ff-care-draft-v1';
-const defaults=()=>({vehicle:'car',model:'',mode:'single',service:'essential',plan:'',goals:[],extras:[],treatments:[],date:'',time:'',flexibleDate:true,name:'',phone:'',notes:'',ack:false,rememberLink:false});
+const proposalMode=new URLSearchParams(location.search).get('catalog')===PREVIEW_PARAM;
+const key=proposalMode?'ff-care-draft-10-10':'ff-care-draft-v1';
+const defaults=()=>({vehicle:'car',model:'',mode:'single',service:'essential',plan:'',goals:[],extras:[],treatments:[],date:'',time:'',flexibleDate:true,name:'',phone:'',notes:'',ack:false,rememberLink:false,...(proposalMode?{catalogVersion:VERSION,porte:'P',proposalIds:['essential'],mode:'guidance'}:{})});
 let state=defaults(),step=0,remember=false,sending=false;
 function sanitize(raw){
  const next=defaults();
@@ -27,10 +29,10 @@ function sanitize(raw){
  next.extras=Array.isArray(raw.extras)?raw.extras.filter(x=>typeof x==='string'):[];
  next.treatments=Array.isArray(raw.treatments)?raw.treatments.filter(x=>typeof x==='string'):[];
  next.flexibleDate=raw.flexibleDate!==false;
- next.treatments=normalizeTreatments(next);next.extras=normalizeExtras(next);
+ if(proposalMode){next.mode='guidance';next.porte=next.vehicle==='car'&&['P','M','G','GG'].includes(raw.porte)?raw.porte:next.vehicle==='car'?'P':null;next.proposalIds=Array.isArray(raw.proposalIds)?[...new Set(raw.proposalIds.filter(id=>selectable(id,next.vehicle)))].slice(0,20):[next.vehicle==='car'?'essential':'motoPremium'];next.extras=[];next.treatments=[];}else{next.treatments=normalizeTreatments(next);next.extras=normalizeExtras(next);}
  return next;
 }
-try{const saved=readDraft(localStorage);if(saved){state=sanitize(saved);remember=true;step=Number.isInteger(saved.draftStep)?Math.max(0,Math.min(4,saved.draftStep)):0;}}catch{}
+try{const saved=readDraft(localStorage,Date.now(),key);if(saved){state=sanitize(saved);remember=true;step=Number.isInteger(saved.draftStep)?Math.max(0,Math.min(4,saved.draftStep)):0;}}catch{}
 const params=new URLSearchParams(location.search);
 if(params.get('vehicle')==='moto')state.vehicle='moto';
 if(params.get('vehicle')==='car')state.vehicle='car';
@@ -46,28 +48,47 @@ if(incomingMotoPolish){state.mode='guidance';state.extras=['motoPolish'];}
 const areaGoal={pintura:'Pintura',interior:'Interior',rodas:'Rodas',exterior:'Acabamentos'}[params.get('area')];
 if(areaGoal){state.goals=[areaGoal];state.mode='guidance';}
 state=sanitize(state);
+if(proposalMode&&selectable(params.get('service')||params.get('extra'),state.vehicle))state.proposalIds=[params.get('service')||params.get('extra')];
+if(proposalMode&&!state.proposalIds.length)state.proposalIds=[state.vehicle==='car'?'essential':'motoPremium'];
 if(state.model.trim().length<2||incomingService||incomingPlan||params.has('vehicle')||params.has('mode')||areaGoal)step=0;
 if(step===4&&validatePreference(state))step=3;
 const resumedStep=step;
 $('#remember-draft').checked=remember;
 function persist(){if(!remember)return;try{localStorage.setItem(key,JSON.stringify({...state,draftStep:step,ack:false,rememberLink:false,expiresAt:Date.now()+DRAFT_TTL}));}catch{remember=false;$('#remember-draft').checked=false;window.ff?.toast('Não foi possível guardar o rascunho. Você pode continuar normalmente.');}}
-function tidy(){state.treatments=normalizeTreatments(state);state.extras=normalizeExtras(state);persist();}
+function tidy(){if(!proposalMode){state.treatments=normalizeTreatments(state);state.extras=normalizeExtras(state);}persist();}
 function icon(type){return type==='car'?'<svg viewBox="0 0 100 50" aria-hidden="true"><path d="M9 32 13 22 26 18 37 9 64 9 80 20 91 24 93 36H8Z M28 18H76 M39 10 34 18 M61 10 67 18 M12 25H23 M83 27H91"/><circle cx="27" cy="36" r="8"/><circle cx="76" cy="36" r="8"/><circle cx="27" cy="36" r="3"/><circle cx="76" cy="36" r="3"/></svg>':'<svg viewBox="0 0 100 50" aria-hidden="true"><circle cx="23" cy="35" r="11"/><circle cx="79" cy="35" r="11"/><path d="m23 35 16-22h13l13 8-20 14H23l26-1-10-18 M52 13 61 8 72 8 79 35 M70 8 69 3H60 M28 12h19 M36 18 49 22 64 20"/></svg>';}
 function heading(title,lead){return '<h2 class="wizard-title" tabindex="-1">'+title+'</h2><p class="wizard-lead">'+lead+'</p>';}
 function choice({value,title,description,selected,action='service',extra=''}){return '<button type="button" class="choice-card '+(selected?'selected':'')+'" data-action="'+action+'" data-value="'+value+'" aria-pressed="'+selected+'"><h3>'+title+'</h3><p>'+description+'</p>'+extra+'</button>';}
 function quoteBlock(selection=state){
- const quote=quoteFor(selection);
+ let quote;try{quote=quoteFor(selection);}catch(e){return '<aside class="quote-box"><h3>Revise a combinação</h3><p role="alert">'+esc(e.message)+'</p></aside>';}
  if(!quote.items.length)return '<aside class="quote-box"><h3>Prévia do orçamento</h3><p>Selecione o cuidado principal para visualizar os valores.</p></aside>';
  const details=quote.items.map(item=>'<div><dt>'+esc(item.label)+(item.kind==='monthly'?' · mensalidade':item.kind==='complement'?' · complemento':'')+'</dt><dd>'+money(item.price)+'</dd></div>').join('');
  const credit=quote.discount?'<div class="quote-credit"><dt>Etapas em comum</dt><dd>−'+money(quote.discount)+'</dd></div>':'';
  const label=quote.recurring?(quote.additional?'Total deste pedido':'Total mensal'):quote.hasBase?'Total do atendimento':'Subtotal dos cuidados escolhidos';
  const planNote=quote.recurring&&quote.additional?'<p>Mensalidade: '+money(quote.recurring)+'/mês. Adicionais nesta visita: '+money(quote.additional)+'. Nas próximas mensalidades, o plano continua '+money(quote.recurring)+'.</p>':'';
  const guidance=!quote.hasBase?'<p>O orçamento completo será definido após escolher o cuidado principal com Mateus.</p>':'';
- return '<aside class="quote-box" aria-label="Seu orçamento"><h3>Prévia do orçamento</h3><dl>'+details+credit+'</dl><div class="quote-total"><span>'+label+'</span><strong>'+money(quote.total)+'</strong></div>'+planNote+guidance+'</aside>';
+ return '<aside class="quote-box" aria-label="Seu orçamento"><h3>Prévia do orçamento</h3><dl>'+details+credit+'</dl><div class="quote-total"><span>'+label+'</span><strong>'+money(quote.total)+'</strong></div>'+planNote+guidance+(quote.requiresReview?'<p class="booking-inline-notice">Valor inicial sujeito à avaliação; não é reserva nem cobrança.</p>'+ (quote.included?.length?'<p>Já contemplado: '+esc(quote.included.map(x=>x.label).join(', '))+'</p>':'')+(quote.reviewReasons?.length>1?'<ul>'+quote.reviewReasons.slice(1).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''):'')+'</aside>';
 }
-function stepVehicle(){return heading('Seu veículo, nosso ponto de partida.','Conte qual carro ou moto vai receber o cuidado.')+'<div class="vehicle-options" role="group" aria-label="Tipo de veículo">'+['car','moto'].map(type=>'<button class="choice-card '+(state.vehicle===type?'selected':'')+'" type="button" data-action="vehicle" data-value="'+type+'" aria-pressed="'+(state.vehicle===type)+'"><span class="choice-icon">'+icon(type)+'</span><h3>'+(type==='car'?'Meu carro':'Minha moto')+'</h3></button>').join('')+'</div><label class="field"><span>Qual é a marca e o modelo? *</span><input name="model" autocomplete="off" maxlength="80" placeholder="'+(state.vehicle==='car'?'Ex.: Honda Civic 2020':'Ex.: Honda CB 500 2022')+'" value="'+esc(state.model)+'" required><small>O ano é opcional. A placa será cadastrada por Mateus quando o veículo chegar.</small></label>';
+function stepVehicle(){return heading('Seu veículo, nosso ponto de partida.','Conte qual carro ou moto vai receber o cuidado.')+'<div class="vehicle-options" role="group" aria-label="Tipo de veículo">'+['car','moto'].map(type=>'<button class="choice-card '+(state.vehicle===type?'selected':'')+'" type="button" data-action="vehicle" data-value="'+type+'" aria-pressed="'+(state.vehicle===type)+'"><span class="choice-icon">'+icon(type)+'</span><h3>'+(type==='car'?'Meu carro':'Minha moto')+'</h3></button>').join('')+'</div><label class="field"><span>Qual é a marca e o modelo? *</span><input name="model" autocomplete="off" maxlength="80" placeholder="'+(state.vehicle==='car'?'Ex.: Honda Civic 2020':'Ex.: Honda CB 500 2022')+'" value="'+esc(state.model)+'" required><small>O ano é opcional. A placa será cadastrada por Mateus quando o veículo chegar.</small></label>'+ (proposalMode&&state.vehicle==='car'?'<label class="field"><span>Porte do veículo *</span><select name="porte">'+[['P','P — compacto'],['M','M — médio'],['G','G — SUV'],['GG','GG — grande']].map(([v,l])=>'<option value="'+v+'" '+(state.porte===v?'selected':'')+'>'+l+'</option>').join('')+'</select><small>Confirmação do porte e condição na avaliação.</small></label>':'');
 }
+function proposalChoices(primary){
+ const selected=state.proposalIds||[];
+ const rows=listFor(state.vehicle).filter(s=>primary||s.id!==selected[0]);
+ return Object.entries(groupLabels).map(([group,label])=>{
+ const entries=rows.filter(s=>s.group===group);
+ if(!entries.length)return '';
+ return '<section class="booking-treatments"><h3>'+esc(label)+'</h3><div class="choice-stack">'+entries.map(s=>{
+ const price=money(proposalPrice(s.id,state.vehicle,state.porte));
+ const description=esc(descriptions[s.id])+(s.status==='validation'?' · Sujeito à validação técnica.':'');
+ if(primary)return choice({value:s.id,title:esc(s.label),description,selected:selected[0]===s.id,action:'proposal-primary',extra:'<strong class="booking-choice-price">'+price+'</strong>'});
+ return '<label class="extra-choice"><input type="checkbox" name="proposal-extra" value="'+s.id+'" '+(selected.includes(s.id)?'checked':'')+'><span><b>'+esc(s.label)+'</b><small>'+description+'</small><span class="option-price">'+price+'</span></span></label>';
+ }).join('')+'</div></section>';
+ }).join('');
+}
+function proposalCare(){return heading('Escolha o cuidado certo.','Catálogo Fine Form 10/10 em homologação. Valores estimados, sujeitos à avaliação.')+proposalChoices(true)+'<p class="booking-inline-notice">Care permanece no catálogo vigente até a migração contratual. PPF em breve, sem contratação.</p><a class="text-link" href="./?mode=plan">Consultar Care vigente ↗</a>';}
+function proposalDetails(){return heading('Personalize seu cuidado.','Selecione tratamentos complementares. O orçamento identifica inclusões e combinações que precisam de avaliação.')+proposalChoices(false);}
 function stepCare(){
+ if(proposalMode)return proposalCare();
  let html=heading('Escolha o cuidado certo.','Compare os serviços e selecione o que deseja melhorar.');
  html+='<div class="mode-tabs" role="group" aria-label="Modalidade de atendimento">'+[['single','Um atendimento'],['plan','Care mensal'],['guidance','Quero orientação']].map(([v,l])=>'<button type="button" class="'+(state.mode===v?'active':'')+'" data-action="mode" data-value="'+v+'" aria-pressed="'+(state.mode===v)+'">'+l+'</button>').join('')+'</div>';
  if(state.mode==='single'){
@@ -83,6 +104,7 @@ function stepCare(){
  return html;
 }
 function stepDetails(){
+ if(proposalMode)return proposalDetails();
  const included=includedFor(state);
  let html=heading('Cada superfície importa.','Adicione apenas o que faz sentido para o seu veículo.');
  if(state.mode==='plan')html+='';
@@ -101,10 +123,10 @@ function stepPreference(){
  html+='<label class="check-line"><input type="checkbox" name="flexibleDate" '+(state.flexibleDate?'checked':'')+'><span>Tenho flexibilidade ou prefiro combinar a data pela conversa.</span></label><div class="hours-note"><span>Segunda a sábado · 9h às 17h30</span><span>Domingos: fechado</span><span>Atendemos feriados, mediante combinação.</span></div>';
  return html;
 }
-function interest(){return state.mode==='plan'?findPlan(state.plan)?.name||'Care mensal':state.mode==='guidance'?'Orientação com Mateus':findService(state.service)?.label||'A combinar';}
+function interest(){if(proposalMode)return (state.proposalIds||[]).map(id=>CATALOG[id]?.label).filter(Boolean).join(', ');return state.mode==='plan'?findPlan(state.plan)?.name||'Care mensal':state.mode==='guidance'?'Orientação com Mateus':findService(state.service)?.label||'A combinar';}
 function stepContact(){
  let html=heading('Seu pedido, do seu jeito.','Confira os dados, envie o pedido e acompanhe pelo link privado.');
- html+='<dl class="review-list"><div><dt>VEÍCULO<button type="button" class="review-edit" data-review-step="0" aria-label="Editar veículo">Editar</button></dt><dd>'+esc(state.model)+' · '+(state.vehicle==='car'?'Carro':'Moto')+'</dd></div><div><dt>INTERESSE<button type="button" class="review-edit" data-review-step="1" aria-label="Editar cuidado">Editar</button></dt><dd>'+esc(interest())+'</dd></div><div><dt>PREFERÊNCIA<button type="button" class="review-edit" data-review-step="3" aria-label="Editar data e horário">Editar</button></dt><dd>'+(state.date?esc(state.date.split('-').reverse().join('/')):'Data a combinar')+' · '+(state.time?esc(state.time):'Horário a combinar')+'</dd></div><div><dt>CUIDADOS ADICIONAIS<button type="button" class="review-edit" data-review-step="2" aria-label="Editar adicionais">Editar</button></dt><dd>'+esc([...normalizeExtras(state).map(id=>extras.find(x=>x.id===id).label),...normalizeTreatments(state).map(id=>findService(id).label)].join(', ')||'Vamos definir pela conversa')+'</dd></div></dl>';
+ html+='<dl class="review-list"><div><dt>VEÍCULO<button type="button" class="review-edit" data-review-step="0" aria-label="Editar veículo">Editar</button></dt><dd>'+esc(state.model)+' · '+(state.vehicle==='car'?'Carro'+(proposalMode?' · Porte '+esc(state.porte):''):'Moto')+'</dd></div><div><dt>INTERESSE<button type="button" class="review-edit" data-review-step="1" aria-label="Editar cuidado">Editar</button></dt><dd>'+esc(interest())+'</dd></div><div><dt>PREFERÊNCIA<button type="button" class="review-edit" data-review-step="3" aria-label="Editar data e horário">Editar</button></dt><dd>'+(state.date?esc(state.date.split('-').reverse().join('/')):'Data a combinar')+' · '+(state.time?esc(state.time):'Horário a combinar')+'</dd></div><div><dt>CUIDADOS ADICIONAIS<button type="button" class="review-edit" data-review-step="2" aria-label="Editar adicionais">Editar</button></dt><dd>'+esc((proposalMode?(state.proposalIds||[]).slice(1).map(id=>CATALOG[id].label):[...normalizeExtras(state).map(id=>extras.find(x=>x.id===id).label),...normalizeTreatments(state).map(id=>findService(id).label)]).join(', ')||'Vamos definir pela conversa')+'</dd></div></dl>';
  html+='<label class="field"><span>Como podemos chamar você? *</span><input name="name" autocomplete="given-name" maxlength="80" value="'+esc(state.name)+'" placeholder="Seu nome" required></label><label class="field"><span>Seu WhatsApp com DDD *</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="'+esc(state.phone)+'" placeholder="(11) 99999-9999" required></label><label class="field"><span>Quer contar mais alguma coisa?</span><textarea name="notes" maxlength="600" placeholder="Ex.: manchas no banco, marcas na pintura, uma viagem chegando…">'+esc(state.notes)+'</textarea><small>Até 600 caracteres. Não inclua dados sensíveis.</small></label><label class="check-line"><input type="checkbox" name="ack" '+(state.ack?'checked':'')+' required><span>Entendo que este é um pedido de orçamento, sem reserva ou cobrança automática.</span></label>';
  html+='<label class="check-line"><input type="checkbox" name="rememberLink" '+(state.rememberLink?'checked':'')+'><span>Salvar o link privado neste aparelho por até 90 dias (opcional).</span></label>';
  
@@ -135,6 +157,8 @@ content.addEventListener('click',event=>{
  if(action==='vehicle'){
   if(state.vehicle!==value){state.vehicle=value;state.service=value==='moto'?'motoPremium':'essential';state.plan=value==='moto'?'careMoto':'careEssential';state.extras=[];state.treatments=[];state.goals=state.goals.filter(g=>value==='car'||g!=='Interior');}
  }
+ if(proposalMode&&action==='vehicle'){state.porte=state.vehicle==='car'?'P':null;state.proposalIds=[state.vehicle==='car'?'essential':'motoPremium'];}
+ if(proposalMode&&action==='proposal-primary'&&selectable(value,state.vehicle))state.proposalIds=[value];
  if(action==='mode'){state.mode=value;if(value==='plan'&&!plans.some(p=>p.id===state.plan&&p.vehicle===state.vehicle))state.plan=state.vehicle==='car'?'careEssential':'careMoto';}
  if(action==='service')state.service=value;
  if(action==='plan')state.plan=value;
@@ -146,7 +170,9 @@ content.addEventListener('input',event=>{
 });
 content.addEventListener('change',event=>{
  const e=event.target;
- if(e.name==='extra'){
+ if(proposalMode&&e.name==='porte'){state.porte=e.value;persist();render();content.querySelector('[name="porte"]')?.focus();}
+ else if(proposalMode&&e.name==='proposal-extra'){state.proposalIds=state.proposalIds.filter(id=>id!==e.value);if(e.checked&&selectable(e.value,state.vehicle))state.proposalIds.push(e.value);persist();render();[...content.querySelectorAll('[name="proposal-extra"]')].find(x=>x.value===e.value)?.focus();}
+ else if(e.name==='extra'){
   state.extras=state.extras.filter(x=>x!==e.value);if(e.checked){if(e.value==='leatherHydration')state.extras=state.extras.filter(x=>x!=='fabric');if(e.value==='fabric')state.extras=state.extras.filter(x=>x!=='leatherHydration');state.extras.push(e.value);}tidy();render();content.querySelector('input[name="extra"][value="'+e.value+'"]')?.focus({preventScroll:true});
  }else if(e.name==='treatment'){
   state.treatments=state.treatments.filter(x=>x!==e.value);if(e.checked){if(polishIds.includes(e.value))state.treatments=state.treatments.filter(x=>!polishIds.includes(x));state.treatments.push(e.value);}tidy();render();content.querySelector('input[name="treatment"][value="'+e.value+'"]')?.focus({preventScroll:true});
@@ -161,6 +187,7 @@ function error(message,field){$('#form-error').textContent=message;const input=f
 form.addEventListener('submit',async event=>{
  event.preventDefault();if(sending)return;
  if(step===0&&state.model.trim().length<2)return error('Conte a marca e o modelo do veículo para continuar.','model');
+ if(proposalMode&&step>=1){try{if(!state.proposalIds.length)throw Error('Escolha um cuidado.');proposalBudget(state);}catch(e){return error(e.message);}}
  if(step===1&&state.mode==='single'&&!services.some(s=>s.id===state.service&&s.vehicle===state.vehicle))return error('Escolha um cuidado para o seu veículo.');
  if(step===1&&state.mode==='plan'&&!plans.some(p=>p.id===state.plan&&p.vehicle===state.vehicle))return error('Escolha um plano para o seu veículo.');
  if(step===3){const message=validatePreference(state);if(message)return error(message,'date');}

@@ -1,3 +1,4 @@
+import {PREVIEW_PARAM,CATALOG,listFor,groupLabels,descriptions,proposalPrice} from './commercial-preview.mjs';
 import {mountPublicBusiness} from './public-business.mjs';
 import {mountCarePlans} from './care-plans.mjs';
 import {renderFooter} from './footer.mjs';
@@ -6,6 +7,7 @@ import {mountHeaderGlass} from './header-glass.mjs';
 import {services,extras,plans,findService,money,extraPrice,polishIds} from './catalog.mjs';
 import {socialContacts,emailMessage,preferredContact,whatsappMessage} from './contacts.mjs';
 const cfg=window.FINE_FORM_CONFIG||{};
+const previewCatalog=new URLSearchParams(location.search).get('catalog')===PREVIEW_PARAM;
 const root=document.body.dataset.root||'./';
 const $=(s,scope=document)=>scope.querySelector(s);
 const $$=(s,scope=document)=>[...scope.querySelectorAll(s)];
@@ -62,6 +64,7 @@ document.addEventListener('click',e=>{
  const contactButton=e.target.closest('[data-contact]');if(contactButton){e.preventDefault();contact();}
  if(e.target.closest('[data-privacy]'))location.href=root+'privacidade/';
  const serviceButton=e.target.closest('[data-service]');if(serviceButton)openService(serviceButton.dataset.service);
+ const previewButton=e.target.closest('[data-proposal-service]');if(previewButton)openProposal(previewButton.dataset.proposalService);
  const extraButton=e.target.closest('[data-extra]');if(extraButton)openExtra(extraButton.dataset.extra);
  if(e.target.closest('[data-all-details]')){const d=$('.area-menu');if(d){d.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}}
 });
@@ -81,8 +84,25 @@ function openExtra(id){
 let menuVehicle='car',menuAnimation=null;
 const menuMotionAllowed=()=>window.ffMotion?.enabled?.()??!matchMedia('(prefers-reduced-motion: reduce)').matches;
 window.addEventListener('ff:motion',event=>{if(!event.detail.enabled){menuAnimation?.cancel();menuAnimation=null;}});
+function openProposal(id){
+ const s=CATALOG[id];if(!Object.hasOwn(CATALOG,id)||!s)return;
+ const list=(s.scope||[]).map(item=>'<li>'+escape(item)+'</li>').join('');
+ const available=s.status!=='future'&&s.priceCents!==null;
+ showDialog('<p class="eyebrow dark">CATÁLOGO EM HOMOLOGAÇÃO</p><h2 id="dialog-title">'+escape(s.label)+'</h2><p>'+escape(descriptions[id])+'</p>'+(list?'<ul>'+list+'</ul>':'')+(available?'<p>Valores iniciais sujeitos à avaliação.</p><a class="button dark-button" href="'+root+'atendimento/?catalog='+PREVIEW_PARAM+'&vehicle='+menuVehicle+'&service='+encodeURIComponent(id)+'">Solicitar avaliação ↗</a>':'<p>Em breve, após capacitação e validação técnica. Não disponível para contratação.</p>'));
+}
+function renderPreviewMenu(vehicle,grid){
+ const rows=listFor(vehicle,{includeFuture:true});
+ const cards=(items)=>items.map((s,i)=>'<article class="service-row '+(s.id==='premium'?'service-featured':'')+'"><span class="menu-number">'+String(i+1).padStart(2,'0')+'</span><div class="menu-row-copy"><h3>'+escape(s.label)+'</h3><p class="service-positioning">'+escape(groupLabels[s.group])+'</p><p>'+escape(descriptions[s.id])+'</p></div><div class="menu-row-price"><small>'+ (s.priceCents===null?'STATUS':'A PARTIR DE')+'</small><strong>'+(s.priceCents===null?(s.status==='future'?'Em breve':'Sob avaliação'):money(proposalPrice(s.id,vehicle)))+'</strong></div><button class="service-open" type="button" data-proposal-service="'+s.id+'"><span>Ver detalhes</span><b aria-hidden="true">↗</b></button></article>').join('');
+ grid.innerHTML='<p class="booking-inline-notice">Fine Form 10/10 — catálogo em homologação. Preços iniciais, sujeitos à avaliação. <a href="'+root+'#cuidados">Ver catálogo vigente ↗</a></p>'+cards(rows.filter(s=>s.group==='wash'));
+ const treatments=$('#paint-treatments');if(treatments)treatments.hidden=true;
+ const extraMenu=$('#extra-menu');if(extraMenu)extraMenu.innerHTML=Object.entries(groupLabels).filter(([group])=>group!=='wash').map(([group,label])=>{const entries=rows.filter(s=>s.group===group);return entries.length?'<section aria-label="'+escape(label)+'"><h3>'+escape(label)+'</h3>'+cards(entries)+'</section>':'';}).join('');
+ $('[data-menu-vehicle]').forEach(b=>{b.classList.toggle('active',b.dataset.menuVehicle===vehicle);b.setAttribute('aria-pressed',String(b.dataset.menuVehicle===vehicle));});
+ const selector=$('.menu-tabs .segmented');if(selector)selector.dataset.vehicle=vehicle;
+ menuVehicle=vehicle;window.dispatchEvent(new CustomEvent('ff:menu',{detail:{vehicle}}));
+}
 function renderMenu(vehicle='car',slide=false){
  const grid=$('#service-grid');if(!grid)return;
+ if(previewCatalog){renderPreviewMenu(vehicle,grid);return;}
  if(vehicle===menuVehicle&&grid.children.length)return;
  menuAnimation?.cancel();menuAnimation=null;
  const ids=vehicle==='car'?['essential','premium']:['motoPremium'];
@@ -102,6 +122,7 @@ function renderMenu(vehicle='car',slide=false){
 }
 $$('[data-menu-vehicle]').forEach(b=>b.addEventListener('click',()=>renderMenu(b.dataset.menuVehicle,true)));
 renderMenu();
+if($('#service-grid')&&!previewCatalog){const a=document.createElement('a');a.className='text-link';a.href=root+'?catalog='+PREVIEW_PARAM+'#cuidados';a.textContent='Conheça a proposta Fine Form 10/10 (homologação) ↗';$('#service-grid').after(a);}
 if($('#plan-grid'))mountCarePlans($('#plan-grid'),{plans,money,root});
 
 document.addEventListener('click',e=>{if(e.target.closest('[data-credits]'))showDialog('<h2 id="dialog-title">Créditos de imagem.</h2><p>As imagens ilustrativas da Fine Form foram fornecidas para este projeto em um pacote com seis composições. Não representam necessariamente instalações, veículos atendidos ou resultados reais.</p><p>Identidade visual e logotipo Fine Form mantidos. <a href="'+root+'creditos/">Ver todos os créditos ↗</a></p>');});

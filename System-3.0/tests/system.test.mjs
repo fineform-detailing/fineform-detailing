@@ -578,3 +578,17 @@ test('Care tem fonte única, rateio da mensalidade separado e bloqueio da conclu
  assert.equal((await db.prepare('SELECT COUNT(*) n FROM ops_sources WHERE quote_id=?').bind(q.id).first()).n,1);
  }finally{await opsConfig();}
 });
+
+test('agenda bloqueia conflito entre Care e avulso, e permite reabrir vaga após cancelamento',async()=>{
+ const act=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{name:'Ops Care agenda',phone:'11900000916',model:'Care agenda',planId:'careEssential',paidConfirmed:true,startsOn:'2027-03-01'}});assert.equal(act.status,201);
+ const s=act.data.subscription,cy=s.history[0].id;
+ assert.equal((await opsConfig({enforceSchedule:true})).status,200);
+ try{
+ const q=await newOpsQuote('essential','11900000917'),path='/api/admin/quotes/'+q.id;
+ assert.equal((await call(path,{method:'PATCH',auth:true,body:{version:1,status:'accepted',scheduledDate:'2027-03-01',scheduledTime:'08:00'}})).status,200);
+ const visit={kind:'essential',date:'2027-03-01',time:'08:30',status:'scheduled',cycleId:cy};
+ assert.equal((await call('/api/admin/subscriptions/'+s.id+'/visits',{method:'POST',auth:true,body:{...visit}})).status,409);
+ assert.equal((await call(path,{method:'PATCH',auth:true,body:{version:2,status:'cancelled'}})).status,200);
+ assert.equal((await call('/api/admin/subscriptions/'+s.id+'/visits',{method:'POST',auth:true,body:{...visit}})).status,201);
+ }finally{await opsConfig();}
+});

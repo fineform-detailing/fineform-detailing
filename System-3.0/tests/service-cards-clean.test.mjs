@@ -34,6 +34,7 @@ test('catálogo conserva preços, detalhes e ações sem legendas redundantes no
  assert.ok(serviceModal.includes("'+s.description+'"),'a descrição completa continua dentro do modal');
  assert.ok(serviceModal.includes('serviceDetails(s)'),'a lista de serviços incluídos permanece');
  assert.ok(!serviceModal.includes('notice-box'),'sem caixa de aviso redundante');
+ assert.ok(!serviceModal.includes('s.notice')&&!serviceModal.includes('service-notice'),'sem legenda após o escopo em todos os modais');
  assert.ok(!serviceModal.includes('Duração e agenda confirmadas'),'sem legenda antes do botão');
  assert.ok(!serviceModal.includes('Valor do serviço:'),'sem legenda de preço repetida');
  assert.ok(!extraModal.includes('<small>'),'sem legenda extra antes do botão');

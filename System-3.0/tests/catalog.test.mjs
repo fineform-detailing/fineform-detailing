@@ -8,7 +8,10 @@ test('Essencial e Premium detalham cada área; pacotes retirados não estão à 
   for(const area of ['rodas','pneus','painel','tapetes','vidros'])assert.ok(text.includes(area),id+': '+area);
  }
  const essential=findService('essential'),premium=findService('premium');
- for(const item of essential.includes)assert.ok(premium.includes.includes(item));
+ assert.deepEqual(premium.sections.map(section=>section.title),['Detalhamento externo','Interior detalhado','Vidros e finalização']);
+ assert.ok(premium.includes.length<=7,'escopo Premium compacto, sem repetir a Essencial');
+ for(const item of essential.includes)assert.ok(!premium.includes.includes(item),'sem repetição literal da Essencial');
+ for(const item of ['caixas de roda','hidratação','proteção dos plásticos','antiembaçante','cera','acabamento dos pneus','porta-malas','vapor'])assert.ok(premium.includes.join(' ').toLowerCase().includes(item),'diferencial preservado: '+item);
  assert.equal(essential.price,89);assert.equal(premium.price,179);
  assert.ok(premium.includes.some(x=>x.includes('teto')&&x.includes('cintos')));
  assert.ok(premium.includes.some(x=>x.includes('sem extração')));

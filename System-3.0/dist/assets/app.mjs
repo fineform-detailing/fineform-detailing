@@ -71,7 +71,7 @@ function serviceDetails(service){
 }
 function openService(id){
  const s=findService(id);if(!s)return;
- showDialog('<p class="eyebrow dark">'+'ETAPAS DO CUIDADO / '+(s.vehicle==='moto'?'MOTOS':'CARROS')+'</p><h2 id="dialog-title">'+s.label+'</h2><p>'+s.description+'</p>'+serviceDetails(s)+(s.notice?'<p class="service-notice">'+escape(s.notice)+'</p>':'')+'<a class="button dark-button" href="'+root+'atendimento/?vehicle='+s.vehicle+'&service='+s.id+'">Solicitar este cuidado <span>↗</span></a>');
+ showDialog('<p class="eyebrow dark">'+'ETAPAS DO CUIDADO / '+(s.vehicle==='moto'?'MOTOS':'CARROS')+'</p><h2 id="dialog-title">'+s.label+'</h2><p>'+s.description+'</p>'+serviceDetails(s)+'<a class="button dark-button" href="'+root+'atendimento/?vehicle='+s.vehicle+'&service='+s.id+'">Solicitar este cuidado <span>↗</span></a>');
 }
 function openExtra(id){
  const item=extras.find(extra=>extra.id===id&&(extra.vehicle==='both'||extra.vehicle===menuVehicle));

@@ -99,7 +99,7 @@ body[data-page="booking"]:not(.is-booking-complete) .booking-panel .wizard-actio
   margin:26px 0 0!important;
 }
 body[data-page="booking"]:not(.is-booking-complete) .booking-panel .privacy-note{
-  margin-top:13px!important;color:#7c817b!important;
+  margin-top:13px!important;color:#686e68!important;
 }
 body[data-page="booking"]:not(.is-booking-complete) :is(.choice-card,.extra-choice,.review-list,.hours-note) {
   border-color:#e6e6e2!important;

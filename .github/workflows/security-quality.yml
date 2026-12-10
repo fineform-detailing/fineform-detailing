@@ -80,7 +80,7 @@ jobs:
       - name: Generate patched lockfile for review (runner only)
         run: |
           cp package-lock.json "$RUNNER_TEMP/ff-old-lock.json"
-          node --input-type=module -e 'import fs from "node:fs";const p=JSON.parse(fs.readFileSync("package.json"));p.devDependencies.miniflare="5.20261208.0";p.devDependencies.wrangler="4.173.0";p.overrides={"miniflare":{"undici":"7.30.1","ws":"8.23.0"},"jsdom":{"undici":"8.12.2"}};fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");'
+          node --input-type=module -e 'import fs from "node:fs";const p=JSON.parse(fs.readFileSync("package.json"));p.devDependencies.wrangler="4.173.0";p.overrides={"miniflare":{"undici":"7.30.1","ws":"8.23.0"},"miniflare@4.20260730.0":{"undici":"7.30.1","ws":"8.23.0","sharp":"0.35.5"},"jsdom":{"undici":"8.12.2"}};fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");'
           npm install --package-lock-only --ignore-scripts --no-audit
           node --input-type=module -e 'import fs from "node:fs";const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/ff-old-lock.json")),b=JSON.parse(fs.readFileSync("package-lock.json"));for(const k of new Set([...Object.keys(a.packages),...Object.keys(b.packages)])){if(JSON.stringify(a.packages[k])!==JSON.stringify(b.packages[k]))console.log("FF_LOCK_DELTA "+JSON.stringify([k,b.packages[k]??null]));}console.log("FF_LOCK_HEADER "+JSON.stringify({...b,packages:undefined}));console.log("FF_LOCK_COUNT "+Object.keys(b.packages).length);'
       - run: npm ci

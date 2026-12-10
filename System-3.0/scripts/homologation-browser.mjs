@@ -44,7 +44,7 @@ try{
    }catch(err){report.failures.push(device+'/'+name+': '+err.message);}
   }
   await scan('home','/','body');
-  await scan('catalogo','/?catalog=10-10#cuidados','#service-grid',async()=>{assert.match(await page.locator('#service-grid').innerText(),/Premium/);});
+  await scan('catalogo','/?catalog=10-10#cuidados','#service-grid',async()=>{assert.match(await page.locator('#service-grid').innerText(),/Premium/);await page.locator('[data-menu-vehicle="moto"]').click();assert.match(await page.locator('#service-grid').innerText(),/Moto Premium/);await page.locator('[data-menu-vehicle="car"]').click();await page.locator('[data-proposal-service="premium"]').click();await page.locator('#dialog-title').waitFor({state:'visible'});assert.match(await page.locator('#dialog-title').innerText(),/Premium/);await page.keyboard.press('Escape');});
   await scan('orcamento','/atendimento/?catalog=10-10&vehicle=car&service=premium','[name="model"]');
   await scan('care','/atendimento/?care=10-10&plan=careFrequent','[name="model"]');
   await scan('painel','/painel/','#access-form',async()=>{await page.locator('[name="key"]').fill(key);await page.locator('#access-form button[type="submit"]').click();await page.locator('.ff-overview-hero').waitFor({state:'visible',timeout:15000});});

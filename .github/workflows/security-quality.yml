@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['System-3.0/**', '.github/workflows/security-quality.yml']
   push:
-    branches: [main]
+    branches: [main, 'reformulacao/10-10-20261210']
     paths: ['System-3.0/**', '.github/workflows/security-quality.yml']
   schedule:
     - cron: '15 12 * * 1'

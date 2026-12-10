@@ -29,7 +29,7 @@ const actual={ledger:evidence.ledger,names:evidence.tables.map(t=>t.name),integr
 test('comparação exige fingerprint de dados, integridade e histórico, inclusive após migração aditiva',()=>{
  assert.equal(compareHistorical(evidence,actual),true);
  assert.throws(()=>compareHistorical(evidence,{...actual,tables:{...actual.tables,customers:{...actual.tables.customers,sha256:'0'.repeat(64)}}}),/divergem/);
- assert.throws(()=>compareHistorical(evidence,{...actual,foreignKeys:1}),/integridade/);
+ assert.throws(()=>compareHistorical(evidence,{...actual,foreignKeys:1}),/integridade/i);
  assert.throws(()=>compareHistorical(evidence,{...actual,schema:[]}),/Estrutura/);
  assert.throws(()=>compareHistorical(evidence,{...actual,sequences:[{name:'x',seq:'1'}]}),/Sequências/);
  assert.throws(()=>compareHistorical(evidence,{...actual,ledger:['0002_security.sql']}),/Histórico/);

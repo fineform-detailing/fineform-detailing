@@ -8,7 +8,7 @@ import {cycleTerms} from '../dist/assets/commercial-10-10.mjs';
 test('migração aditiva preserva condições pagas reais, recibos, visitas, hashes e sinaliza divergência',async()=>{
  const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("ok")}}',compatibilityDate:'2026-07-30',d1Databases:{DB:'care-migration'}});
  try{
- const db=await mf.getD1Database('DB'),files=(await readdir('migrations')).filter(x=>x.endsWith('.sql')&&!x.startsWith('0010_'));
+ const db=await mf.getD1Database('DB'),files=(await readdir('migrations')).filter(x=>x.endsWith('.sql')&&x<'0010_');
  await applyMigrations(db,{files});
  const stamp='2026-10-01T12:00:00Z';
  for(const [i,price] of [[1,22500],[2,30900],[3,15900]]){

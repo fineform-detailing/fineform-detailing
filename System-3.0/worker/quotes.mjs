@@ -59,7 +59,7 @@ export async function updateQuote(env,id,body){
   if(body.confirmedTotal===null)confirmed=null;
   else{const amount=body.confirmedTotal;if(typeof amount!=='number'||!Number.isFinite(amount)||amount<0||amount>100000||Math.abs(amount*100-Math.round(amount*100))>0.000001)fail(400,'Valor confirmado inválido. Use até duas casas decimais.');confirmed=Math.round(amount*100);}
  }
- if(body.confirmedTotal!==undefined&&confirmed!==q.confirmed_total_cents&&await first(env,'SELECT quote_id FROM rewards_spends WHERE quote_id=?',id))fail(409,'Valor protegido por crédito Rewards aplicado. Cancele o pedido para liberar o saldo.');
+ if(body.confirmedTotal!==undefined&&confirmed!==q.confirmed_total_cents){if(await first(env,'SELECT quote_id FROM rewards_spends WHERE quote_id=?',id))fail(409,'Valor protegido por crédito Rewards aplicado. Cancele o pedido para liberar o saldo.');if(await first(env,'SELECT quote_id FROM rewards_payments WHERE quote_id=? AND reversed_at IS NULL',id))fail(409,'Valor protegido por pagamento Rewards confirmado. Estorne a confirmação antes de alterar.');}
  if((q.kind==='guidance'&&status==='accepted'||JSON.parse(q.selection_json).catalogVersion&&['accepted','in_progress','ready','completed'].includes(status))&&confirmed===null)fail(400,'Defina o valor completo antes de aceitar o pedido de orientação.');
  if(changing&&['declined','cancelled'].includes(status)&&!message)fail(400,'Explique ao cliente o motivo dessa atualização.');
  if(status==='completed'&&date&&date>todaySP())fail(400,'Não conclua um atendimento futuro.');

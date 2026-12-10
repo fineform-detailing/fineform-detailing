@@ -423,3 +423,80 @@ test('contrato legado sem evidência consistente exige reconciliação, preserva
  assert.equal((await call(path,{method:'PATCH',auth:true,body:{...reconciliation,version:2}})).status,409);
  const renewed=await call(path+'/renew',{method:'POST',auth:true,body:{version:2,paidConfirmed:true}});assert.equal(renewed.status,200);assert.equal(renewed.data.subscription.history[0].price,225);assert.equal(renewed.data.subscription.history[1].price,225);
 });
+
+const rewardsPath=id=>'/api/admin/customers/'+id+'/rewards';
+const reward=(id,body)=>call(rewardsPath(id),{method:'POST',auth:true,body});
+async function rewardsCustomer(phone){
+ const body=selection({phone,mode:'single',service:'polishLight'}),r=await call('/api/quotes',{method:'POST',body});assert.equal(r.status,201);
+ const accepted=await call('/api/admin/quotes/'+r.data.quote.id,{method:'PATCH',auth:true,body:{version:1,status:'accepted'}});assert.equal(accepted.status,200);
+ const q=accepted.data.quote;
+ await call('/api/admin/quotes/'+q.id+'/plate',{method:'PATCH',auth:true,body:{version:q.version,plate:body.plate,confirm:true}});
+ const read=await call('/api/admin/quotes/'+q.id,{auth:true});return {id:read.data.quote.customerId,q:read.data.quote,cap:body.submissionToken};
+}
+async function deliverRewardOrder(q){const r=await call('/api/admin/quotes/'+q.id,{method:'PATCH',auth:true,body:{version:q.version,status:'completed'}});assert.equal(r.status,200,JSON.stringify(r.data));return r.data.quote;}
+test('Rewards opt-in, confirmação avulsa única, Passport por placa e autorização revogável',async()=>{
+ const a=await rewardsCustomer('11900000881');
+ assert.equal((await call(rewardsPath(a.id))).status,401);
+ assert.equal((await reward(a.id,{action:'enroll',confirm:false})).status,400);
+ assert.equal((await reward(a.id,{action:'enroll',confirm:true})).status,200);
+ assert.equal((await reward(a.id,{action:'confirmPayment',quoteId:a.q.id,version:a.q.version,confirm:true})).status,400);
+ const q=await deliverRewardOrder(a.q);
+ const confirm={action:'confirmPayment',quoteId:q.id,version:q.version,confirm:true};
+ const results=await Promise.all([reward(a.id,confirm),reward(a.id,confirm)]);assert.ok(results.every(x=>x.status===200));assert.equal(results[1].data.points,1);
+ const b=await rewardsCustomer('11900000882');await reward(b.id,{action:'enroll',confirm:true});
+ assert.equal((await reward(b.id,confirm)).status,400);
+ const endpoint='/api/quotes/'+q.id+'/passport',admin='/api/admin/customers/'+a.id+'/passport';
+ assert.equal((await call(endpoint,{cap:a.cap})).status,404);
+ assert.equal((await call(admin,{method:'POST',auth:true,body:{source:'quote',sourceId:q.id,products:'Cera de teste',batch:'L123',guidance:'Manutenção',nextCheck:'2027-01-10'}})).status,200);
+ assert.equal((await call(admin,{method:'POST',auth:true,body:{action:'access',plate:q.plate,grant:true,confirm:true}})).status,200);
+ const p=await call(endpoint,{cap:a.cap});assert.equal(p.status,200);assert.equal(p.data.passport.entries.length,1);assert.equal(p.data.passport.entries[0].products,'Cera de teste');assert.equal(p.data.rewards.points,1);
+ assert.equal((await call(endpoint,{cap:b.cap})).status,404);
+ assert.equal((await call('/api/admin/customers/'+b.id+'/passport',{method:'POST',auth:true,body:{source:'quote',sourceId:q.id}})).status,404);
+ assert.equal((await call(admin,{method:'POST',auth:true,body:{action:'access',plate:q.plate,grant:false,confirm:true}})).status,200);
+ assert.equal((await call(endpoint,{cap:a.cap})).status,404);
+ assert.equal((await reward(a.id,{action:'reversePayment',quoteId:q.id,confirm:true,reason:'Pagamento estornado'})).data.points,0);
+});
+test('Rewards Care pontua uma visita paga uma única vez, cancela ponto e não soma pedido vinculado',async()=>{
+ const act=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{name:'Rewards Care teste',phone:'11900000883',model:'Care teste',planId:'careEssential',paidConfirmed:true,startsOn:date}});assert.equal(act.status,201);
+ const sub=act.data.subscription,id=sub.customerId;assert.equal((await reward(id,{action:'enroll',confirm:true})).status,200);
+ const request=await call('/api/subscriptions/'+sub.id+'/requests',{method:'POST',cap:act.data.portalToken,body:selection({creditKind:'premium'})});assert.equal(request.status,201);
+ const q=request.data.quote;
+ assert.equal((await call('/api/admin/quotes/'+q.id,{method:'PATCH',auth:true,body:{version:1,status:'accepted',scheduledDate:date}})).status,200);
+ assert.equal((await call('/api/admin/quotes/'+q.id,{method:'PATCH',auth:true,body:{version:2,status:'completed'}})).status,200);
+ assert.equal((await call(rewardsPath(id),{auth:true})).data.points,1);
+ const v=await db.prepare('SELECT id,version FROM visits WHERE quote_id=?').bind(q.id).first();
+ assert.equal((await reward(id,{action:'confirmPayment',quoteId:q.id,version:3,confirm:true})).status,400);
+ assert.equal((await call('/api/admin/subscriptions/'+sub.id+'/visits',{method:'POST',auth:true,body:{kind:'essential',date,status:'completed'}})).status,201);
+ assert.equal((await call(rewardsPath(id),{auth:true})).data.points,2);
+ assert.equal((await call('/api/admin/visits/'+v.id,{method:'PATCH',auth:true,body:{version:v.version,status:'cancelled',reason:'Registro desfeito'}})).status,200);
+ assert.equal((await call(rewardsPath(id),{auth:true})).data.points,1);
+});
+test('indicação concede créditos somente após pagamento, impede autoindicação e acumulação; estorno desfaz benefícios',async()=>{
+ const a=await rewardsCustomer('11900000884'),b=await rewardsCustomer('11900000885');
+ const ra=await reward(a.id,{action:'enroll',confirm:true}),rb=await reward(b.id,{action:'enroll',confirm:true});
+ const refer={action:'refer',quoteId:b.q.id,version:b.q.version,confirm:true};
+ assert.equal((await reward(b.id,{...refer,code:rb.data.code})).status,400);
+ assert.equal((await reward(b.id,{...refer,code:ra.data.code})).status,200);
+ assert.equal((await reward(b.id,{...refer,code:ra.data.code})).status,409);
+ assert.equal((await call(rewardsPath(a.id),{auth:true})).data.creditCents,0);
+ const q=await deliverRewardOrder(b.q);
+ assert.equal((await reward(b.id,{action:'confirmPayment',quoteId:q.id,version:q.version,confirm:true})).status,200);
+ assert.equal((await call(rewardsPath(a.id),{auth:true})).data.creditCents,2000);
+ assert.equal((await call(rewardsPath(b.id),{auth:true})).data.creditCents,1000);
+ assert.equal((await reward(a.id,{action:'spend',quoteId:a.q.id,version:a.q.version,amountCents:3000,confirm:true})).status,409);
+ const spent=await reward(a.id,{action:'spend',quoteId:a.q.id,version:a.q.version,amountCents:2000,confirm:true});assert.equal(spent.status,200);assert.equal(spent.data.creditCents,0);
+ const read=await call('/api/admin/quotes/'+a.q.id,{auth:true});assert.equal(read.data.quote.confirmedTotal,370);
+ assert.equal((await call('/api/admin/quotes/'+a.q.id,{method:'PATCH',auth:true,body:{version:read.data.quote.version,confirmedTotal:390}})).status,409);
+ assert.equal((await reward(b.id,{action:'reversePayment',quoteId:q.id,confirm:true,reason:'Estorno confirmado'})).status,200);
+ assert.equal((await call(rewardsPath(a.id),{auth:true})).data.creditCents,-2000);
+ assert.equal((await call('/api/admin/quotes/'+a.q.id,{method:'PATCH',auth:true,body:{version:read.data.quote.version,status:'cancelled'}})).status,200);
+ assert.equal((await call(rewardsPath(a.id),{auth:true})).data.creditCents,0);
+});
+test('Rewards preserva cartão legado e exige saldo de pontos para resgate',async()=>{
+ const a=await rewardsCustomer('11900000886');const q=await deliverRewardOrder(a.q);
+ assert.equal((await call('/api/admin/customers/'+a.id+'/loyalty',{method:'POST',auth:true,body:{action:'issue',target:2,reward:'Prêmio legado'}})).status,200);
+ assert.equal((await reward(a.id,{action:'enroll',confirm:true})).status,409);
+ const b=await rewardsCustomer('11900000887');await reward(b.id,{action:'enroll',confirm:true});
+ assert.equal((await reward(b.id,{action:'claim',operationId:crypto.randomUUID(),confirm:true})).status,409);
+ assert.equal((await call('/api/admin/customers/'+b.id+'/loyalty',{method:'POST',auth:true,body:{action:'issue',target:2,reward:'Prêmio duplicado'}})).status,409);
+});

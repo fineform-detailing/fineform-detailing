@@ -60,7 +60,7 @@ export async function renewSubscription(env,id,body){
   stmt(env,'INSERT INTO cycles(id,subscription_id,starts_on,ends_on,price_cents,premium_quota,essential_quota,moto_quota,paid,state,created_at,confirmed_by,contract_version,paid_cycle_number,renewal_operation) SELECT ?,id,?,?,?,?,?,?,1,\'active\',?,?,?,?,? FROM subscriptions WHERE id=? AND last_op=?',uuid(),start,nextMonth(start,anchor),q.priceCents,q.premium,q.essential,q.moto,stamp,env.ADMIN_SESSION?.id||'server',contract.key,number,operation,id,op),
   stmt(env,'UPDATE cycles SET state=\'closed\' WHERE subscription_id=? AND ends_on<=? AND EXISTS(SELECT 1 FROM subscriptions WHERE id=? AND last_op=?)',id,today,id,op)
  ]);
- if(result[0].meta.changes!==1){if(operation&&await first(env,'SELECT id FROM cycles WHERE subscription_id=? AND renewal_operation=?',id,operation))return subView(env,await getSub(env,id),true);fail(409,'A assinatura mudou. Atualize antes de renovar.');}
+ if(result[0].meta.changes!==1){if(operation){const previous=await first(env,'SELECT starts_on FROM cycles WHERE subscription_id=? AND renewal_operation=?',id,operation);if(previous&&(!body.startsOn||body.startsOn===previous.starts_on))return subView(env,await getSub(env,id),true);}fail(409,'A assinatura mudou. Atualize antes de renovar.');}
  await audit(env,'subscription',id,'renewed','Pagamento do novo ciclo confirmado manualmente.');
  return subView(env,await getSub(env,id),true);
 }
@@ -141,7 +141,7 @@ export async function requestVisit(req,env,s,body){
  state.plate=plate;state.plateVerified=true;
  if(state.date&&(state.date<cycle.starts_on||state.date>=cycle.ends_on))fail(400,'Escolha uma data dentro do ciclo atual.');
  let budget;
- if(s.contract_json&&!s.contract_review&&storedContract(s).premiumScope===VERSION){const contract=storedContract(s);if(state.treatments.length)fail(400,'Tratamentos de pintura precisam de orçamento separado.');try{budget=careVisitBudget(contract,s.vehicle,service,Array.isArray(body.extras)?body.extras:[]);}catch(e){if(e instanceof RangeError)fail(400,e.message);throw e;}state.careVersion=CARE_VERSION;state.premiumScope=contract.premiumScope;state.porte=contract.porte||null;state.extras=Array.isArray(body.extras)?[...new Set(body.extras)].sort():[];}
+ if(s.contract_json&&!s.contract_review&&storedContract(s).premiumScope===VERSION){const contract=storedContract(s);if(Array.isArray(body.treatments)&&body.treatments.length)fail(400,'Tratamentos de pintura precisam de orçamento separado.');try{budget=careVisitBudget(contract,s.vehicle,service,Array.isArray(body.extras)?body.extras:[]);}catch(e){if(e instanceof RangeError)fail(400,e.message);throw e;}state.careVersion=CARE_VERSION;state.premiumScope=contract.premiumScope;state.porte=contract.porte||null;state.extras=Array.isArray(body.extras)?[...new Set(body.extras)].sort():[];}
  else budget=planVisitQuote(state);
  return saveQuote(env,{state,budget,token:body.submissionToken,subscription:s,cycle,creditKind:kind});
 }

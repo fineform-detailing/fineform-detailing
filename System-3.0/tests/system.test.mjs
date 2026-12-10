@@ -366,3 +366,44 @@ test('Care legado e histórico preservam os valores vigentes enquanto proposta f
  assert.equal(proposal.status,201);assert.equal(proposal.data.quote.budget.total,149);
  const read=await call('/api/quotes/'+old.data.quote.id,{cap:undefined});assert.equal(read.status,404);
 });
+
+test('Care 2.0: proposta, ativação, ciclos 1/2/3 e confirmação idempotente',async()=>{
+ const body=selection({mode:'plan',plan:'careFrequent',careVersion:'care-2026-12-10',porte:'P',phone:'11900000871',priceCents:1});
+ const saved=await call('/api/quotes',{method:'POST',body});assert.equal(saved.status,201);assert.equal(saved.data.quote.budget.recurring,259);
+ const id=saved.data.quote.id;
+ assert.equal((await call('/api/admin/quotes/'+id,{method:'PATCH',auth:true,body:{version:1,status:'accepted'}})).status,200);
+ const activated=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{quoteId:id,paidConfirmed:true,startsOn:date}});assert.equal(activated.status,201);
+ const sub=activated.data.subscription;assert.equal(sub.contract.priceCents,25900);assert.equal(sub.contractReview,false);assert.equal(sub.cycle.essential_quota,2);assert.equal(sub.cycle.premium_quota,0);assert.equal(sub.cycle.paid_cycle_number,1);
+ const path='/api/admin/subscriptions/'+sub.id+'/renew',op=crypto.randomUUID();
+ assert.equal((await call(path,{method:'POST',auth:true,body:{version:1,paidConfirmed:true}})).status,400);
+ const args={version:1,paidConfirmed:true,operationId:op};
+ const two=await call(path,{method:'POST',auth:true,body:{...args}});assert.equal(two.status,200);assert.equal(two.data.subscription.history.length,2);
+ const retry=await call(path,{method:'POST',auth:true,body:{...args}});assert.equal(retry.status,200);assert.equal(retry.data.subscription.history.length,2);
+ const three=await call(path,{method:'POST',auth:true,body:{version:two.data.subscription.version,paidConfirmed:true,operationId:crypto.randomUUID()}});assert.equal(three.status,200);
+ const hist=three.data.subscription.history;assert.equal(hist[0].paidCycleNumber,3);assert.equal(hist[0].price,259);assert.equal(hist[0].credits.premium.quota,1);assert.equal(hist[0].credits.essential.quota,1);assert.equal(hist[1].credits.premium.quota,0);
+ const receipts=await db.prepare('SELECT amount_cents FROM payment_receipts WHERE subscription_id=?').bind(sub.id).all();assert.equal(receipts.results.length,3);assert.ok(receipts.results.every(x=>x.amount_cents===25900));
+ assert.equal((await call('/api/subscriptions/'+sub.id,{cap:body.submissionToken})).status,200);
+});
+test('Care 2.0 rejeita portes não precificados, versão inválida e ativação sem confirmação',async()=>{
+ for(const bad of [{porte:'G'},{careVersion:'unknown'},{extras:['fabric']},{treatments:['coating']}]){
+  const r=await call('/api/quotes',{method:'POST',body:selection({mode:'plan',plan:'careFrequent',careVersion:'care-2026-12-10',porte:'P',...bad})});assert.equal(r.status,400);
+ }
+ const r=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{name:'Care sem confirmação',phone:'11900000872',model:'Compacto',planId:'careEssential',careVersion:'care-2026-12-10',porte:'P',paidConfirmed:true,startsOn:date}});assert.equal(r.status,400);
+});
+test('Care 2.0 Essencial e Moto mantêm duas visitas, novos adicionais e crédito sem mensalidade',async()=>{
+ for(const [planId,porte,price,kind,vehicle,phone] of [['careEssential','P',16900,'essential','car','11900000873'],['careMoto',null,27900,'moto','moto','11900000874']]){
+  const r=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{name:'Care teste',phone,model:'Veículo '+planId,planId,careVersion:'care-2026-12-10',porte,contractConfirmed:true,paidConfirmed:true,startsOn:date}});assert.equal(r.status,201);
+  const s=r.data.subscription;assert.equal(s.contract.priceCents,price);assert.equal(s.cycle.credits[kind].quota,2);
+  const saved=await call('/api/subscriptions/'+s.id+'/requests',{method:'POST',cap:r.data.portalToken,body:selection({vehicle,creditKind:kind,extras:['wheelIron']})});assert.equal(saved.status,201);assert.equal(saved.data.quote.budget.total,vehicle==='car'?59:49);assert.equal(saved.data.quote.budget.items[0].price,0);
+  assert.equal((await call('/api/subscriptions/'+s.id+'/requests',{method:'POST',cap:r.data.portalToken,body:selection({vehicle,creditKind:'premium'})})).status,400);
+ }
+});
+test('Care 2.0 protege renovação concorrente, pausa e histórico',async()=>{
+ const r=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{name:'Care concorrente',phone:'11900000875',model:'Compacto concorrente',planId:'careFrequent',careVersion:'care-2026-12-10',porte:'P',contractConfirmed:true,paidConfirmed:true,startsOn:date}});assert.equal(r.status,201);
+ const s=r.data.subscription,path='/api/admin/subscriptions/'+s.id+'/renew';
+ const outcomes=await Promise.all([1,2].map(()=>call(path,{method:'POST',auth:true,body:{version:s.version,paidConfirmed:true,operationId:crypto.randomUUID()}})));assert.deepEqual(outcomes.map(x=>x.status).sort(),[200,409]);
+ const view=(await call('/api/admin/subscriptions/'+s.id,{auth:true})).data.subscription;
+ assert.equal(view.history.length,2);
+ assert.equal((await call('/api/admin/subscriptions/'+s.id,{auth:true,method:'PATCH',body:{version:view.version,status:'paused'}})).status,200);
+ assert.equal((await call(path,{method:'POST',auth:true,body:{version:view.version+1,paidConfirmed:true,operationId:crypto.randomUUID()}})).status,400);
+});

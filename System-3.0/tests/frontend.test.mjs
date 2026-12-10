@@ -404,3 +404,15 @@ test('10/10 não sobrescreve rascunho legado e não oferece PPF por URL direta',
  submit(w,'care-form');assert.match(w.document.getElementById('form-error').textContent,/Escolha um cuidado/);
  assert.equal(JSON.parse(w.localStorage.getItem('ff-care-draft-v1')).model,'Legado');closeWindow(w);
 });
+
+test('assistente apresenta Care 2.0 por versão, sem substituir Care legado',async()=>{
+ const w=await open('atendimento','booking','http://localhost/atendimento/?care=10-10&plan=careFrequent');
+ input(w,'model','Compacto Care teste');submit(w,'care-form');
+ assert.match(w.document.querySelector('.quote-box').textContent,/259/);assert.match(w.document.querySelector('#wizard-content').textContent,/3º ciclo pago/);
+ submit(w,'care-form');submit(w,'care-form');submit(w,'care-form');
+ input(w,'name','Cliente Care 2.0');input(w,'phone','11900000876');const ack=w.document.querySelector('[name="ack"]');ack.checked=true;ack.dispatchEvent(new w.Event('change',{bubbles:true}));submit(w,'care-form');
+ await until(()=>!w.document.getElementById('summary-result').hidden);
+ assert.match(w.document.getElementById('summary-result').textContent,/259/);
+ const url=new URL(w.document.querySelector('.tracking-link').href),id=url.searchParams.get('id'),cap=new URLSearchParams(url.hash.slice(1)).get('t');
+ const saved=await request('/api/quotes/'+id,null,null,cap);assert.equal(saved.data.quote.budget.recurring,259);assert.equal(saved.data.quote.selection.careVersion,'care-2026-12-10');closeWindow(w);
+});

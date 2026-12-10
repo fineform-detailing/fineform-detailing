@@ -32,5 +32,5 @@ export function readDraft(storage,timestamp=Date.now(),key='ff-care-draft-v1'){
  }catch{return null;}
 }
 export function clearSavedData(storage){
- try{storage.removeItem('ff-care-draft-v1');storage.removeItem('ff-care-draft-10-10');storage.removeItem('ff-orders-v2');return true;}catch{return false;}
+ try{storage.removeItem('ff-care-draft-v1');storage.removeItem('ff-care-draft-10-10');storage.removeItem('ff-care-draft-care-10-10');storage.removeItem('ff-orders-v2');return true;}catch{return false;}
 }

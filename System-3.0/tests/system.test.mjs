@@ -41,8 +41,8 @@ test('domingo é rejeitado em novos orçamentos e na confirmação administrativ
  const rejected=await call('/api/admin/quotes/'+saved.data.quote.id,{method:'PATCH',auth:true,body:{version:1,status:'accepted',scheduledDate:sunday,scheduledTime:'10:00'}});assert.equal(rejected.status,400);
 });
 test('preços são calculados no servidor, reenvio não duplica e links são privados',async()=>{
- const body=selection({treatments:['fullClean'],extras:['glassCare'],total:1});
- const one=await call('/api/quotes',{method:'POST',body});assert.equal(one.status,201);assert.equal(one.data.quote.budget.total,618);
+ const body=selection({extras:['carpetCare','glassCare','leatherHydration'],total:1});
+ const one=await call('/api/quotes',{method:'POST',body});assert.equal(one.status,201);assert.equal(one.data.quote.budget.total,457);
  const retry=await call('/api/quotes',{method:'POST',body});assert.equal(retry.status,200);assert.equal(retry.data.quote.id,one.data.quote.id);
  const id=one.data.quote.id;assert.equal((await call('/api/quotes/'+id)).status,404);assert.equal((await call('/api/quotes/'+id,{cap:token()})).status,404);
  assert.equal((await call('/api/quotes/'+id,{cap:body.submissionToken})).status,200);
@@ -137,7 +137,7 @@ test('rejeita conteúdo inválido e exporta registros reais do D1',async()=>{
 test('limite de tentativas de acesso',async()=>{let last;for(let i=0;i<9;i++)last=await call('/api/admin/session',{method:'POST',body:{key:'errada'},address:'198.51.100.99'});assert.equal(last.status,429);});
 test('datas de ciclo conservam dia de cobrança e crédito aplica preparação uma vez',()=>{
  assert.equal(nextMonth('2027-01-31',31),'2027-02-28');assert.equal(nextMonth('2027-02-28',31),'2027-03-31');assert.equal(nextMonth('2028-01-31',31),'2028-02-29');
- assert.equal(planVisitQuote({vehicle:'car',mode:'single',service:'premium',treatments:['fullClean'],extras:[]}).total,310);
+ assert.equal(planVisitQuote({vehicle:'car',mode:'single',service:'premium',treatments:[],extras:['carpetCare','leatherHydration']}).total,129);
 });
 
 test('reenvio manual preserva uma lavagem e reenvio da visita aceita mantém o pedido',async()=>{
@@ -330,4 +330,11 @@ test('visão geral mantém indicadores operacionais sem total financeiro e prese
  assert.deepEqual(dashboard.data.expiring,before.expiring);
  assert.deepEqual((await db.prepare('SELECT * FROM payment_receipts ORDER BY id').all()).results,receipts.results);
  assert.equal(receipts.results.find(r=>r.cycle_id===sub.cycle.id).amount_cents,22900);
+});
+
+test('API rejeita serviços retirados e bloqueia hidratação duplicada',async()=>{
+ for(const service of ['extra','fullClean'])assert.equal((await call('/api/quotes',{method:'POST',body:selection({service})})).status,400);
+ assert.equal((await call('/api/quotes',{method:'POST',body:selection({extras:['leather']})})).status,400);
+ const result=await call('/api/quotes',{method:'POST',body:selection({extras:['leatherHydration','fabric','carpetCare']})});
+ assert.equal(result.status,201);assert.equal(result.data.quote.budget.total,527);assert.deepEqual(result.data.quote.selection.extras,['fabric','carpetCare']);
 });

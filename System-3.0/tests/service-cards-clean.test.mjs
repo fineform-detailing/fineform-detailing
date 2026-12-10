@@ -23,7 +23,7 @@ test('catálogo conserva preços, detalhes e ações sem legendas redundantes no
  assert.ok(menu.includes('service-positioning'),'identificação curta do serviço restaurada');
  assert.ok(menu.includes('escape(s.description)'),'cards de lavagem preservam descrição');
  assert.ok(menu.includes('escape(x.description)'),'cuidados por área preservam descrição');
- assert.ok(menu.includes("findService('fullClean').description"),'higienização preserva descrição');
+ assert.ok(!menu.includes("findService('fullClean')"),'pacote retirado não é mostrado');
  assert.ok(menu.includes('Duas lavagens Moto Premium por mês'),'Care Moto mantém explicação');
  assert.ok(menu.includes('Polimento Premium para motos'),'Polimento Premium da moto aparece no catálogo principal');
  assert.ok(script.includes('function openExtra(id)'));

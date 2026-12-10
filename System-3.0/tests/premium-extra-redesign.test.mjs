@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {findService,availableTreatments,normalizeTreatments,quoteFor,treatmentPrice,createSummary} from '../dist/assets/catalog.mjs';
 
-const state={vehicle:'car',mode:'single',service:'extra',extras:[],treatments:[]};
-test('Premium dos carros e Care Moto recebem destaque, Extra continua sem polimento',async()=>{
+const state={vehicle:'car',mode:'single',service:'premium',extras:[],treatments:[]};
+test('Premium dos carros e Care Moto recebem destaque, Extra retirado',async()=>{
  const [js,css,html]=await Promise.all([
   readFile('dist/assets/app.mjs','utf8'),
   readFile('dist/assets/studio.css','utf8'),
@@ -19,21 +19,19 @@ test('Premium dos carros e Care Moto recebem destaque, Extra continua sem polime
  assert.ok(css.includes('background:#171b1a'));
  assert.ok(!css.includes('background:linear-gradient(130deg'));
  assert.ok(css.includes('.service-row.service-featured::before{content:none}'));
- const extra=findService('extra');
- assert.equal(extra.price,1190);
- assert.ok(extra.includes.every(x=>!/polimento/i.test(x)));
- assert.ok(!/polimento/i.test(extra.description));
- assert.equal(extra.covered.includes('polishLight'),false);
+ assert.equal(findService('extra'),undefined);
+ assert.equal(findService('fullClean'),undefined);
+ assert.equal(findService('premium').price,179);
  for (const id of ['polishLight','polishPremium'])
   assert.ok(availableTreatments(state).some(x=>x.id===id),'polimento independente '+id);
  assert.ok(!availableTreatments(state).some(x=>x.id==='polishMedium'),'Polimento Médio não deve estar à venda');
- assert.equal(quoteFor(state).total,1190);
+ assert.equal(quoteFor(state).total,179);
  assert.equal(treatmentPrice('coating',state),1290);
- assert.equal(quoteFor({...state,treatments:['coating']}).total,2480);
- assert.equal(quoteFor({...state,treatments:['polishLight']}).total,1580);
- assert.equal(quoteFor({...state,treatments:['polishPremium']}).total,1991);
+ assert.equal(quoteFor({...state,treatments:['coating']}).total,1469);
+ assert.equal(quoteFor({...state,treatments:['polishLight']}).total,569);
+ assert.equal(quoteFor({...state,treatments:['polishPremium']}).total,980);
  assert.ok(normalizeTreatments({...state,treatments:['polishPremium']}).includes('polishPremium'));
- assert.ok(createSummary(state).includes('1.190'),'resumo deve apresentar o preço R$ 1.190');
+ assert.ok(createSummary(state).includes('179'));
  assert.ok(html.includes('id="react-velocity"'),'animação mantida');
 });
 test('linhas separadoras soltas removidas sem eliminar estrutura de preços',async()=>{

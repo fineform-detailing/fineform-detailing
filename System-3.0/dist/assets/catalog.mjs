@@ -12,22 +12,14 @@ const essentialDetails = [
 ];
 const premiumDetails = [
  ...essentialDetails,
- {title:'Mais detalhes',items:['Limpeza de emblemas, frestas e vãos de portas acessíveis.']},
- {title:'Mais proteção',items:['Proteção dos plásticos internos e cera na pintura, conforme o material.']}
-];
-const extraDetails = [
- {title:'Exterior completo',items:['Pré-lavagem, lavagem e secagem; emblemas, frestas e vãos de portas.','Rodas, pneus e caixas de roda acessíveis, com descontaminação quando indicada e acabamento dos pneus.']},
- {title:'Pintura e acabamentos',items:['Descontaminação da pintura e limpeza técnica da superfície, conforme a necessidade.','Limpeza e proteção de manutenção dos plásticos externos.']},
- {title:'Interior completo',items:['Higienização dos bancos de tecido ou limpeza e condicionamento dos bancos de couro.','Painel, console, forros, teto e cintos; tapetes, carpete acessível e porta-malas vazio.','Limpeza e proteção dos plásticos internos.']},
- {title:'Vidros',items:['Limpeza interna e externa, tratamento de marcas d’água removíveis e proteção hidrorrepelente nos vidros externos compatíveis.']},
- {title:'Finalização',items:['Cera na pintura compatível e revisão do acabamento.']}
+ {title:'Detalhamento externo',items:['Pré-lavagem e lavagem manual com detalhamento de borrachas, emblemas, maçanetas, vãos de portas, frestas, grade frontal, retrovisores e cantos da frente e traseira.','Limpeza detalhada das rodas, pneus e caixas de roda acessíveis, sem desmontagem; acabamento dos pneus.']},
+ {title:'Interior detalhado',items:['Aspiração e limpeza superficial de bancos de tecido, sem extração. Limpeza e hidratação de bancos de couro compatíveis.','Limpeza superficial do teto com microfibra e limpeza controlada dos cintos, sem encharcar.','Limpeza de tapetes e desenho com vapor quando compatível; carpete, porta-malas vazio, painel, console, saídas de ar e frestas.','Proteção de plásticos internos compatíveis.']},
+ {title:'Vidros e finalização',items:['Limpeza interna e externa dos vidros; antiembaçante nos vidros internos compatíveis.','Cera na pintura compatível, acabamento dos pneus, aroma mediante preferência e revisão final.']}
 ];
 const detailItems=sections=>sections.flatMap(section=>section.items);
 export const services = [
  {id:'essential',vehicle:'car',label:'Essencial',class:'Classe A',price:89,tag:'Manutenção bem-feita',description:'Lavagem externa, rodas, pneus, vidros e limpeza interna de manutenção.',includes:detailItems(essentialDetails),sections:essentialDetails,included:[],notice:'Cuidado de manutenção. Higienização profunda, cera e tratamentos de pintura são separados. Informe se há vitrificação: após a primeira lavagem permitida, usamos produtos compatíveis, sem abrasivos.'},
- {id:'premium',vehicle:'car',label:'Premium',class:'Classe B',price:159,tag:'Mais detalhes e proteção',description:'Tudo da Essencial, mais frestas, emblemas, proteção dos plásticos internos e cera.',includes:detailItems(premiumDetails),sections:premiumDetails,included:['wax','interiorPlastic'],notice:'Higienização profunda, polimento, vitrificação e tratamento de marcas d’água são separados. Em pintura vitrificada, não aplicamos cera limpadora; a manutenção cerâmica pode substituir a cera.'},
- {id:'extra',vehicle:'car',label:'Extra',class:'PACOTE COMPLETO',price:1190,tag:'Cuidado completo',description:'Higienização profunda, cuidados externos, rodas, vidros e acabamento. Correção da pintura à parte.',includes:detailItems(extraDetails),sections:extraDetails,included:['wax','interiorPlastic','exteriorPlastic','leather','fabric','carpet','wheelIron','paintIron','glassCare'],covered:['fullClean'],notice:'Os bancos precisam de tempo para secar após a higienização. O prazo de entrega é combinado considerando essa secagem.'},
- {id:'fullClean',vehicle:'car',label:'Higienização completa',class:'Classe C',price:399,tag:'Interior renovado',description:'Higienização profunda dos bancos, carpete, tapetes e acabamentos internos, com secagem planejada.',includes:['Bancos de tecido por extração ou couro com limpeza e condicionamento compatível','Carpete acessível, tapetes e porta-malas vazio','Painel, console e forros','Limpeza e proteção dos plásticos internos','Lavagem Essencial'],included:['interiorPlastic','leather','fabric','carpet'],notice:'Prazo de secagem combinado. Teto e cintos dependem de avaliação específica. Sem desmontagem ou tratamento do ar-condicionado.'},
+ {id:'premium',vehicle:'car',label:'Premium',class:'Classe B',price:179,tag:'Detalhamento e proteção',description:'Tudo da Essencial, com detalhamento externo e interno, caixas de roda, hidratação de couro compatível, proteção de plásticos, antiembaçante e cera.',includes:detailItems(premiumDetails),sections:premiumDetails,included:['wax','interiorPlastic','leatherHydration'],notice:'Higienização por extração dos bancos de tecido, carpete e porta-malas, descontaminações, polimento, vitrificação e tratamento de marcas d’água são separados. Em pintura vitrificada, não aplicamos cera limpadora; a manutenção cerâmica pode substituir a cera.'},
  {id:'polishLight',vehicle:'car',label:'Polimento de realce',class:'Classe C',price:390,tag:'Brilho e marcas leves',description:'Uma etapa para realçar o brilho e suavizar marcas superficiais, após avaliação da pintura.',includes:[...paintPreparation,'Uma etapa de polimento na pintura elegível','Finalização com cera compatível'],included:['wax','paintIron'],notice:paintNotice},
  {id:'polishMedium',vehicle:'car',label:'Polimento médio',class:'Classe C',price:690,tag:'Correção localizada',description:'Correção em até quatro peças, conforme teste e condição da pintura.',includes:[...paintPreparation,'Corte e refino nas peças acordadas, até quatro peças pintadas','Lavagem Essencial e finalização com cera compatível'],included:['wax','paintIron'],notice:paintNotice+' Para correção distribuída pelo carro inteiro, escolha o Premium.'},
  {id:'polishPremium',vehicle:'car',label:'Polimento Premium',class:'Classe C',price:890,tag:'Correção completa',description:'Corte, refino e lustro em toda a pintura elegível, definidos por teste.',includes:[...premiumPaintPreparation,'Tratamento de toda a pintura externa elegível','Corte, refino e lustro conforme a necessidade de cada área','Finalização com cera compatível'],included:['wax','paintIron'],notice:paintNotice+' As etapas respeitam o estado e a espessura disponível da pintura.'},
@@ -37,19 +29,20 @@ export const services = [
  {id:'motoPremium',vehicle:'moto',label:'Moto Premium',class:'Classe D',price:89,tag:'Cuidado em duas rodas',description:'Lavagem de carenagens, tanque, rodas acessíveis, banco e painel, com acabamento seguro.',includes:['Carenagens e tanque compatíveis','Para-lamas externos e faces acessíveis das rodas','Banco, espelhos e painel','Frestas externas acessíveis, secagem e cera em pintura compatível'],included:['wax'],notice:'Sem motor, inferior/chassi, corrente/transmissão, desmontagem, lubrificação ou manutenção mecânica. Sem pretinho nos pneus e sem acabamento escorregadio em banco, manoplas, pedaleiras ou freios.'}
 ];
 export const extras = [
- {id:'exteriorPlastic',vehicle:'both',price:59,motoPrice:39,label:'Revitalização de plásticos externos',area:'exterior',description:'Limpeza e acabamento de manutenção dos plásticos externos compatíveis. Incluso no Extra; não substitui a vitrificação.'},
+ {id:'exteriorPlastic',vehicle:'both',price:59,motoPrice:39,label:'Revitalização de plásticos externos',area:'exterior',description:'Limpeza e acabamento de manutenção dos plásticos externos compatíveis. Não substitui a vitrificação.'},
  {id:'plasticCoating',vehicle:'both',price:179,motoPrice:119,label:'Vitrificação de plásticos externos',area:'exterior',description:'Proteção cerâmica dos plásticos externos sem pintura, após limpeza e preparo. cura combinada. Em motos, não se aplica em pneus, freios, banco, manoplas ou pedaleiras.'},
- {id:'leather',vehicle:'car',price:159,label:'Tratamento dos bancos de couro',area:'interior',description:'Limpeza e condicionamento dos bancos de couro. Sem reparos ou tingimento. Incluso no Extra e na higienização.'},
- {id:'fabric',vehicle:'car',price:219,label:'Higienização dos bancos de tecido',area:'interior',description:'Higienização por extração dos bancos de tecido, com prazo de secagem combinado. Incluso no Extra e na higienização.'},
- {id:'wheelIron',vehicle:'both',price:49,motoPrice:39,label:'Descontaminação das rodas',area:'rodas',description:'Descontaminação ferrosa das faces acessíveis das rodas, sem desmontagem. Incluso no Extra quando indicado.'},
- {id:'paintIron',vehicle:'car',price:89,label:'Descontaminação da pintura',area:'pintura',description:'Descontaminação ferrosa da pintura na preparação de polimento, vitrificação ou Extra.'},
- {id:'glassCare',vehicle:'car',price:149,label:'Tratamento completo dos vidros',area:'vidros',description:'Limpeza técnica, remoção de marcas d’água removíveis e proteção hidrorrepelente nos vidros externos. Incluso no Extra.'},
+ {id:'leatherHydration',vehicle:'car',price:39,label:'Hidratação dos bancos de couro',area:'interior',description:'Limpeza superficial e hidratação de bancos de couro compatíveis. Já incluída na Premium, quando aplicável. Sem reparos ou tingimento.'},
+ {id:'carpetCare',vehicle:'car',price:129,label:'Higienização de carpete e porta-malas',area:'interior',description:'Aspiração, limpeza profunda e extração do carpete e porta-malas vazio, em áreas acessíveis. Secagem combinada; não inclui bancos ou desmontagem.'},
+ {id:'fabric',vehicle:'car',price:219,label:'Higienização dos bancos de tecido',area:'interior',description:'Higienização por extração dos bancos de tecido, com prazo de secagem combinado. Não inclui carpete ou porta-malas.'},
+ {id:'wheelIron',vehicle:'both',price:49,motoPrice:39,label:'Descontaminação das rodas',area:'rodas',description:'Descontaminação ferrosa das faces acessíveis das rodas, sem desmontagem.'},
+ {id:'paintIron',vehicle:'car',price:89,label:'Descontaminação da pintura',area:'pintura',description:'Descontaminação ferrosa da pintura na preparação de polimento e vitrificação quando indicada.'},
+ {id:'glassCare',vehicle:'car',price:149,label:'Tratamento completo dos vidros',area:'vidros',description:'Limpeza técnica, remoção de marcas d’água removíveis e proteção hidrorrepelente nos vidros externos.'},
  {id:'motoPolish',vehicle:'moto',price:339,label:'Polimento Premium',area:'pintura',description:'Polimento das áreas pintadas elegíveis da moto, após avaliação. Não inclui reparos ou repintura.'}
 ];
 export const extraPrice=(extra,vehicle)=>vehicle==='moto'&&extra.motoPrice?extra.motoPrice:extra.price;
 export const plans = [
- {id:'careEssential',vehicle:'car',name:'Care Essencial',visits:2,premium:1,essential:1,price:229,saving:19,description:'1 Premium + 1 Essencial'},
- {id:'careFrequent',vehicle:'car',name:'Care Premium',visits:3,premium:1,essential:2,price:309,saving:28,description:'2 Essenciais + 1 Premium'},
+ {id:'careEssential',vehicle:'car',name:'Care Essencial',visits:2,premium:1,essential:1,price:229,saving:39,description:'1 Premium + 1 Essencial'},
+ {id:'careFrequent',vehicle:'car',name:'Care Premium',visits:3,premium:1,essential:2,price:309,saving:48,description:'2 Essenciais + 1 Premium'},
  {id:'careMoto',vehicle:'moto',name:'Care Moto',visits:2,premium:2,essential:0,price:159,saving:19,description:'2 Moto Premium'}
 ];
 export const findService=id=>services.find(x=>x.id===(id==='correction'?'polishMedium':id));
@@ -106,8 +99,8 @@ export function normalizeExtras(state){
  const eligible=compatibleExtras(state.vehicle).map(x=>x.id);
  let selected=[...new Set(state.extras||[])].filter(id=>eligible.includes(id)&&!included.includes(id));
  if(selected.includes('plasticCoating'))selected=selected.filter(id=>id!=='exteriorPlastic');
- const seats=selected.filter(id=>['leather','fabric'].includes(id)).at(-1);
- return selected.filter(id=>!['leather','fabric'].includes(id)||id===seats);
+ const seats=selected.filter(id=>['leatherHydration','fabric'].includes(id)).at(-1);
+ return selected.filter(id=>!['leatherHydration','fabric'].includes(id)||id===seats);
 }
 export function todaySP(now=new Date()){
  const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
@@ -202,7 +195,7 @@ export function createSummary(state){
  if(date&&state.flexibleDate) lines.push('Tenho flexibilidade para combinar outra data ou horário.');
  if(state.notes?.trim()) lines.push('','*Observações*',clean(state.notes));
  const base=baseFor(state);
- if(base==='extra'||base==='fullClean'||treatments.includes('fullClean')||selected.some(x=>x.id==='fabric')) lines.push('','Podemos combinar a entrega considerando a secagem dos bancos.');
+ if(selected.some(x=>x.id==='fabric'||x.id==='carpetCare')) lines.push('','Podemos combinar a entrega considerando o tempo de secagem das superfícies higienizadas.');
  if(selected.some(x=>x.id==='plasticCoating'))lines.push('','Revestimento cerâmico nos plásticos externos compatíveis, com preparação e prazo de cura a combinar.');
  if(hasCoating(state)) lines.push('','Vitrificação em substituição à cera, com prazo de cura a combinar.',ceramicAftercare);
  if(hasCeramicMaintenance(state)) lines.push('','Manutenção em revestimento existente: informar produto e data de aplicação. Sem cera limpadora ou polimento abrasivo.');

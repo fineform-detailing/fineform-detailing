@@ -19,6 +19,7 @@ function sanitize(raw){
  next.vehicle=raw.vehicle==='moto'?'moto':'car';
  next.mode=['single','plan','guidance'].includes(raw.mode)?raw.mode:'single';
  const savedService=findService(raw.service);
+ if(next.mode==='single'&&['extra','fullClean'].includes(raw.service))next.mode='guidance';
  next.service=savedService?.vehicle===next.vehicle?savedService.id:next.vehicle==='car'?'essential':'motoPremium';
  next.plan=plans.some(x=>x.id===raw.plan&&x.vehicle===next.vehicle)?raw.plan:next.vehicle==='car'?'careEssential':'careMoto';
  for(const k of ['model','name','phone','date','time','notes'])next[k]=typeof raw[k]==='string'?raw[k].slice(0,k==='notes'?600:80):'';
@@ -35,11 +36,13 @@ if(params.get('vehicle')==='moto')state.vehicle='moto';
 if(params.get('vehicle')==='car')state.vehicle='car';
 const incomingService=findService(params.get('service'));
 if(incomingService){state.vehicle=incomingService.vehicle;state.service=incomingService.id;state.mode='single';state.extras=[];state.treatments=[];}
+ else if(['extra','fullClean'].includes(params.get('service'))){state.vehicle='car';state.mode='guidance';state.extras=[];state.treatments=[];}
 const incomingPlan=findPlan(params.get('plan'));
 if(incomingPlan){state.vehicle=incomingPlan.vehicle;state.plan=incomingPlan.id;state.mode='plan';state.extras=[];state.treatments=[];}
 if(params.get('mode')==='guidance')state.mode='guidance';
 const incomingMotoPolish=params.get('extra')==='motoPolish'&&params.get('vehicle')==='moto';
 if(incomingMotoPolish){state.mode='guidance';state.extras=['motoPolish'];}
+ else if(compatibleExtras(state.vehicle).some(x=>x.id===params.get('extra'))){state.mode='guidance';state.extras=[params.get('extra')];}
 const areaGoal={pintura:'Pintura',interior:'Interior',rodas:'Rodas',exterior:'Acabamentos'}[params.get('area')];
 if(areaGoal){state.goals=[areaGoal];state.mode='guidance';}
 state=sanitize(state);
@@ -144,7 +147,7 @@ content.addEventListener('input',event=>{
 content.addEventListener('change',event=>{
  const e=event.target;
  if(e.name==='extra'){
-  state.extras=state.extras.filter(x=>x!==e.value);if(e.checked){if(e.value==='leather')state.extras=state.extras.filter(x=>x!=='fabric');if(e.value==='fabric')state.extras=state.extras.filter(x=>x!=='leather');state.extras.push(e.value);}tidy();render();content.querySelector('input[name="extra"][value="'+e.value+'"]')?.focus({preventScroll:true});
+  state.extras=state.extras.filter(x=>x!==e.value);if(e.checked){if(e.value==='leatherHydration')state.extras=state.extras.filter(x=>x!=='fabric');if(e.value==='fabric')state.extras=state.extras.filter(x=>x!=='leatherHydration');state.extras.push(e.value);}tidy();render();content.querySelector('input[name="extra"][value="'+e.value+'"]')?.focus({preventScroll:true});
  }else if(e.name==='treatment'){
   state.treatments=state.treatments.filter(x=>x!==e.value);if(e.checked){if(polishIds.includes(e.value))state.treatments=state.treatments.filter(x=>!polishIds.includes(x));state.treatments.push(e.value);}tidy();render();content.querySelector('input[name="treatment"][value="'+e.value+'"]')?.focus({preventScroll:true});
  }else if(e.name==='date'){

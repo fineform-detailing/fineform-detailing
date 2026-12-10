@@ -32,7 +32,7 @@ function renderForm(){
   else if(el.name==='time')draft.time=el.value;
   else if(el.name==='extra'||el.name==='treatment'){
    const key=el.name==='extra'?'extras':'treatments';draft[key]=draft[key].filter(v=>v!==el.value);
-   if(el.checked){if(key==='treatments'&&polishIds.includes(el.value))draft[key]=draft[key].filter(v=>!polishIds.includes(v));if(key==='extras'&&['leather','fabric'].includes(el.value))draft[key]=draft[key].filter(v=>!['leather','fabric'].includes(v));draft[key].push(el.value);}
+   if(el.checked){if(key==='treatments'&&polishIds.includes(el.value))draft[key]=draft[key].filter(v=>!polishIds.includes(v));if(key==='extras'&&['leatherHydration','fabric'].includes(el.value))draft[key]=draft[key].filter(v=>!['leatherHydration','fabric'].includes(v));draft[key].push(el.value);}
    draft.extras=normalizeExtras(draft);draft.treatments=normalizeTreatments(draft);renderAddons();
   }
   syncAvailability();

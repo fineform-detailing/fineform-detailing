@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {createCipheriv,createDecipheriv,randomBytes,createPrivateKey,sign} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {execFileSync} from 'node:child_process';
-import {sha256,tableQuery,columnQuery,ledgerQuery,rowsQuery,fingerprint,verifyEvidence} from './release-evidence.mjs';
+import {sha256,tableQuery,columnQuery,ledgerQuery,rowsQuery,fingerprint,verifyEvidence,schemaQuery,schemaProof,sequenceQuery,sequenceExistsQuery} from './release-evidence.mjs';
 const magic=Buffer.from('FFBACKUP1');
 export function encryptBackup(sql,key){
  if(!Buffer.isBuffer(key)||key.length!==32)throw Error('Chave AES deve ter 32 bytes aleatórios.');
@@ -24,7 +24,7 @@ export function inspectSql(sql){
   const integrity=db.prepare('PRAGMA quick_check').all(),fk=db.prepare('PRAGMA foreign_key_check').all();
   if(integrity.length!==1||integrity[0].quick_check!=='ok'||fk.length)throw Error('Restauração local sem integridade.');
   const tables=db.prepare(tableQuery).all().map(({name})=>{const columns=db.prepare(columnQuery(name)).all().filter(c=>c.hidden===0).map(c=>c.name);return {name,columns,...fingerprint(db.prepare(rowsQuery(name,columns)).all(),columns)};});
-  return {tables,ledger:db.prepare(ledgerQuery).all().map(r=>r.name)};
+  return {tables,ledger:db.prepare(ledgerQuery).all().map(r=>r.name),schema:schemaProof(db.prepare(schemaQuery).all()),sequences:db.prepare(sequenceExistsQuery).get().n?db.prepare(sequenceQuery).all():[]};
  }finally{db.close();}
 }
 export function attestBackup({sql,encrypted,key,signingKey,releaseSha,databaseId,capturedAt,issuedAt=new Date().toISOString()}){

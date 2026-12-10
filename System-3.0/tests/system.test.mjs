@@ -6,7 +6,7 @@ import {build} from 'esbuild';
 import {Miniflare,Log,LogLevel} from 'miniflare';
 import {nextMonth,todaySP} from '../worker/domain.mjs';
 import {planVisitQuote} from '../dist/assets/catalog.mjs';
-let mf,db,cookie,csrf,ip=1;
+let mf,db,cookie,csrf,ip=1,fixtureOptions;
 import {applyMigrations} from './helpers/database.mjs';
 const key='test-only-64-character-admin-key-used-in-local-integration-tests-01';
 const token=()=>Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
@@ -21,7 +21,7 @@ async function call(path,{method='GET',body,auth=false,cap,origin='http://localh
 const selection=(overrides={})=>({vehicle:'car',mode:'single',service:'premium',plate:fixturePlate(),model:'Honda Civic de teste',name:'Cliente de teste',phone:'11900000001',date:'',time:'',flexibleDate:true,treatments:[],extras:[],ack:true,submissionToken:token(),...overrides});
 before(async()=>{
  const bundle=await build({entryPoints:['worker/index.mjs'],bundle:true,format:'esm',write:false,target:'es2022'});
- mf=new Miniflare({modules:true,script:bundle.outputFiles[0].text,compatibilityDate:'2026-07-30',cf:{country:'BR'},bindings:{ADMIN_KEY:key},d1Databases:{DB:'fine-form-test'},durableObjects:{LIVE:{className:'LiveUpdates',useSQLite:true}},log:new Log(LogLevel.ERROR)});
+ fixtureOptions={modules:true,script:bundle.outputFiles[0].text,compatibilityDate:'2026-07-30',cf:{country:'BR'},bindings:{ADMIN_KEY:key},d1Databases:{DB:'fine-form-test'},durableObjects:{LIVE:{className:'LiveUpdates',useSQLite:true}},log:new Log(LogLevel.ERROR)};mf=new Miniflare(fixtureOptions);
  db=await mf.getD1Database('DB');await applyMigrations(db);
  const login=await call('/api/admin/session',{method:'POST',body:{key}});assert.equal(login.status,200);cookie=login.res.headers.get('Set-Cookie').split(';')[0];csrf=login.data.csrfToken;
 }, {timeout:30000});
@@ -604,4 +604,22 @@ test('Care 2.0: cancelamento solicitado bloqueia renovação e preserva visita p
  const view=(await call(path,{auth:true})).data.subscription;assert.equal(view.cycle.credits.essential.available,1);
  assert.equal((await call(path,{method:'DELETE',auth:true,body:{version:view.version,confirm:true}})).status,400);
  const resumed=await call(path,{auth:true,method:'PATCH',body:{version:view.version,status:'active'}});assert.equal(resumed.status,200);assert.equal(resumed.data.subscription.nonrenewalStatus,null);assert.equal(resumed.data.subscription.cycle.credits.essential.available,1);
+});
+
+test('contingência mantém contratos Care 2.0, Rewards, pagamentos e links históricos ao reabrir o mesmo código',async()=>{
+ const created=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{name:'Contingência sintética',phone:'11900000992',model:'Compacto sintético',planId:'careEssential',careVersion:'care-2026-12-10',porte:'P',contractConfirmed:true,paidConfirmed:true,startsOn:date}});assert.equal(created.status,201);
+ const s=created.data.subscription;assert.equal((await reward(s.customerId,{action:'enroll',confirm:true})).status,200);
+ const tables=['subscriptions','cycles','rewards_accounts','rewards_payments','rewards_claims','rewards_referrals','rewards_spends','payment_receipts','passport_access'];
+ const snap=async()=>Promise.all(tables.map(name=>db.prepare('SELECT * FROM '+name+' ORDER BY rowid').all().then(x=>x.results)));
+ const before=await snap();
+ try{
+  await mf.setOptions({...fixtureOptions,bindings:{ADMIN_KEY:key,FF_RELEASE_MODE:'maintenance'}});db=await mf.getD1Database('DB');
+  const blocked=await mf.dispatchFetch('http://localhost/api/admin/subscriptions/'+s.id+'/renew',{method:'POST',headers:{Origin:'http://localhost',Cookie:cookie,'X-FF-CSRF':csrf,'Content-Type':'application/json'},body:'{}'});assert.equal(blocked.status,503);
+  assert.deepEqual(await snap(),before);
+  await mf.setOptions({...fixtureOptions,bindings:{ADMIN_KEY:key,FF_RELEASE_MODE:'hold'}});db=await mf.getD1Database('DB');
+  const p=await call('/api/subscriptions/'+s.id,{cap:created.data.portalToken});assert.equal(p.status,200);
+  const view=await call('/api/admin/subscriptions/'+s.id,{auth:true});assert.equal(view.status,200);assert.equal(view.data.subscription.cycle.price,created.data.subscription.cycle.price);
+  const rewards=await call('/api/admin/customers/'+s.customerId+'/rewards',{auth:true});assert.equal(rewards.status,200);assert.equal(rewards.data.enrolled,true);
+  assert.deepEqual(await snap(),before);
+ }finally{await mf.setOptions(fixtureOptions);db=await mf.getD1Database('DB');}
 });

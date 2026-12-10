@@ -1,3 +1,4 @@
+import {mountPassport} from './rewards-passport.mjs';
 import {isNewCare,careVisitBudget,careVisitExtras,proposalPrice} from './care-versioned.mjs';
 import {CATALOG,descriptions} from './commercial-preview.mjs';
 import {api,escape as e,dateLabel,visitLabel,trackingUrl,submissionToken,saveBookmark,copyText,watchUpdates,clearPendingSubmission} from './system.mjs';
@@ -17,6 +18,7 @@ function renderOverview(){
  if((s.visitHistory||[]).length)document.getElementById('care-overview').insertAdjacentHTML('beforeend','<section class="system-card"><details><summary>Ver lavagens de ciclos anteriores</summary><div class="system-list">'+(s.visitHistory||[]).map(v=>'<div class="system-row"><span>'+visitLabel[v.kind]+'<small>'+dateLabel(v.date)+(v.time?' · '+e(v.time):'')+' · '+e(plateLabel(v.plate))+'</small></span><span>'+visitStatesForHistory(v.status)+'</span></div>').join('')+'</div></details></section>');
  document.getElementById('refresh-care').onclick=()=>load().catch(showError);
  document.getElementById('copy-care').onclick=()=>copyText(trackingUrl(id,token,'assinatura')).then(()=>window.ff?.toast('Link copiado.')).catch(showError);
+ if(s.plateVerified){const el=document.createElement('div');document.getElementById('care-overview').append(el);mountPassport(el,'subscriptions',s.id,token);}
  if(initialized)syncAvailability();
 }
 function visitStatesForHistory(s){return s==='cancelled'?'Cancelada':labels[s];}

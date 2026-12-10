@@ -31,7 +31,7 @@ try{
   async function scan(name,path,ready,action){
    const start=Date.now();errors.length=0;
    try{
-    const response=await page.goto(origin+path,{waitUntil:'domcontentloaded'});assert.equal(response.status(),200);await page.locator(ready).first().waitFor({state:'visible',timeout:15000});
+    const response=await page.goto(origin+path,{waitUntil:'domcontentloaded'});assert.equal(response.status(),mode==='maintenance'?503:200);await page.locator(ready).first().waitFor({state:'visible',timeout:15000});
     if(action)await action();
     await page.screenshot({path:resolve(output,device+'-'+name+'.png'),fullPage:true,animations:'disabled'});
     const metrics=await page.evaluate(()=>{const nav=performance.getEntriesByType('navigation')[0];return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,domContentLoadedMs:Math.round(nav?.domContentLoadedEventEnd||0),resources:performance.getEntriesByType('resource').length,encodedBytes:performance.getEntriesByType('resource').reduce((sum,r)=>sum+(r.encodedBodySize||0),0)};});
@@ -44,6 +44,7 @@ try{
     if(violations.some(v=>['critical','serious'].includes(v.impact)))report.failures.push(device+'/'+name+': serious/critical axe violations');
    }catch(err){report.failures.push(device+'/'+name+': '+err.message);}
   }
+  if(mode==='maintenance'){await scan('manutencao','/','h1',async()=>{assert.match(await page.locator('h1').innerText(),/manutenção/);const h=await page.request.get(origin+'/api/health');assert.equal((await h.json()).maintenance,true);const r=await page.request.post(origin+'/api/quotes',{data:{}});assert.equal(r.status(),503);});await context.close();continue;}
   await scan('home','/','body',async()=>{if(mode==='live')await page.locator('[data-proposal-service="premium"]').waitFor({state:'visible'});if(mode==='hold')await page.getByText('Novas solicitações temporariamente suspensas.',{exact:false}).first().waitFor({state:'visible'});});
   await scan('catalogo','/?catalog=10-10#cuidados','#service-grid',async()=>{assert.match(await page.locator('#service-grid').innerText(),/Premium/);await page.locator('[data-menu-vehicle="moto"]').click();assert.match(await page.locator('#service-grid').innerText(),/Moto Premium/);await page.locator('[data-menu-vehicle="car"]').click();await page.locator('[data-proposal-service="premium"]').click();await page.locator('#dialog-title').waitFor({state:'visible'});assert.match(await page.locator('#dialog-title').innerText(),/Premium/);await page.keyboard.press('Escape');});
   await scan('orcamento',mode==='live'?'/atendimento/?service=premium':'/atendimento/?catalog=10-10&vehicle=car&service=premium','[name="model"]',async()=>{if(mode==='preview')return;await page.locator('[name="model"]').fill('Compacto sintético');await page.locator('#next-step').click();if(mode==='live'){await page.locator('[data-value="premium"]').waitFor({state:'visible'});assert.match(await page.locator('.quote-box').innerText(),/399/);assert.equal(await page.locator('[data-value="fullClean"]').count(),0);}else{assert.match(await page.locator('#form-error').innerText(),/suspensas/);}});

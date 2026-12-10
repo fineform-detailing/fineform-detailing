@@ -1,6 +1,7 @@
 // Offline only. Never run in GitHub Actions. Input is a trusted D1 SQL export.
 import {readFileSync,writeFileSync,realpathSync,statSync} from 'node:fs';
-import {dirname,resolve,relative,isAbsolute} from 'node:path';
+import {dirname,resolve,relative,isAbsolute,basename,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {createCipheriv,createDecipheriv,randomBytes,createPrivateKey,sign} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {execFileSync} from 'node:child_process';
@@ -33,7 +34,7 @@ export function attestBackup({sql,encrypted,key,signingKey,releaseSha,databaseId
  const bytes=Buffer.from(JSON.stringify(e)),privateKey=createPrivateKey(signingKey);if(privateKey.asymmetricKeyType!=='ed25519')throw Error('Chave de assinatura deve ser Ed25519.');
  return bytes.toString('base64url')+'.'+sign(null,bytes,privateKey).toString('base64url');
 }
-function outside(path,root,existing=true){const abs=existing?realpathSync(path):resolve(realpathSync(dirname(resolve(path))),resolve(path).split(/[\\/]/).at(-1));const rel=relative(root,abs);if(!rel||(!rel.startsWith('..'+(process.platform==='win32'?'\\':'/'))&&rel!=='..'&&!isAbsolute(rel)))throw Error('Arquivos reais devem ficar fora do repositório.');return abs;}
+function outside(path,root,existing=true){const abs=existing?realpathSync(path):resolve(realpathSync(dirname(resolve(path))),basename(path));const rel=relative(root,abs);if(!rel||(!rel.startsWith('..'+sep)&&rel!=='..'&&!isAbsolute(rel)))throw Error('Arquivos reais devem ficar fora do repositório.');return abs;}
 function privateRead(path){if(process.platform!=='win32'&&(statSync(path).mode&0o077))throw Error('Arquivo privado deve ter permissão 0600.');return readFileSync(path);}
 async function cli(){
  if(process.env.GITHUB_ACTIONS==='true'||process.env.CI==='true')throw Error('Backup real proibido em CI.');
@@ -50,4 +51,4 @@ async function cli(){
  writeFileSync(receipt,token+'\n',{flag:'wx',mode:0o600});
  console.log('Backup cifrado relido, descriptografado e restaurado em memória; atestado assinado salvo. Guarde a chave separadamente.');
 }
-if(process.argv[1]&&new URL(import.meta.url).pathname===resolve(process.argv[1]))cli().catch(()=>{console.error('Backup não aprovado. Confira entradas, permissões, integridade e janela; nenhum dado será exibido.');process.exitCode=1;});
+if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1]))cli().catch(()=>{console.error('Backup não aprovado. Confira entradas, permissões, integridade e janela; nenhum dado será exibido.');process.exitCode=1;});

@@ -20,6 +20,7 @@ export function verifyEvidence(token,publicKey,{releaseSha,databaseId,now=Date.n
  const bytes=Buffer.from(parts[0],'base64url'),sig=Buffer.from(parts[1],'base64url'),key=createPublicKey(publicKey);
  if(key.asymmetricKeyType!=='ed25519'||sig.length!==64||!verify(null,bytes,key,sig))throw Error('Assinatura do atestado inválida.');
  const e=JSON.parse(bytes.toString('utf8'));
+ if(!e||typeof e!=='object')throw Error('Atestado inválido.');
  if(e.version!==1||!sha.test(e.releaseSha)||!uuid.test(e.databaseId)||e.releaseSha!==releaseSha||e.databaseId!==databaseId||!hex.test(e.encryptedSha256)||!hex.test(e.sqlSha256)||e.cipher!=='AES-256-GCM'||e.restoreVerified!==true||e.independentCopyVerified!==true)throw Error('Atestado incompatível com a publicação.');
  const issued=Date.parse(e.issuedAt),captured=Date.parse(e.capturedAt);if(!Number.isFinite(issued)||!Number.isFinite(captured)||captured>issued||issued>now+30000||now-captured>maxAgeMs)throw Error('Atestado de backup fora da janela de validade.');
  if(!Array.isArray(e.ledger)||!e.ledger.length||e.ledger.some(n=>typeof n!=='string'||!/^\d{4}_[a-z_]+\.sql$/.test(n))||new Set(e.ledger).size!==e.ledger.length)throw Error('Histórico de migração inválido.');

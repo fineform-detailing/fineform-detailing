@@ -34,3 +34,23 @@ test('Worker em live aplica nova tabela, bloqueia versão antiga e serviços sem
   const read=await call('/api/quotes/'+r.data.quote.id,null,p.submissionToken);assert.equal(read.status,200);assert.equal(read.data.quote.budget.total,399);
  }finally{await mf.dispose();}
 });
+
+test('manutenção bloqueia GET com efeitos, POST, financeiro, sessão e websocket, sem escrever em D1',async()=>{
+ const bundled=await build({entryPoints:['worker/index.mjs'],bundle:true,format:'esm',write:false});
+ const mf=new Miniflare({modules:true,script:bundled.outputFiles[0].text,compatibilityDate:'2026-07-30',cf:{country:'BR'},d1Databases:{DB:'maintenance-fixture'},durableObjects:{LIVE:{className:'LiveUpdates',useSQLite:true}},bindings:{ADMIN_KEY:'test-only-release-key-local-01234567890123456789',FF_RELEASE_MODE:'maintenance'},serviceBindings:{ASSETS:()=>{throw Error('Assets must not be called');}},log:new Log(LogLevel.ERROR)});
+ try{
+  const db=await mf.getD1Database('DB');await applyMigrations(db);
+  const snapshot=async()=>{const names=(await db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name").all()).results;return Promise.all(names.map(({name})=>db.prepare('SELECT * FROM "'+name+'" ORDER BY rowid').all().then(r=>r.results)));};
+  const before=await snapshot();
+  for(const [method,path] of [['GET','/'],['GET','/painel/'],['GET','/api/admin/session'],['POST','/api/admin/session'],['GET','/api/finance/summary'],['POST','/api/finance/contributions'],['POST','/api/quotes'],['DELETE','/api/admin/quotes/123'],['GET','/api/realtime'],['GET','/api/quotes/123/review']]){
+   const r=await mf.dispatchFetch('http://localhost'+path,{method,headers:{Origin:'http://localhost',...(method==='POST'?{'Content-Type':'application/json'}:{})},...(method==='POST'?{body:'{}'}:{})});assert.equal(r.status,503,path);assert.equal(r.headers.get('Retry-After'),'300');
+  }
+  const health=await mf.dispatchFetch('http://localhost/api/health');assert.equal(health.status,200);const h=await health.json();assert.equal(h.maintenance,true);assert.equal(h.ready,false);assert.equal(h.reformulation,true);
+  assert.deepEqual(await snapshot(),before);
+ }finally{await mf.dispose();}
+});
+test('cron em manutenção retorna antes de acessar qualquer binding',async()=>{
+ const {default:worker}=await import('../worker/index.mjs');
+ const env=new Proxy({FF_RELEASE_MODE:'maintenance'},{get(target,key){if(key==='FF_RELEASE_MODE')return target[key];throw Error('Cron accessed '+String(key));}});
+ await worker.scheduled({},env);
+});

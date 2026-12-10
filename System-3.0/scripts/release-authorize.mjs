@@ -13,7 +13,7 @@ export async function verifyRemote({phase,sha,cfg,evidence,request}){
  if(variable('FF_RELEASE_MODE')!=='maintenance'||variable('FF_RELEASE_SHA')!==sha)throw Error('A versão candidata deve estar em manutenção antes de prosseguir.');
  const dep=await request(worker+'/deployments'),latest=(dep.deployments??dep)[0];
  if(!latest||latest.versions?.length!==1||latest.versions[0].percentage!==100)throw Error('Implantação fracionada ou não verificada.');
- if(Date.parse(evidence.capturedAt)<Date.parse(latest.created_on))throw Error('Backup deve ser capturado depois da ativação de manutenção.');
+ if(!evidence||!Number.isFinite(Date.parse(latest.created_on))||Date.parse(evidence.capturedAt)<Date.parse(latest.created_on))throw Error('Backup deve ser capturado depois da ativação de manutenção.');
  const q=async sql=>{const result=await request(base+'/d1/database/'+db.database_id+'/query',{sql});if(result.length!==1||!result[0].success||result[0].meta?.changed_db||result[0].meta?.rows_written)throw Error('Falha de leitura de verificação.');return result[0].results;};
  const ledger=(await q(ledgerQuery)).map(r=>r.name),names=(await q(tableQuery)).map(r=>r.name),integrity=(await q('PRAGMA quick_check'))[0]?.quick_check,foreignKeys=(await q('PRAGMA foreign_key_check')).length,tables=Object.create(null);
  const migrated=phase!=='migrate',expected=readdirSync(new URL('../migrations/',import.meta.url)).filter(n=>n.endsWith('.sql')).sort();

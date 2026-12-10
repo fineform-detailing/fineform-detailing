@@ -1,10 +1,10 @@
 name: Security and quality checks
 on:
   pull_request:
-    paths: ['System-3.0/**', '.github/workflows/security-quality.yml']
+    paths: ['System-3.0/**', '.github/workflows/security-quality.yml', '.github/workflows/deploy-finance.yml']
   push:
     branches: [main, 'reformulacao/10-10-20261210']
-    paths: ['System-3.0/**', '.github/workflows/security-quality.yml']
+    paths: ['System-3.0/**', '.github/workflows/security-quality.yml', '.github/workflows/deploy-finance.yml']
   schedule:
     - cron: '15 12 * * 1'
 permissions:
@@ -32,11 +32,13 @@ jobs:
         run: npm audit --audit-level=low
       - run: npm test
       - run: npm run build && node scripts/verify-build-assets.mjs
+      - name: Wrangler bundle dry run (no remote writes)
+        run: npx --no-install wrangler deploy --dry-run --outdir .test-build
   browser:
     strategy:
       fail-fast: false
       matrix:
-        mode: [preview, live, hold]
+        mode: [preview, live, hold, maintenance]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:

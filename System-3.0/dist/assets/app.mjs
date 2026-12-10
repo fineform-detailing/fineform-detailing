@@ -97,7 +97,7 @@ function renderPreviewMenu(vehicle,grid){
  grid.innerHTML='<p class="booking-inline-notice">Fine Form 10/10 — catálogo em homologação. Preços iniciais, sujeitos à avaliação. <a href="'+root+'#cuidados">Ver catálogo vigente ↗</a></p>'+cards(rows.filter(s=>s.group==='wash'));
  const treatments=$('#paint-treatments');if(treatments)treatments.hidden=true;
  const extraMenu=$('#extra-menu');if(extraMenu)extraMenu.innerHTML=Object.entries(groupLabels).filter(([group])=>group!=='wash').map(([group,label])=>{const entries=rows.filter(s=>s.group===group);return entries.length?'<section aria-label="'+escape(label)+'"><h3>'+escape(label)+'</h3>'+cards(entries)+'</section>':'';}).join('');
- $('[data-menu-vehicle]').forEach(b=>{b.classList.toggle('active',b.dataset.menuVehicle===vehicle);b.setAttribute('aria-pressed',String(b.dataset.menuVehicle===vehicle));});
+ $$('[data-menu-vehicle]').forEach(b=>{b.classList.toggle('active',b.dataset.menuVehicle===vehicle);b.setAttribute('aria-pressed',String(b.dataset.menuVehicle===vehicle));});
  const selector=$('.menu-tabs .segmented');if(selector)selector.dataset.vehicle=vehicle;
  menuVehicle=vehicle;window.dispatchEvent(new CustomEvent('ff:menu',{detail:{vehicle}}));
 }

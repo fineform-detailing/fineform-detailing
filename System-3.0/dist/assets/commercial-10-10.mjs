@@ -4,12 +4,12 @@ const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x
 export const WASH_PRICES=freeze({P:{essential:8900,premium:39900},M:{essential:9900,premium:44900},G:{essential:11900,premium:49900},GG:{essential:13900,premium:54900}});
 const row=(label,vehicle,priceCents,options={})=>({label,vehicle,priceCents,status:'proposed',...options});
 export const CATALOG=freeze({
- essential:row('Essencial','car',8900,{group:'wash',minutes:[60,90]}),
- premium:row('Premium','car',39900,{group:'wash',minutes:[240,360],included:['leatherHydration','exteriorPlastic','glassMaintenance','wax','interiorPlastic'],scope:['pneus, rodas e caixas acessíveis','pré-lavagem, lavagem, frestas, emblemas, maçanetas e vãos','secagem com microfibra e ar','cera compatível de longa duração','descontaminação de manutenção e SiO3 externo','aspiração, bancos, teto e cintos superficiais','painéis, console, portas, saídas de ar, carpete e tapetes','pincéis e microfibras específicas','proteção de plásticos internos e externos','hidratação de couro compatível, Antiflog e Sweet opcional','inspeção, orientações e brinde']}),
- motoPremium:row('Moto Premium','moto',14900,{group:'wash',minutes:[90,150],included:['wax']}),
- polishLight:row('Polimento de realce','car',39000,{group:'correction',minutes:[240,360],included:['paintIron','wax']}),
- polishPremium:row('Polimento Premium','car',89000,{group:'correction',minutes:[480,960],included:['paintIron','wax','polishLight']}),
- coating:row('Vitrificação de pintura','car',129000,{group:'coating',minutes:[480,720],included:['paintIron','polishLight']}),
+ essential:row('Essencial','car',8900,{group:'wash',minutes:[60,60]}),
+ premium:row('Premium','car',39900,{group:'wash',minutes:[105,105],included:['leatherHydration','exteriorPlastic','glassMaintenance','wax','interiorPlastic'],scope:['pneus, rodas e caixas acessíveis','pré-lavagem, lavagem, frestas, emblemas, maçanetas e vãos','secagem com microfibra e ar','cera compatível de longa duração','descontaminação de manutenção e SiO3 externo','aspiração, bancos, teto e cintos superficiais','painéis, console, portas, saídas de ar, carpete e tapetes','pincéis e microfibras específicas','proteção de plásticos internos e externos','hidratação de couro compatível, Antiflog e Sweet opcional','inspeção, orientações e brinde']}),
+ motoPremium:row('Moto Premium','moto',14900,{group:'wash',minutes:[60,60],included:['wax']}),
+ polishLight:row('Polimento de realce','car',39000,{group:'correction',minutes:[150,150],included:['paintIron','wax']}),
+ polishPremium:row('Polimento Premium','car',89000,{group:'correction',minutes:[210,210],included:['paintIron','wax','polishLight']}),
+ coating:row('Vitrificação de pintura','car',129000,{group:'coating',minutes:[240,240],included:['paintIron','polishLight']}),
  ceramicMaintenance:row('Manutenção cerâmica','car',12900,{group:'ceramic',included:['essential']}),
  ceramicReview:row('Revisão cerâmica semestral','car',18900,{group:'ceramic',included:['essential','ceramicMaintenance','paintIron']}),
  leatherHydration:row('Hidratação de couro','car',6900,{group:'interior'}),

@@ -1,0 +1,7 @@
+# Configuração operacional aprovada — Fine Form
+
+Aprovação do responsável: 09h30–19h00, segunda a sábado, uma vaga, 450 minutos de serviços por dia. Intervalo 12h30–13h30, 15 minutos para organização e 45 minutos de margem (75 + 45 minutos não agendados). Horários de preferência não são reserva confirmada. A capacidade de 450 minutos é limite dos agendamentos comuns quando o controle de agenda estiver ativo; ocupações multi-dia, com duração manual explícita, podem incluir cura/secagem e não representam horas técnicas. Conservam o bloqueio de sobreposição.
+
+Os 20 tempos estimados estão em 0012_operations.sql. Não são medições reais. Combinações do catálogo novo requerem ajuste manual antes de confirmação com controle ativo, para descontar etapas compartilhadas. Cura/secagem e condições severas podem exigir extensão da ocupação e avaliação individual. Não reduzir escopo ou qualidade para cumprir a previsão. Registrar tempos reais e revisar as estimativas após a amostra inicial.
+
+A migração 0012 não foi aplicada em produção. A homologação anterior utilizou a versão anterior da 0012, portanto deve ser refeita a partir de uma cópia isolada do esquema pré-migração. Nenhuma modificação em contratos, preços, rateios de receita Care, valores históricos ou custos/hora. Controles de agenda e qualidade continuam desativados por padrão até a conferência operacional e ativação expressa. O backup independente permanece pendente; publicação bloqueada. Custos e taxas ainda desconhecidos: não inventar valores reais.

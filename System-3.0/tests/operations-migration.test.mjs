@@ -14,8 +14,9 @@ test('migração operacional mantém pedidos, cartões, recebimentos e configura
  const tables=['customers','quotes','loyalty_cards','payment_receipts'];const before=await Promise.all(tables.map(t=>db.prepare('SELECT * FROM '+t).all()));
  await applyMigrations(db,{files:['0012_operations.sql']});
  assert.deepEqual((await Promise.all(tables.map(t=>db.prepare('SELECT * FROM '+t).all()))).map(x=>x.results),before.map(x=>x.results));
- const cfg=await db.prepare('SELECT * FROM ops_settings').first();assert.equal(cfg.enforce_schedule,0);assert.equal(cfg.enforce_quality,0);assert.equal(cfg.hourly_cents,null);
- assert.equal((await db.prepare("SELECT duration_minutes FROM ops_estimates WHERE id='q'").first()).duration_minutes,75);
+ const cfg=await db.prepare('SELECT * FROM ops_settings').first();assert.equal(cfg.enforce_schedule,0);assert.equal(cfg.enforce_quality,0);assert.equal(cfg.hourly_cents,null);assert.equal(cfg.opens,'09:30');assert.equal(cfg.closes,'19:00');assert.equal(cfg.productive_minutes,450);
+ const actual=Object.fromEntries((await db.prepare('SELECT service_id,minutes FROM ops_durations').all()).results.map(x=>[x.service_id,x.minutes]));assert.deepEqual(actual,{essential:60,premium:105,motoPremium:60,polishLight:150,polishMedium:180,polishPremium:210,coating:240,ceramicMaintenance:75,ceramicReview:90,leatherHydration:30,fabric:90,carpetCare:75,fullClean:210,fabricProtection:60,exteriorPlastic:30,plasticCoating:50,wheelIron:25,paintIron:40,glassCare:60,motoPolish:120});
+ assert.equal((await db.prepare("SELECT duration_minutes FROM ops_estimates WHERE id='q'").first()).duration_minutes,60);
  assert.equal((await db.prepare('SELECT COUNT(*) n FROM ops_jobs').first()).n,0);
  }finally{await mf.dispose();}
 });

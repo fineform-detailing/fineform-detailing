@@ -21,14 +21,15 @@ test('Essencial e Premium detalham cada área; pacotes retirados não estão à 
 });
 const sample={vehicle:'car',mode:'single',service:'premium',extras:[],treatments:[],name:'Rafael',model:'Honda Civic',goals:[],date:'2026-10-18',time:'10:00',flexibleDate:false,notes:''};
 
-test('domingo fechado; demais dias antes de 17h30',()=>{
+test('domingo fechado; segunda a sábado das 09h30 às 19h, com almoço',()=>{
  assert.deepEqual(timesFor('2026-10-18'),[]);
  assert.match(validatePreference({...sample,time:'',flexibleDate:true},new Date('2026-10-11T22:00:00Z')),/domingos/);
  assert.match(validatePreference({...sample,time:'10:00'},new Date('2026-10-11T22:00:00Z')),/domingos/);
  assert.equal(validatePreference({...sample,date:'2026-10-17'},new Date('2026-10-11T22:00:00Z')),'');
- assert.equal(timesFor('2026-10-19').at(-1),'17:00');
- assert.equal(timesFor('2026-10-17').at(-1),'17:00');
- assert.equal(timesFor('2026-10-12').length,17); // feriado não bloqueia a agenda de preferências
+ assert.equal(timesFor('2026-10-19').at(-1),'18:30');
+ assert.equal(timesFor('2026-10-17').at(-1),'18:30');
+ assert.equal(timesFor('2026-10-12').length,17);
+ assert.equal(timesFor('2026-10-12')[0],'09:30');assert.ok(!timesFor('2026-10-12').includes('12:30'));assert.ok(!timesFor('2026-10-12').includes('13:00'));assert.ok(!timesFor('2026-10-12').includes('19:00')); // feriado não bloqueia a agenda de preferências
 });
 test('datas inválidas e horários fora do expediente são rejeitados',()=>{
  assert.equal(validDate('2026-02-30'),false);

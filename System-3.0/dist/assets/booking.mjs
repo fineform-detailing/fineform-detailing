@@ -128,7 +128,7 @@ function stepPreference(){
  let html=heading('Qual dia funciona melhor?','Sugira uma data e horário. A agenda será confirmada pessoalmente.');
  html+='<label class="field"><span>Data de preferência</span><input name="date" type="date" min="'+todaySP()+'" value="'+esc(state.date)+'"></label>';
  html+='<label class="field"><span>Horário de preferência</span><select name="time" '+(!isBusinessDay(state.date)?'disabled':'')+'><option value="">Prefiro combinar o horário</option>'+timesFor(state.date).map(t=>'<option value="'+t+'" '+(t===state.time?'selected':'')+'>'+t+'</option>').join('')+'</select></label>';
- html+='<label class="check-line"><input type="checkbox" name="flexibleDate" '+(state.flexibleDate?'checked':'')+'><span>Tenho flexibilidade ou prefiro combinar a data pela conversa.</span></label><div class="hours-note"><span>Segunda a sábado · 9h às 17h30</span><span>Domingos: fechado</span><span>Atendemos feriados, mediante combinação.</span></div>';
+ html+='<label class="check-line"><input type="checkbox" name="flexibleDate" '+(state.flexibleDate?'checked':'')+'><span>Tenho flexibilidade ou prefiro combinar a data pela conversa.</span></label><div class="hours-note"><span>Segunda a sábado · 9h30 às 19h (intervalo 12h30–13h30)</span><span>Domingos: fechado</span><span>Atendemos feriados, mediante combinação.</span></div>';
  return html;
 }
 function interest(){if(careMode)return (findPlan(state.plan)?.name||'Care')+' · 2.0';if(proposalMode)return (state.proposalIds||[]).map(id=>CATALOG[id]?.label).filter(Boolean).join(', ');return state.mode==='plan'?findPlan(state.plan)?.name||'Care mensal':state.mode==='guidance'?'Orientação com Mateus':findService(state.service)?.label||'A combinar';}

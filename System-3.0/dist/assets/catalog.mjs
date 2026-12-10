@@ -118,9 +118,9 @@ export function isBusinessDay(date){
 }
 export function timesFor(date){
  if(!isBusinessDay(date)) return [];
- const close=17*60+30;
+ const close=19*60;
  const times=[];
- for(let m=9*60;m<close;m+=30) times.push(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));
+ for(let m=9*60+30;m<close;m+=30) if(m<12*60+30||m>=13*60+30) times.push(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));
  return times;
 }
 export function validatePreference(state,now=new Date()){

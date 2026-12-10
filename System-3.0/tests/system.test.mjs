@@ -542,7 +542,7 @@ test('agenda inteligente sinaliza e impede conflitos concorrentes quando habilit
  assert.equal((await accept(a,future,'08:00')).status,200);
  assert.equal((await accept(b,'2027-02-02','08:00')).status,409);
  assert.equal((await accept(b,'2027-02-02','09:00')).status,200);
- const d=(await opsGet('day?date=2027-02-02')).data;assert.equal(d.entries.length,2);assert.equal(d.conflicts.length,0);assert.equal(d.occupiedMinutes,135);
+ const d=(await opsGet('day?date=2027-02-02')).data;assert.equal(d.entries.length,2);assert.equal(d.conflicts.length,0);assert.equal(d.occupiedMinutes,120);
  const x=await newOpsQuote('essential','11900000912'),y=await newOpsQuote('essential','11900000913');
  const results=await Promise.all([accept(x,'2027-02-03','10:00'),accept(y,'2027-02-03','10:00')]);assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
  }finally{await opsConfig();}
@@ -622,4 +622,23 @@ test('contingência mantém contratos Care 2.0, Rewards, pagamentos e links hist
   const rewards=await call('/api/admin/customers/'+s.customerId+'/rewards',{auth:true});assert.equal(rewards.status,200);assert.equal(rewards.data.enrolled,true);
   assert.deepEqual(await snap(),before);
  }finally{await mf.setOptions(fixtureOptions);db=await mf.getD1Database('DB');}
+});
+
+test('jornada aprovada protege almoço, fim do expediente e capacidade de 450 minutos',async()=>{
+ const day='2027-03-02',accept=(q,t)=>call('/api/admin/quotes/'+q.id,{method:'PATCH',auth:true,body:{version:1,status:'accepted',scheduledDate:day,scheduledTime:t}});
+ assert.equal((await opsConfig({opens:'09:30',closes:'19:00',productiveMinutes:450,enforceSchedule:true})).status,200);
+ try{
+  const p=await newOpsQuote('premium','11900000871');
+  assert.equal((await opsGet('quote/'+p.id)).data.estimatedMinutes,105);
+  assert.equal((await accept(p,'12:00')).status,409);
+  assert.equal((await accept(p,'18:00')).status,409);
+  assert.equal((await accept(p,'09:00')).status,409);
+  const a=await newOpsQuote('essential','11900000872'),b=await newOpsQuote('essential','11900000873'),c=await newOpsQuote('essential','11900000874');
+  assert.equal((await opsSave(a,{plannedMinutes:180})).status,200);
+  assert.equal((await opsSave(b,{plannedMinutes:240})).status,200);
+  assert.equal((await accept(a,'09:30')).status,200);
+  assert.equal((await accept(b,'13:30')).status,200);
+  assert.equal((await accept(c,'17:30')).status,409);
+  const d=(await opsGet('day?date='+day)).data;assert.equal(d.occupiedMinutes,420);assert.equal(d.availableMinutes,30);
+ }finally{await opsConfig();}
 });

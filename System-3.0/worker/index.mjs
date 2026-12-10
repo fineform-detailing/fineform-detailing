@@ -61,7 +61,7 @@ async function api(req,env,ctx){
   let security=false;try{security=Boolean(database&&await first(env,'SELECT id FROM admin_sessions LIMIT 1')!==undefined&&await first(env,'SELECT id FROM payment_receipts LIMIT 1')!==undefined);}catch{}
   let locationSharing=false;try{locationSharing=Boolean(await first(env,'SELECT location_json FROM quotes LIMIT 1')!==undefined&&await first(env,'SELECT id FROM business_profile WHERE id=1'));}catch{}
   let reformulation=false;try{await env.DB.batch([stmt(env,'SELECT contract_json,nonrenewal_status FROM subscriptions LIMIT 1'),stmt(env,'SELECT paid_cycle_number FROM cycles LIMIT 1'),stmt(env,'SELECT customer_id FROM rewards_balances LIMIT 1'),stmt(env,'SELECT customer_id FROM passport_access LIMIT 1'),stmt(env,'SELECT id FROM ops_settings LIMIT 1'),stmt(env,'SELECT id FROM ops_jobs LIMIT 1')]);reformulation=true;}catch{}
-  return response({version:'3.0.0',release:RELEASE,releaseMode:releaseMode(req,env),ready:database&&security&&locationSharing&&reformulation&&adminReady(req,env),database,security,locationSharing,reformulation,realtime:Boolean(env.LIVE),mfa:mfaReady(env)});
+  return response({version:'3.0.0',release:RELEASE,releaseMode:releaseMode(req,env),ready:releaseMode(req,env)!=='maintenance'&&database&&security&&locationSharing&&reformulation&&adminReady(req,env),maintenance:releaseMode(req,env)==='maintenance',database,security,locationSharing,reformulation,realtime:Boolean(env.LIVE),mfa:mfaReady(env)});
  }
  if(method!=='GET')checkOrigin(req);
  if(!env.DB||!keyReady(env))fail(503,'O sistema ainda precisa da configuração do banco e da chave do painel.');
@@ -232,6 +232,13 @@ export default {async fetch(req,env,ctx){
   return securityHeaders(req,blocked,{api:isApi,privatePage:true});
  }
  if(url.protocol!=='https:'&&!isLocal(req)){if(!['GET','HEAD'].includes(req.method))return securityHeaders(req,response({error:'Use uma conexão HTTPS.'},403),{api:true});url.protocol='https:';return Response.redirect(url.href,308);}
+ // Block before routing, authentication, rate limits, assets and Durable Object upgrades. Health only reads D1.
+ if(releaseMode(req,env)==='maintenance'){
+  if(url.pathname==='/api/health'&&req.method==='GET')return securityHeaders(req,await api(req,env,ctx),{api:true});
+  const message='Fine Form em manutenção temporária. Nenhuma operação será processada.';
+  const blocked=isApi?response({error:message,code:'maintenance'},503,{'Retry-After':'300'}):new Response(req.method==='HEAD'?null:'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fine Form — Manutenção</title></head><body><main><h1>Fine Form em manutenção</h1><p>Estamos realizando uma atualização segura. Tente novamente mais tarde.</p></main></body></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Retry-After':'300'}});
+  return securityHeaders(req,blocked,{api:isApi,privatePage:true});
+ }
  if(env.PRELAUNCH_MODE==='true')return securityHeaders(req,await prelaunchResponse(req,env),{api:isApi,privatePage:true});
  if(!isApi){
   let result=env.ASSETS?await env.ASSETS.fetch(req):new Response('Fine Form 3.0',{status:200});
@@ -249,4 +256,4 @@ export default {async fetch(req,env,ctx){
   return securityHeaders(req,result,{privatePage});
  }
  try{return securityHeaders(req,await api(req,env,ctx),{api:true});}catch(error){const registrationMissing=String(error.message||'').includes('FF_VEHICLE_NOT_REGISTERED'),plateConflict=String(error.message||'').includes('FF_PLATE_MISMATCH');const opsConflict=String(error.message||'').includes('FF_OPS_CONFLICT'),opsQuality=String(error.message||'').includes('FF_OPS_QUALITY');const status=registrationMissing||plateConflict||opsConflict||opsQuality?409:error instanceof AppError?error.status:500;return securityHeaders(req,response({error:opsConflict?'Horário incompatível com a capacidade ou outro atendimento. Confira a duração e a agenda.':opsQuality?'Conclua o checklist de qualidade antes de entregar. Para Care, agende a visita primeiro.':registrationMissing?'Confira o veículo pessoalmente e cadastre a placa no painel antes de iniciar o atendimento ou ativar/utilizar o Care.':plateConflict?'A placa do veículo não corresponde à assinatura ou ainda precisa ser conferida. Atualize o cadastro no painel.':status===500?'Não foi possível concluir a operação. Tente novamente.':error.message,...(status===428?{code:'reauth_required'}:{})},status,status===429?{'Retry-After':'600'}:{}),{api:true});}
-},async scheduled(_controller,env){await Promise.all([dispatchPush(env),dispatchReviewPush(env),dispatchFamilyFinance(env)]);}};
+},async scheduled(_controller,env){if(env.FF_RELEASE_MODE==='maintenance')return;await Promise.all([dispatchPush(env),dispatchReviewPush(env),dispatchFamilyFinance(env)]);}};

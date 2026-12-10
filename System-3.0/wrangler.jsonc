@@ -7,7 +7,7 @@
   "keep_vars": true,
   "vars": {
     "PRELAUNCH_MODE": "false",
-    "FF_RELEASE_MODE": "hold"
+    "FF_RELEASE_MODE": "maintenance"
   },
   "preview_urls": false,
   "triggers": {

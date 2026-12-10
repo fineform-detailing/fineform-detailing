@@ -11,3 +11,8 @@ backup.sql
 backups/
 *.sqlite
 *.sqlite3
+
+*.ffbackup
+*.ffattestation
+*.pem
+*.key

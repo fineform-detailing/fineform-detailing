@@ -73,7 +73,7 @@ function serviceDetails(service){
  return '<div class="service-breakdown">'+service.sections.map(section=>'<section><h3>'+escape(section.title)+'</h3><ul>'+section.items.map(item=>'<li>'+escape(item)+'</li>').join('')+'</ul></section>').join('')+'</div>';
 }
 function openService(id){
- const s=findService(id);if(!s)return;
+ const s=findService(id);if(!s||s.id==='polishMedium')return;
  showDialog('<p class="eyebrow dark">'+'ETAPAS DO CUIDADO / '+(s.vehicle==='moto'?'MOTOS':'CARROS')+'</p><h2 id="dialog-title">'+s.label+'</h2><p>'+s.description+'</p>'+serviceDetails(s)+'<a class="button dark-button" href="'+root+'atendimento/?vehicle='+s.vehicle+'&service='+s.id+'">Solicitar este cuidado <span>↗</span></a>');
 }
 function openExtra(id){

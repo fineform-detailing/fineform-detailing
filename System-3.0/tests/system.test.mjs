@@ -338,3 +338,31 @@ test('API rejeita serviços retirados e bloqueia hidratação duplicada',async()
  const result=await call('/api/quotes',{method:'POST',body:selection({extras:['leatherHydration','fabric','carpetCare']})});
  assert.equal(result.status,201);assert.equal(result.data.quote.budget.total,527);assert.deepEqual(result.data.quote.selection.extras,['fabric','carpetCare']);
 });
+
+test('catálogo 10/10 calcula no servidor, salva snapshot, protege acesso e exige valor confirmado',async()=>{
+ const body=selection({mode:'guidance',catalogVersion:'2026-12-10-proposta',porte:'G',proposalIds:['premium','leatherHydration','exteriorPlastic'],totalCents:1,phone:'11900000991'});
+ const saved=await call('/api/quotes',{method:'POST',body});assert.equal(saved.status,201);
+ const q=saved.data.quote;assert.equal(q.kind,'guidance');assert.equal(q.budget.total,499);assert.equal(q.budget.hasBase,false);assert.equal(q.budget.requiresReview,true);assert.equal(q.budget.catalogVersion,body.catalogVersion);assert.equal(q.selection.porte,'G');assert.ok(q.budget.included.some(x=>x.id==='leatherHydration'));
+ assert.equal((await db.prepare('SELECT total_cents FROM quotes WHERE id=?').bind(q.id).first()).total_cents,null);
+ const retry=await call('/api/quotes',{method:'POST',body});assert.equal(retry.status,200);assert.equal(retry.data.quote.id,q.id);
+ assert.equal((await call('/api/quotes/'+q.id,{cap:token()})).status,404);
+ const read=await call('/api/quotes/'+q.id,{cap:body.submissionToken});assert.deepEqual(read.data.quote.budget,q.budget);
+ assert.equal((await call('/api/admin/quotes/'+q.id,{auth:true,method:'PATCH',body:{version:q.version||1,status:'accepted'}})).status,400);
+ const accepted=await call('/api/admin/quotes/'+q.id,{auth:true,method:'PATCH',body:{version:q.version||1,status:'accepted',confirmedTotal:499}});assert.equal(accepted.status,200);assert.equal(accepted.data.quote.confirmedTotal,499);
+});
+test('catálogo versionado rejeita PPF, legado, porte inválido, versões desconhecidas e planos',async()=>{
+ const base={mode:'guidance',catalogVersion:'2026-12-10-proposta',porte:'P',proposalIds:['premium']};
+ for(const bad of [{proposalIds:['ppfContact']},{proposalIds:['polishMedium']},{proposalIds:['premium','motoPremium']},{proposalIds:['ceramicReview','coating']},{porte:'X'},{catalogVersion:'outra'},{mode:'plan',plan:'careEssential'},{proposalIds:[]}]){
+  const r=await call('/api/quotes',{method:'POST',body:selection({...base,...bad})});assert.equal(r.status,400,JSON.stringify(bad));
+ }
+ for(const bad of [{service:'polishMedium'},{service:'correction'},{treatments:['polishMedium']}]){
+  const r=await call('/api/quotes',{method:'POST',body:selection(bad)});assert.equal(r.status,400);
+ }
+});
+test('Care legado e histórico preservam os valores vigentes enquanto proposta fica isolada',async()=>{
+ const old=await call('/api/quotes',{method:'POST',body:selection({mode:'plan',plan:'careEssential'})});
+ assert.equal(old.status,201);assert.equal(old.data.quote.budget.recurring,229);
+ const proposal=await call('/api/quotes',{method:'POST',body:selection({vehicle:'moto',mode:'guidance',catalogVersion:'2026-12-10-proposta',porte:null,proposalIds:['motoPremium']})});
+ assert.equal(proposal.status,201);assert.equal(proposal.data.quote.budget.total,149);
+ const read=await call('/api/quotes/'+old.data.quote.id,{cap:undefined});assert.equal(read.status,404);
+});

@@ -376,3 +376,31 @@ test('rascunho incompleto não pula veículo e erro fica associado ao campo',asy
  assert.ok(w.document.querySelector('.booking-treatments .choice-stack'));
  assert.ok(w.document.querySelector('.booking-treatments [data-action="service"][data-value="polishPremium"]'));closeWindow(w);
 });
+
+test('assistente 10/10 usa porte, mostra inclusões e envia solicitação com subtotal estimado',async()=>{
+ const w=await open('atendimento','booking','http://localhost/atendimento/?catalog=10-10&vehicle=car&service=premium');
+ input(w,'model','Civic teste 10/10');input(w,'porte','M');submit(w,'care-form');
+ assert.equal(w.document.querySelector('[data-action="proposal-primary"][data-value="premium"]').getAttribute('aria-pressed'),'true');
+ assert.match(w.document.querySelector('.quote-box').textContent,/449/);
+ assert.equal(w.document.querySelector('[data-action="proposal-primary"][data-value="polishMedium"]'),null);
+ assert.equal(w.document.querySelector('[data-action="proposal-primary"][data-value="ppfContact"]'),null);
+ submit(w,'care-form');
+ const leather=w.document.querySelector('[name="proposal-extra"][value="leatherHydration"]');assert.equal(leather.disabled,true);assert.equal(leather.checked,true);
+ const glass=w.document.querySelector('[name="proposal-extra"][value="glassCare"]');glass.checked=true;glass.dispatchEvent(new w.Event('change',{bubbles:true}));
+ assert.match(w.document.querySelector('.quote-box').textContent,/628/);
+ submit(w,'care-form');submit(w,'care-form');
+ input(w,'name','Cliente Catálogo Proposta');input(w,'phone','11900000992');const ack=w.document.querySelector('[name="ack"]');ack.checked=true;ack.dispatchEvent(new w.Event('change',{bubbles:true}));submit(w,'care-form');
+ await until(()=>!w.document.getElementById('summary-result').hidden);
+ assert.match(w.document.getElementById('summary-result').textContent,/Subtotal estimado/);
+ assert.match(w.document.getElementById('summary-result').textContent,/628/);
+ const url=new URL(w.document.querySelector('.tracking-link').href),id=url.searchParams.get('id'),cap=new URLSearchParams(url.hash.slice(1)).get('t');
+ const saved=await request('/api/quotes/'+id,null,null,cap);
+ assert.equal(saved.data.quote.budget.total,628);assert.equal(saved.data.quote.selection.porte,'M');assert.equal(saved.data.quote.budget.requiresReview,true);
+ closeWindow(w);
+});
+test('10/10 não sobrescreve rascunho legado e não oferece PPF por URL direta',async()=>{
+ const w=await open('atendimento','booking','http://localhost/atendimento/?catalog=10-10&vehicle=car&service=ppfContact',w=>w.localStorage.setItem('ff-care-draft-v1',JSON.stringify({vehicle:'car',model:'Legado',expiresAt:Date.now()+86400000})));
+ input(w,'model','Veículo teste');submit(w,'care-form');assert.equal(w.document.querySelector('[data-action="proposal-primary"][aria-pressed="true"]'),null);
+ submit(w,'care-form');assert.match(w.document.getElementById('form-error').textContent,/Escolha um cuidado/);
+ assert.equal(JSON.parse(w.localStorage.getItem('ff-care-draft-v1')).model,'Legado');closeWindow(w);
+});

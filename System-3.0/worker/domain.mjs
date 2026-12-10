@@ -27,6 +27,7 @@ export function validateSelection(raw,now=new Date()){
  if(!vehicle||!mode)fail(400,'Escolha o veículo e o cuidado.');
  const name=text(raw.name),model=text(raw.model),phone=phoneOf(raw.phone);
  if(name.length<2||model.length<2)fail(400,'Informe seu nome e o modelo do veículo.');
+ if((mode==='single'&&['polishMedium','correction'].includes(raw.service))||(Array.isArray(raw.treatments)&&raw.treatments.some(id=>['polishMedium','correction'].includes(id))))fail(400,'Este polimento não está disponível para novos pedidos.');
  const service=findService(raw.service),plan=findPlan(raw.plan);
  if(mode==='single'&&service?.vehicle!==vehicle)fail(400,'Serviço inválido para o veículo.');
  if(mode==='plan'&&plan?.vehicle!==vehicle)fail(400,'Plano inválido para o veículo.');

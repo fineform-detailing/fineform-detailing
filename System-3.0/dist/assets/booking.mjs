@@ -1,4 +1,4 @@
-import {PREVIEW_PARAM,VERSION,CATALOG,groupLabels,listFor,selectable,proposalPrice,descriptions,proposalBudget} from './commercial-preview.mjs';
+import {PREVIEW_PARAM,VERSION,CATALOG,groupLabels,listFor,selectable,proposalPrice,descriptions,proposalBudget,proposalSummary,coveredIds} from './commercial-preview.mjs';
 import {mountCustomerNotice} from './customer-notifications.mjs';
 import {startQuoteJourney,buildDigitalReceipt,downloadDigitalReceipt} from './quote-journey.mjs';
 import {api,submissionToken,trackingUrl,saveBookmark,copyText,clearPendingSubmission} from './system.mjs';
@@ -20,8 +20,8 @@ function sanitize(raw){
  if(!raw||typeof raw!=='object')return next;
  next.vehicle=raw.vehicle==='moto'?'moto':'car';
  next.mode=['single','plan','guidance'].includes(raw.mode)?raw.mode:'single';
- const savedService=findService(raw.service);
- if(next.mode==='single'&&['extra','fullClean'].includes(raw.service))next.mode='guidance';
+ const savedService=['polishMedium','correction'].includes(raw.service)?undefined:findService(raw.service);
+ if(next.mode==='single'&&['extra','fullClean','polishMedium','correction'].includes(raw.service))next.mode='guidance';
  next.service=savedService?.vehicle===next.vehicle?savedService.id:next.vehicle==='car'?'essential':'motoPremium';
  next.plan=plans.some(x=>x.id===raw.plan&&x.vehicle===next.vehicle)?raw.plan:next.vehicle==='car'?'careEssential':'careMoto';
  for(const k of ['model','name','phone','date','time','notes'])next[k]=typeof raw[k]==='string'?raw[k].slice(0,k==='notes'?600:80):'';
@@ -36,9 +36,9 @@ try{const saved=readDraft(localStorage,Date.now(),key);if(saved){state=sanitize(
 const params=new URLSearchParams(location.search);
 if(params.get('vehicle')==='moto')state.vehicle='moto';
 if(params.get('vehicle')==='car')state.vehicle='car';
-const incomingService=findService(params.get('service'));
+const incomingService=['polishMedium','correction'].includes(params.get('service'))?undefined:findService(params.get('service'));
 if(incomingService){state.vehicle=incomingService.vehicle;state.service=incomingService.id;state.mode='single';state.extras=[];state.treatments=[];}
- else if(['extra','fullClean'].includes(params.get('service'))){state.vehicle='car';state.mode='guidance';state.extras=[];state.treatments=[];}
+ else if(['extra','fullClean','polishMedium','correction'].includes(params.get('service'))){state.vehicle='car';state.mode='guidance';state.extras=[];state.treatments=[];}
 const incomingPlan=findPlan(params.get('plan'));
 if(incomingPlan){state.vehicle=incomingPlan.vehicle;state.plan=incomingPlan.id;state.mode='plan';state.extras=[];state.treatments=[];}
 if(params.get('mode')==='guidance')state.mode='guidance';
@@ -48,9 +48,9 @@ if(incomingMotoPolish){state.mode='guidance';state.extras=['motoPolish'];}
 const areaGoal={pintura:'Pintura',interior:'Interior',rodas:'Rodas',exterior:'Acabamentos'}[params.get('area')];
 if(areaGoal){state.goals=[areaGoal];state.mode='guidance';}
 state=sanitize(state);
-if(proposalMode&&selectable(params.get('service')||params.get('extra'),state.vehicle))state.proposalIds=[params.get('service')||params.get('extra')];
-if(proposalMode&&!state.proposalIds.length)state.proposalIds=[state.vehicle==='car'?'essential':'motoPremium'];
-if(state.model.trim().length<2||incomingService||incomingPlan||params.has('vehicle')||params.has('mode')||areaGoal)step=0;
+if(proposalMode&&(params.has('service')||params.has('extra'))){const incoming=params.get('service')||params.get('extra');state.proposalIds=selectable(incoming,state.vehicle)?[incoming]:[];}
+else if(proposalMode&&!state.proposalIds.length)state.proposalIds=[state.vehicle==='car'?'essential':'motoPremium'];
+if(state.model.trim().length<2||incomingService||incomingPlan||params.has('vehicle')||params.has('mode')||areaGoal||(proposalMode&&(params.has('service')||params.has('extra'))))step=0;
 if(step===4&&validatePreference(state))step=3;
 const resumedStep=step;
 $('#remember-draft').checked=remember;
@@ -72,7 +72,7 @@ function quoteBlock(selection=state){
 function stepVehicle(){return heading('Seu veículo, nosso ponto de partida.','Conte qual carro ou moto vai receber o cuidado.')+'<div class="vehicle-options" role="group" aria-label="Tipo de veículo">'+['car','moto'].map(type=>'<button class="choice-card '+(state.vehicle===type?'selected':'')+'" type="button" data-action="vehicle" data-value="'+type+'" aria-pressed="'+(state.vehicle===type)+'"><span class="choice-icon">'+icon(type)+'</span><h3>'+(type==='car'?'Meu carro':'Minha moto')+'</h3></button>').join('')+'</div><label class="field"><span>Qual é a marca e o modelo? *</span><input name="model" autocomplete="off" maxlength="80" placeholder="'+(state.vehicle==='car'?'Ex.: Honda Civic 2020':'Ex.: Honda CB 500 2022')+'" value="'+esc(state.model)+'" required><small>O ano é opcional. A placa será cadastrada por Mateus quando o veículo chegar.</small></label>'+ (proposalMode&&state.vehicle==='car'?'<label class="field"><span>Porte do veículo *</span><select name="porte">'+[['P','P — compacto'],['M','M — médio'],['G','G — SUV'],['GG','GG — grande']].map(([v,l])=>'<option value="'+v+'" '+(state.porte===v?'selected':'')+'>'+l+'</option>').join('')+'</select><small>Confirmação do porte e condição na avaliação.</small></label>':'');
 }
 function proposalChoices(primary){
- const selected=state.proposalIds||[];
+ const selected=state.proposalIds||[],covered=coveredIds(selected);
  const rows=listFor(state.vehicle).filter(s=>primary||s.id!==selected[0]);
  return Object.entries(groupLabels).map(([group,label])=>{
  const entries=rows.filter(s=>s.group===group);
@@ -81,7 +81,7 @@ function proposalChoices(primary){
  const price=money(proposalPrice(s.id,state.vehicle,state.porte));
  const description=esc(descriptions[s.id])+(s.status==='validation'?' · Sujeito à validação técnica.':'');
  if(primary)return choice({value:s.id,title:esc(s.label),description,selected:selected[0]===s.id,action:'proposal-primary',extra:'<strong class="booking-choice-price">'+price+'</strong>'});
- return '<label class="extra-choice"><input type="checkbox" name="proposal-extra" value="'+s.id+'" '+(selected.includes(s.id)?'checked':'')+'><span><b>'+esc(s.label)+'</b><small>'+description+'</small><span class="option-price">'+price+'</span></span></label>';
+ const inc=covered.includes(s.id);return '<label class="extra-choice '+(inc?'included':'')+'"><input type="checkbox" name="proposal-extra" value="'+s.id+'" '+(inc||selected.includes(s.id)?'checked ':'')+(inc?'disabled':'')+'><span><b>'+esc(s.label)+'</b><small>'+description+'</small>'+(inc?'<span class="included-badge">JÁ CONTEMPLADO</span>':'<span class="option-price">'+price+' · referência avulsa</span>')+'</span></label>';
  }).join('')+'</div></section>';
  }).join('');
 }
@@ -220,7 +220,7 @@ function download(text){const blob=new Blob([text],{type:'text/markdown;charset=
 function showResult(quote,token){
  document.body.classList.add('is-booking-complete');
  updateProgress(true);try{localStorage.removeItem(key);}catch{}remember=false;$('#remember-draft').checked=false;document.querySelector('.save-draft').hidden=true;$('#draft-status').hidden=true;
- const link=trackingUrl(quote.id,token),summary=createSummary(quote.selection)+'\n\n*Pedido '+quote.reference+'*\nAcompanhar: '+link;form.hidden=true;const result=$('#summary-result');result.hidden=false;
+ const link=trackingUrl(quote.id,token),summary=(quote.budget?.catalogVersion===VERSION?proposalSummary(quote.selection,money,quote.budget):createSummary(quote.selection))+'\n\n*Pedido '+quote.reference+'*\nAcompanhar: '+link;form.hidden=true;const result=$('#summary-result');result.hidden=false;
  result.innerHTML=buildDigitalReceipt(quote,link)+
   '<div class="ff-receipt-actions"><button class="button outline" id="copy-tracking" type="button">Copiar link</button><button class="button outline" id="download-receipt" type="button">Baixar comprovante</button><button class="button outline" id="print-receipt" type="button">Salvar PDF</button></div>'+
   '<div id="booking-customer-notice"></div>'+

@@ -36,13 +36,19 @@ export function proposalPrice(id,vehicle,porte='P'){
  const n=vehicle==='moto'&&s.motoPriceCents!=null?s.motoPriceCents:s.priceCents;
  return n===null?null:n/100;
 }
+export function coveredIds(ids){
+ const selected=new Set(ids||[]),covered=new Set();
+ for(const id of selected)if(Object.hasOwn(CATALOG,id))for(const included of CATALOG[id].included||[])if(Object.hasOwn(CATALOG,included))covered.add(included);
+ if(selected.has('premium'))covered.add('essential');
+ return [...covered].sort();
+}
 export function proposalBudget(state){
  if(!Array.isArray(state.proposalIds)||state.proposalIds.length===0)return {items:[],gross:0,discount:0,total:0,recurring:0,additional:0,hasBase:false,requiresReview:true,catalogVersion:VERSION};
  const q=quoteProposal({vehicle:state.vehicle,porte:state.vehicle==='car'?state.porte:undefined,ids:state.proposalIds});
- return {items:q.lines.map(x=>({id:x.id,label:x.label,price:x.priceCents/100,kind:x.label===CATALOG[x.id].label?'service':'complement'})),gross:q.subtotalCents/100,discount:0,total:q.subtotalCents/100,recurring:0,additional:0,hasBase:false,requiresReview:true,bookable:false,catalogVersion:VERSION,porte:q.porte,requested:q.requested.map(id=>({id,label:CATALOG[id].label})),included:q.included.map(id=>({id,label:CATALOG[id].label})),reviewReasons:q.reviewReasons};
+ return {items:q.lines.map(x=>({id:x.id,label:x.label,price:x.priceCents/100,kind:x.label===CATALOG[x.id].label?'service':'complement'})),gross:q.subtotalCents/100,discount:0,total:q.subtotalCents/100,recurring:0,additional:0,hasBase:false,requiresReview:true,bookable:false,catalogVersion:VERSION,porte:q.porte,requested:q.requested.map(id=>({id,label:CATALOG[id].label})),included:[...new Set([...q.included,...coveredIds(q.lines.map(x=>x.id))])].filter(id=>!q.lines.some(x=>x.id===id)).sort().map(id=>({id,label:CATALOG[id].label})),reviewReasons:q.reviewReasons};
 }
 export function proposalSummary(state,money,budget){
  const b=budget||proposalBudget(state);
  const clean=s=>String(s||'').replace(/[\r\n]+/g,' ').trim();
- return ['Olá, Mateus! Gostaria de uma avaliação da Fine Form.','Sou '+clean(state.name)+'.','Veículo: '+clean(state.model)+(state.porte?' · Porte '+state.porte:''),'Catálogo em homologação — orçamento sujeito à confirmação.',...b.items.map(x=>x.label+' — '+money(x.price)),...(b.included||[]).map(x=>x.label+' — contemplado'), 'Subtotal estimado: '+money(b.total),...b.reviewReasons.slice(1), 'Data: '+(state.date?state.date.split('-').reverse().join('/'):'A combinar')+(state.time?' · '+state.time:''),...(state.notes?['Observações: '+clean(state.notes)]:[])].join('\n');
+ return ['Olá, Mateus! Gostaria de uma avaliação da Fine Form.','Sou '+clean(state.name)+'.','Veículo: '+clean(state.model)+(state.porte?' · Porte '+state.porte:''),'Catálogo em homologação — orçamento sujeito à confirmação.',...b.items.map(x=>x.label+' — '+money(x.price)),...(b.included||[]).map(x=>x.label+' — contemplado'), 'Subtotal estimado: '+money(b.total),...(b.reviewReasons||[]).slice(1), 'Data: '+(state.date?state.date.split('-').reverse().join('/'):'A combinar')+(state.time?' · '+state.time:''),...(state.notes?['Observações: '+clean(state.notes)]:[])].join('\n');
 }

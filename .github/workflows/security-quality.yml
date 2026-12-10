@@ -33,6 +33,10 @@ jobs:
       - run: npm test
       - run: npm run build && node scripts/verify-build-assets.mjs
   browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [preview, live, hold]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -55,11 +59,12 @@ jobs:
         env:
           FF_BROWSER_TOOLS: ${{ runner.temp }}/ff-browser/node_modules
           FF_QA_OUTPUT: ${{ runner.temp }}/ff-qa
+          FF_QA_MODE: ${{ matrix.mode }}
         run: node scripts/homologation-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: fine-form-homologation-browser
+          name: fine-form-homologation-browser-${{ matrix.mode }}
           path: ${{ runner.temp }}/ff-qa
           if-no-files-found: warn
           retention-days: 7

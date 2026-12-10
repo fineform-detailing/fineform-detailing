@@ -8,7 +8,7 @@ import {applyMigrations} from './helpers/database.mjs';
 const stamp='2026-10-01T12:00:00Z';
 const make=path=>new Miniflare({modules:true,script:'export default {fetch(){return new Response("local only")}}',compatibilityDate:'2026-07-30',d1Databases:{DB:'ff-restore-fixture'},d1Persist:path});
 const snapshot=async db=>{const tables=(await db.prepare("SELECT name FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name").all()).results;const data={};for(const {name} of tables)data[name]=(await db.prepare('SELECT * FROM "'+name.replaceAll('"','""')+'" ORDER BY rowid').all()).results;return data;};
-test('cópia isolada: backup físico antes das migrações 0010–0012, migração, restauração e integridade',async()=>{
+test('cópia isolada: backup físico antes das migrações 0010–0013, migração, restauração e integridade',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'ff-homologation-'));const live=join(dir,'live'),backup=join(dir,'backup'),restored=join(dir,'restored'),post=join(dir,'post');
  let mf;
  try{

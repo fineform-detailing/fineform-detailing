@@ -17,8 +17,9 @@ async function asset(req){
 }
 const bundled=await build({entryPoints:['worker/index.mjs'],bundle:true,format:'esm',write:false});
 const key='homologation-only-local-test-key-000000000000000';
-const mf=new Miniflare({modules:true,script:bundled.outputFiles[0].text,compatibilityDate:'2026-07-30',cf:false,host:'127.0.0.1',port:0,bindings:{ADMIN_KEY:key},d1Databases:{DB:'fine-form-isolated-browser'},durableObjects:{LIVE:{className:'LiveUpdates',useSQLite:true}},serviceBindings:{ASSETS:asset},log:new Log(LogLevel.ERROR)});
-let browser;const report={environment:'Chromium / local synthetic D1',pages:[],failures:[]};
+const mode=process.env.FF_QA_MODE||'preview';
+const mf=new Miniflare({modules:true,script:bundled.outputFiles[0].text,compatibilityDate:'2026-07-30',cf:false,host:'127.0.0.1',port:0,bindings:{ADMIN_KEY:key,FF_RELEASE_MODE:mode},d1Databases:{DB:'fine-form-isolated-browser'},durableObjects:{LIVE:{className:'LiveUpdates',useSQLite:true}},serviceBindings:{ASSETS:asset},log:new Log(LogLevel.ERROR)});
+let browser;const report={environment:'Chromium / local synthetic D1',mode,pages:[],failures:[]};
 try{
  const db=await mf.getD1Database('DB');await applyMigrations(db);
  const origin=(await mf.ready).origin;
@@ -43,10 +44,10 @@ try{
     if(violations.some(v=>['critical','serious'].includes(v.impact)))report.failures.push(device+'/'+name+': serious/critical axe violations');
    }catch(err){report.failures.push(device+'/'+name+': '+err.message);}
   }
-  await scan('home','/','body');
+  await scan('home','/','body',async()=>{if(mode==='live')await page.locator('[data-proposal-service="premium"]').waitFor({state:'visible'});if(mode==='hold')await page.getByText('Novas solicitações temporariamente suspensas.',{exact:false}).first().waitFor({state:'visible'});});
   await scan('catalogo','/?catalog=10-10#cuidados','#service-grid',async()=>{assert.match(await page.locator('#service-grid').innerText(),/Premium/);await page.locator('[data-menu-vehicle="moto"]').click();assert.match(await page.locator('#service-grid').innerText(),/Moto Premium/);await page.locator('[data-menu-vehicle="car"]').click();await page.locator('[data-proposal-service="premium"]').click();await page.locator('#dialog-title').waitFor({state:'visible'});assert.match(await page.locator('#dialog-title').innerText(),/Premium/);await page.keyboard.press('Escape');});
-  await scan('orcamento','/atendimento/?catalog=10-10&vehicle=car&service=premium','[name="model"]');
-  await scan('care','/atendimento/?care=10-10&plan=careFrequent','[name="model"]');
+  await scan('orcamento',mode==='live'?'/atendimento/?service=premium':'/atendimento/?catalog=10-10&vehicle=car&service=premium','[name="model"]',async()=>{if(mode==='preview')return;await page.locator('[name="model"]').fill('Compacto sintético');await page.locator('#next-step').click();if(mode==='live'){await page.locator('[data-value="premium"]').waitFor({state:'visible'});assert.match(await page.locator('.quote-box').innerText(),/399/);assert.equal(await page.locator('[data-value="fullClean"]').count(),0);}else{assert.match(await page.locator('#form-error').innerText(),/suspensas/);}});
+  await scan('care',mode==='live'?'/atendimento/?plan=careFrequent':'/atendimento/?care=10-10&plan=careFrequent','[name="model"]',async()=>{if(mode!=='live')return;await page.locator('[name="model"]').fill('Compacto sintético');await page.locator('#next-step').click();await page.locator('[data-value="careFrequent"]').waitFor({state:'visible'});assert.match(await page.locator('.quote-box').innerText(),/259/);});
   await scan('painel','/painel/','#access-form',async()=>{await page.locator('[name="key"]').fill(key);await page.locator('#access-form button[type="submit"]').click();await page.locator('.ff-overview-hero').waitFor({state:'visible',timeout:15000});});
   await context.close();
  }

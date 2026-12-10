@@ -592,3 +592,16 @@ test('agenda bloqueia conflito entre Care e avulso, e permite reabrir vaga após
  assert.equal((await call('/api/admin/subscriptions/'+s.id+'/visits',{method:'POST',auth:true,body:{...visit}})).status,201);
  }finally{await opsConfig();}
 });
+
+test('Care 2.0: cancelamento solicitado bloqueia renovação e preserva visita paga e histórico',async()=>{
+ const created=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{name:'Care encerramento',phone:'11900000991',model:'Compacto encerramento',planId:'careEssential',careVersion:'care-2026-12-10',porte:'P',contractConfirmed:true,paidConfirmed:true,startsOn:date}});assert.equal(created.status,201);
+ const s=created.data.subscription,path='/api/admin/subscriptions/'+s.id;
+ const stop=await call(path,{auth:true,method:'PATCH',body:{version:s.version,status:'cancelled'}});assert.equal(stop.status,200);assert.equal(stop.data.subscription.status,'active');assert.equal(stop.data.subscription.nonrenewalStatus,'cancelled');
+ assert.equal((await call(path+'/renew',{method:'POST',auth:true,body:{version:stop.data.subscription.version,paidConfirmed:true,operationId:crypto.randomUUID()}})).status,400);
+ const visit=await call('/api/subscriptions/'+s.id+'/requests',{method:'POST',cap:created.data.portalToken,body:selection({creditKind:'essential'})});assert.equal(visit.status,201);
+ const id=visit.data.quote.id;assert.equal((await call('/api/admin/quotes/'+id,{method:'PATCH',auth:true,body:{version:1,status:'accepted',scheduledDate:date}})).status,200);
+ assert.equal((await call('/api/admin/quotes/'+id,{method:'PATCH',auth:true,body:{version:2,status:'completed'}})).status,200);
+ const view=(await call(path,{auth:true})).data.subscription;assert.equal(view.cycle.credits.essential.available,1);
+ assert.equal((await call(path,{method:'DELETE',auth:true,body:{version:view.version,confirm:true}})).status,400);
+ const resumed=await call(path,{auth:true,method:'PATCH',body:{version:view.version,status:'active'}});assert.equal(resumed.status,200);assert.equal(resumed.data.subscription.nonrenewalStatus,null);assert.equal(resumed.data.subscription.cycle.credits.essential.available,1);
+});

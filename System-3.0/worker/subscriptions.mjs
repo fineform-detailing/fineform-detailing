@@ -16,7 +16,7 @@ export async function activateSubscription(env,body){
  const selection=origin?JSON.parse(origin.selection_json):null;
  const plan=findPlan(selection?.plan||body.planId);if(!plan)fail(400,'Plano inválido.');
  const contract=requestedContract(plan,origin?selection?.careVersion:body.careVersion,origin?selection?.porte:body.porte);
- if(contract.premiumScope===VERSION&&!origin&&body.contractConfirmed!==true)fail(400,'Confirme as condições do novo Care antes de ativar.');
+ if(contract.premiumScope===VERSION&&body.contractConfirmed!==true)fail(400,'Confirme as condições do novo Care antes de ativar.');
  if(origin){const budget=JSON.parse(origin.budget_json);if(Math.round(budget.recurring*100)!==contract.priceCents)fail(409,'O valor do pedido difere das condições do contrato; confira antes de ativar.');}
  const terms=cycleTerms(contract,1);
  const data=origin?{name:origin.name,phone:origin.phone,vehicle:origin.vehicle,model:origin.model}:{name:text(body.name),phone:phoneOf(body.phone),vehicle:plan.vehicle,model:text(body.model)};

@@ -18,7 +18,7 @@ test('migração aditiva preserva condições pagas reais, recibos, visitas, has
   await db.prepare('INSERT INTO cycles(id,subscription_id,starts_on,ends_on,price_cents,premium_quota,essential_quota,moto_quota,paid,created_at,confirmed_by) VALUES (?,?,?,?,?,?,?,?,1,?,?)').bind('cy'+i,'s'+i,'2026-10-01','2026-11-01',price,i===3?0:1,i===3?0:i,i===3?2:0,stamp,'fixture').run();
  }
  await db.prepare('INSERT INTO cycles(id,subscription_id,starts_on,ends_on,price_cents,premium_quota,essential_quota,moto_quota,paid,created_at,confirmed_by) VALUES (?,?,?,?,?,?,?,?,1,?,?)').bind('cy2b','s2','2026-11-01','2026-12-01',31000,1,2,0,stamp,'fixture').run();
- await db.prepare('INSERT INTO visits(id,cycle_id,kind,status,visit_date,created_at,updated_at,plate) VALUES (?,?,?,?,?,?,?,?)').bind('visit1','cy1','premium','completed','2026-10-02',stamp,stamp,'TST0001').run();
+ await db.prepare('INSERT INTO visits(id,cycle_id,kind,status,visit_date,created_at,updated_at,plate,plate_checked_at,plate_checked_by) VALUES (?,?,?,?,?,?,?,?,?,?)').bind('visit1','cy1','premium','completed','2026-10-02',stamp,stamp,'TST0001',stamp,'fixture').run();
  const receiptsBefore=(await db.prepare('SELECT * FROM payment_receipts ORDER BY id').all()).results;
  const visitsBefore=(await db.prepare('SELECT * FROM visits ORDER BY id').all()).results;
  const originalCycles=(await db.prepare('SELECT * FROM cycles ORDER BY id').all()).results;

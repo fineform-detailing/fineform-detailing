@@ -23,7 +23,7 @@ async function browserSubscription(suffix='one'){
 }
 async function fixture(t,{legacy=false}={}){
  const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test");}}',compatibilityDate:'2026-07-30',cf:false,d1Databases:{DB:'push-'+crypto.randomUUID()},log:new Log(LogLevel.ERROR)});
- t.after(()=>mf.dispose());const db=await mf.getD1Database('DB');await applyMigrations(db,legacy?{files:['0001_initial.sql','0002_security.sql','0004_vehicle_plates.sql','0005_in_person_vehicle_registration.sql']}:{});
+ t.after(()=>mf.dispose());const db=await mf.getD1Database('DB');await applyMigrations(db,legacy?{files:['0001_initial.sql','0002_security.sql','0004_vehicle_plates.sql','0005_in_person_vehicle_registration.sql','0010_care_contract_versions.sql']}:{});
  const vapid=await generateVapid(origin),env={DB:db,ADMIN_KEY:key,ADMIN_TOTP_SECRET:secret,...(!legacy?{PUSH_VAPID:JSON.stringify(vapid)}:{})};
  let cookie='',csrf='',ip=1;const deliveries=[];let status=201;
  const fetcher=async(endpoint,options)=>{assert.ok(endpoint.startsWith('https://fcm.googleapis.com/'));assert.equal(options.redirect,'manual');deliveries.push({endpoint,options});return new Response(null,{status});};

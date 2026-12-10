@@ -372,7 +372,8 @@ test('Care 2.0: proposta, ativação, ciclos 1/2/3 e confirmação idempotente',
  const saved=await call('/api/quotes',{method:'POST',body});assert.equal(saved.status,201);assert.equal(saved.data.quote.budget.recurring,259);
  const id=saved.data.quote.id;
  assert.equal((await call('/api/admin/quotes/'+id,{method:'PATCH',auth:true,body:{version:1,status:'accepted'}})).status,200);
- const activated=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{quoteId:id,paidConfirmed:true,startsOn:date}});assert.equal(activated.status,201);
+ assert.equal((await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{quoteId:id,paidConfirmed:true,startsOn:date}})).status,400);
+ const activated=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{quoteId:id,paidConfirmed:true,startsOn:date,contractConfirmed:true}});assert.equal(activated.status,201);
  const sub=activated.data.subscription;assert.equal(sub.contract.priceCents,25900);assert.equal(sub.contractReview,false);assert.equal(sub.cycle.essential_quota,2);assert.equal(sub.cycle.premium_quota,0);assert.equal(sub.cycle.paid_cycle_number,1);
  const path='/api/admin/subscriptions/'+sub.id+'/renew',op=crypto.randomUUID();
  assert.equal((await call(path,{method:'POST',auth:true,body:{version:1,paidConfirmed:true}})).status,400);
@@ -406,4 +407,19 @@ test('Care 2.0 protege renovação concorrente, pausa e histórico',async()=>{
  assert.equal(view.history.length,2);
  assert.equal((await call('/api/admin/subscriptions/'+s.id,{auth:true,method:'PATCH',body:{version:view.version,status:'paused'}})).status,200);
  assert.equal((await call(path,{method:'POST',auth:true,body:{version:view.version+1,paidConfirmed:true,operationId:crypto.randomUUID()}})).status,400);
+});
+
+test('contrato legado sem evidência consistente exige reconciliação, preserva histórico e renova pelo valor confirmado',async()=>{
+ const stamp=new Date().toISOString(),customerId=crypto.randomUUID(),subId=crypto.randomUUID(),cycleId=crypto.randomUUID(),plate=fixturePlate();
+ await db.prepare('INSERT INTO customers(id,name,phone,vehicle,model,created_at,updated_at) VALUES (?,?,?,?,?,?,?)').bind(customerId,'Contrato antigo','5511900008877','car','Modelo legado',stamp,stamp).run();
+ await db.prepare('INSERT INTO subscriptions(id,customer_id,plan_id,vehicle,model,viewer_hash,billing_day,created_at,updated_at,plate,plate_verified_at,plate_verified_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)').bind(subId,customerId,'careEssential','car','Modelo legado','fixture-'+subId,Number(date.slice(8)),stamp,stamp,plate,stamp,'fixture').run();
+ await db.prepare('INSERT INTO cycles(id,subscription_id,starts_on,ends_on,price_cents,premium_quota,essential_quota,moto_quota,paid,created_at,confirmed_by) VALUES (?,?,?,?,?,?,?,?,1,?,?)').bind(cycleId,subId,date,nextMonth(date),22500,1,1,0,stamp,'fixture').run();
+ const path='/api/admin/subscriptions/'+subId;
+ assert.equal((await call(path+'/renew',{method:'POST',auth:true,body:{version:1,paidConfirmed:true}})).status,409);
+ const read=await call(path,{auth:true});assert.equal(read.data.subscription.contractReview,true);assert.equal(read.data.subscription.cycle.price_cents,22500);
+ const reconciliation={version:1,reconcileContract:true,confirm:true,reason:'Contrato original conferido no cadastro',contract:{priceCents:22500,essential:1,premium:1,moto:0}};
+ assert.equal((await call(path,{method:'PATCH',auth:true,body:{...reconciliation,confirm:false}})).status,400);
+ const fixed=await call(path,{method:'PATCH',auth:true,body:reconciliation});assert.equal(fixed.status,200);assert.equal(fixed.data.subscription.contract.priceCents,22500);assert.equal(fixed.data.subscription.contractReview,false);
+ assert.equal((await call(path,{method:'PATCH',auth:true,body:{...reconciliation,version:2}})).status,409);
+ const renewed=await call(path+'/renew',{method:'POST',auth:true,body:{version:2,paidConfirmed:true}});assert.equal(renewed.status,200);assert.equal(renewed.data.subscription.history[0].price,225);assert.equal(renewed.data.subscription.history[1].price,225);
 });

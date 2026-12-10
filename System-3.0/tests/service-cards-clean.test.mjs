@@ -13,7 +13,7 @@ test('catálogo conserva preços, detalhes e ações sem legendas redundantes no
  const doc=new JSDOM(html).window.document;
  const subtitle=doc.querySelector('#cuidados .menu-heading > p');
  assert.equal(subtitle?.textContent,'Compare opções, conheça as etapas e escolha com confiança.');
- const menu=script.slice(script.indexOf('function renderMenu('),script.indexOf("$$('[data-menu-vehicle]').forEach"));
+ const start=script.indexOf('function renderMenu(');const menu=script.slice(start,script.indexOf("$$('[data-menu-vehicle]').forEach",start));
  assert.ok(menu.includes('data-service='));
  assert.ok(menu.includes('data-extra='));
  assert.ok(menu.includes('data-extra="motoPolish"'),'Polimento Premium da moto tem card próprio');

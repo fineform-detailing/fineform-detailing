@@ -28,10 +28,8 @@ jobs:
           cache-dependency-path: 'System-3.0/package-lock.json'
       - run: npm ci
       - run: npm run audit:deps
-      - name: Full dependency audit diagnostics
-        run: |
-          npm audit --json > "$RUNNER_TEMP/ff-audit.json" || true
-          node -e 'const a=require(process.env.RUNNER_TEMP+"/ff-audit.json"); if(!a.vulnerabilities) throw Error(JSON.stringify(a)); console.log(JSON.stringify(a.vulnerabilities,null,2));'
+      - name: Full dependency audit (mandatory)
+        run: npm audit --audit-level=low
       - run: npm test
       - run: npm run build && node scripts/verify-build-assets.mjs
   browser:
@@ -65,25 +63,3 @@ jobs:
           path: ${{ runner.temp }}/ff-qa
           if-no-files-found: warn
           retention-days: 7
-  dependency-candidate:
-    if: github.event_name == 'pull_request' && github.head_ref == 'reformulacao/10-10-20261210'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: System-3.0
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - name: Generate patched lockfile for review (runner only)
-        run: |
-          cp package-lock.json "$RUNNER_TEMP/ff-old-lock.json"
-          node --input-type=module -e 'import fs from "node:fs";const p=JSON.parse(fs.readFileSync("package.json"));p.devDependencies.wrangler="4.173.0";p.overrides={"miniflare":{"undici":"7.30.1","ws":"8.23.0","sharp":"0.35.5"},"jsdom":{"undici":"8.12.2"}};fs.writeFileSync("package.json",JSON.stringify(p,null,2)+"\n");'
-          npm install --package-lock-only --ignore-scripts --no-audit
-          node --input-type=module -e 'import fs from "node:fs";const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/ff-old-lock.json")),b=JSON.parse(fs.readFileSync("package-lock.json"));for(const k of new Set([...Object.keys(a.packages),...Object.keys(b.packages)])){if(JSON.stringify(a.packages[k])!==JSON.stringify(b.packages[k]))console.log("FF_LOCK_DELTA "+JSON.stringify([k,b.packages[k]??null]));}console.log("FF_LOCK_HEADER "+JSON.stringify({...b,packages:undefined}));console.log("FF_LOCK_COUNT "+Object.keys(b.packages).length);'
-      - run: npm ci
-      - run: npm audit --audit-level=low
-      - run: npm test
-      - run: npm run build && node scripts/verify-build-assets.mjs

@@ -430,3 +430,15 @@ test('Passport aparece no portal Care somente após autorização do veículo',a
  const revoke=await request(endpoint,{action:'access',plate:sub.plate,grant:false,confirm:true},cookie);assert.equal(revoke.r.status,200);
  closeWindow(w);
 });
+
+test('painel mostra capacidade, configuração e indicadores sem alterar navegação existente',async()=>{
+ const w=await open('painel','admin');await until(()=>w.document.getElementById('access-form'));input(w,'key',key);submit(w,'access-form');
+ await until(()=>w.document.querySelector('.ff-overview-hero'));
+ w.document.querySelector('.admin-nav [data-tab="agenda"]').click();await until(()=>w.document.getElementById('ops-capacity'));
+ assert.match(w.document.getElementById('ops-capacity').textContent,/Capacidade operacional/);
+ w.document.querySelector('.admin-nav [data-tab="analytics"]').click();await until(()=>w.document.getElementById('ops-report-form'));
+ assert.match(w.document.getElementById('admin-view').textContent,/Resultado gerencial/);
+ w.document.querySelector('.admin-nav [data-tab="settings"]').click();await until(()=>w.document.getElementById('ops-settings'));
+ assert.equal(w.document.querySelector('#ops-settings [name="enforceSchedule"]').checked,false);
+ closeWindow(w);
+});

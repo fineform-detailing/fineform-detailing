@@ -523,3 +523,58 @@ test('dez visitas geram crédito único sob concorrência; exclusão de serviço
  assert.equal((await call(rewardsPath(id),{auth:true})).data.creditCents,0);
  assert.equal((await db.prepare('SELECT amount_cents FROM rewards_spent_archive WHERE quote_id=?').bind(q.id).first()).amount_cents,3000);
 });
+
+const opsPath='/api/admin/operations/';
+const opsGet=(path)=>call(opsPath+path,{auth:true});
+const opsPut=(path,body)=>call(opsPath+path,{method:'PUT',auth:true,body});
+const opsDefaults={enforceSchedule:false,enforceQuality:false,opens:'08:00',closes:'18:00',productiveMinutes:390,hourlyCents:4000,taxBps:800,confirm:true};
+const opsConfig=async(overrides={})=>{const d=(await opsGet('day?date='+date)).data;return opsPut('settings',{...opsDefaults,...overrides,version:d.settings.version});};
+const newOpsQuote=async(service,phone)=>{const r=await call('/api/quotes',{method:'POST',body:selection({service,phone})});assert.equal(r.status,201);return r.data.quote;};
+const opsSave=async(q,overrides={})=>{const p='quote/'+q.id,j=(await opsGet(p)).data;return opsPut(p,{version:j.version,plannedMinutes:null,actualMinutes:null,materialsCents:null,otherCents:null,hourlyCents:null,taxBps:null,completed:[],...overrides});};
+test('agenda inteligente sinaliza e impede conflitos concorrentes quando habilitada, inclusive ocupação de vários dias',async()=>{
+ const future='2027-02-01';
+ assert.equal((await call(opsPath+'day?date='+future)).status,401);
+ assert.equal((await opsConfig({enforceSchedule:true})).status,200);
+ try{
+ const a=await newOpsQuote('premium','11900000910'),b=await newOpsQuote('essential','11900000911');
+ assert.equal((await opsSave(a,{plannedMinutes:1500})).status,200);
+ const accept=(q,d,t)=>call('/api/admin/quotes/'+q.id,{method:'PATCH',auth:true,body:{version:1,status:'accepted',scheduledDate:d,scheduledTime:t}});
+ assert.equal((await accept(a,future,'08:00')).status,200);
+ assert.equal((await accept(b,'2027-02-02','08:00')).status,409);
+ assert.equal((await accept(b,'2027-02-02','09:00')).status,200);
+ const d=(await opsGet('day?date=2027-02-02')).data;assert.equal(d.entries.length,2);assert.equal(d.conflicts.length,0);assert.equal(d.occupiedMinutes,135);
+ const x=await newOpsQuote('essential','11900000912'),y=await newOpsQuote('essential','11900000913');
+ const results=await Promise.all([accept(x,'2027-02-03','10:00'),accept(y,'2027-02-03','10:00')]);assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
+ }finally{await opsConfig();}
+});
+test('checklist obrigatório por serviço, custos e margem calculados, fichas privadas e versão otimista',async()=>{
+ assert.equal((await opsConfig({enforceQuality:true})).status,200);
+ try{
+ const q=await newOpsQuote('polishLight','11900000914'),path='quote/'+q.id;
+ assert.equal((await call(opsPath+path)).status,401);
+ const a=await call('/api/admin/quotes/'+q.id,{method:'PATCH',auth:true,body:{version:1,status:'accepted'}});assert.equal(a.status,200);
+ assert.equal((await call('/api/admin/quotes/'+q.id,{method:'PATCH',auth:true,body:{version:2,status:'completed'}})).status,409);
+ const j=(await opsGet(path)).data;assert.ok(j.quality.some(x=>x.id==='paint'));
+ const body={version:0,plannedMinutes:300,actualMinutes:300,materialsCents:4500,otherCents:0,hourlyCents:4000,taxBps:800,completed:j.quality.map(x=>x.id)};
+ assert.equal((await opsPut(path,{...body,completed:['bogus']})).status,400);
+ const saved=await opsPut(path,body);assert.equal(saved.status,200);assert.equal(saved.data.qualityDone,true);assert.equal(saved.data.economics.resultCents,11380);
+ assert.equal((await opsPut(path,body)).status,409);
+ assert.equal((await call('/api/admin/quotes/'+q.id,{method:'PATCH',auth:true,body:{version:2,status:'completed'}})).status,200);
+ assert.equal((await opsPut(path,{...body,version:1,completed:[]})).status,409);
+ const report=(await opsGet('report?month='+todaySP().slice(0,7))).data;assert.ok(report.totals.costed>=1);assert.ok(report.totals.qualityComplete>=1);
+ }finally{await opsConfig();}
+});
+test('Care tem fonte única, rateio da mensalidade separado e bloqueio da conclusão sem checklist',async()=>{
+ const act=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{name:'Ops Care',phone:'11900000915',model:'Ops Care',planId:'careEssential',paidConfirmed:true,startsOn:date}});assert.equal(act.status,201);
+ const s=act.data.subscription;
+ assert.equal((await opsConfig({enforceQuality:true})).status,200);
+ try{
+ assert.equal((await call('/api/admin/subscriptions/'+s.id+'/visits',{method:'POST',auth:true,body:{kind:'essential',date,status:'completed'}})).status,409);
+ const req=await call('/api/subscriptions/'+s.id+'/requests',{method:'POST',cap:act.data.portalToken,body:selection({creditKind:'premium'})});assert.equal(req.status,201);
+ const q=req.data.quote;assert.equal((await call('/api/admin/quotes/'+q.id,{method:'PATCH',auth:true,body:{version:1,status:'accepted',scheduledDate:date}})).status,200);
+ const j=(await opsGet('quote/'+q.id)).data;assert.equal(j.source,'visit');assert.equal(j.economics.revenueCents,16165);
+ assert.equal((await opsPut('visit/'+j.id,{version:0,plannedMinutes:180,actualMinutes:180,materialsCents:1500,otherCents:0,hourlyCents:4000,taxBps:800,completed:j.quality.map(x=>x.id)})).status,200);
+ assert.equal((await call('/api/admin/quotes/'+q.id,{method:'PATCH',auth:true,body:{version:2,status:'completed'}})).status,200);
+ assert.equal((await db.prepare('SELECT COUNT(*) n FROM ops_sources WHERE quote_id=?').bind(q.id).first()).n,1);
+ }finally{await opsConfig();}
+});

@@ -93,7 +93,7 @@ export function startQuoteJourney(){
    const scrollToReceipt=()=>receipt?.scrollIntoView?.({behavior:'instant',block:'start'});
    const done=()=>{remove();receipt?.querySelector?.('h2')?.focus?.({preventScroll:true});};
    // Reduced motion or a slow response must not add a second wait.
-   if(reduced()||elapsed()>=FADE_AT){scrollToReceipt();done();return;}
+   if(reduced()||elapsed()>=JOURNEY_MS){scrollToReceipt();done();return;}
    at(TICKET_AT,()=>{
     stage.setAttribute('aria-label','Solicitação recebida');
     message.textContent='Solicitação recebida.';

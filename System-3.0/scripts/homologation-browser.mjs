@@ -176,9 +176,11 @@ try{
     await page.locator('#next-step').click();
     if(device==='mobile'){
      await stage.waitFor({state:'visible',timeout:3500});
+     assert.ok(await stage.locator('.ff-journey-visual').isVisible(),'a pasta deve aparecer no celular');
      const papers=await stage.locator('.ff-folder-paper').evaluateAll(nodes=>nodes.map(el=>el.getAnimations()[0]?.effect.getComputedTiming().endTime));
      assert.equal(papers.length,5);
-     assert.ok(papers.every((end,i)=>end<1780&&(!i||end>papers[i-1])));
+     report.papers=papers;
+     assert.ok(papers.every((end,i)=>end<1780&&(!i||end>papers[i-1])),JSON.stringify(papers));
      await page.waitForFunction(()=>performance.now()-window.folderTrace.start>850);
      await page.screenshot({path:resolve(output,'mobile-pasta.png')});
      await page.waitForFunction(()=>performance.now()-window.folderTrace.start>2500);
@@ -188,7 +190,6 @@ try{
      report.folder=trace;
      assert.ok(trace.packed<trace.complete&&trace.complete<trace.handoff&&trace.handoff<trace.end,JSON.stringify(trace));
      assert.ok(trace.end>=2950&&trace.end<3450,JSON.stringify(trace));
-     await page.emulateMedia({reducedMotion:'reduce'});
     }
     await page.locator('#ff-digital-receipt').waitFor({state:'visible',timeout:15000});
     assert.equal(await stage.count(),0);
@@ -197,6 +198,7 @@ try{
     const link=await page.locator('#ff-digital-receipt .tracking-link').getAttribute('href');await page.goto(link,{waitUntil:'domcontentloaded'});await page.locator('.status-badge').waitFor({state:'visible'});assert.match(await page.locator('#tracking-content').innerText(),expected);
     assert.doesNotMatch(await page.locator('#tracking-content').innerText(),repeated);
    }else{assert.match(await page.locator('#form-error').innerText(),/suspensas/);}});
+  await page.emulateMedia({reducedMotion:'reduce'});
   await scan('care',mode==='live'?'/atendimento/?plan=careFrequent':'/atendimento/?care=10-10&plan=careFrequent','[name="model"]',async()=>{if(mode!=='live')return;await page.locator('[name="model"]').fill('Compacto sintético');await page.locator('#next-step').click();await page.locator('[data-value="careFrequent"]').waitFor({state:'visible'});assert.match(await page.locator('.quote-box').innerText(),/259/);});
   await scan('painel','/painel/','#access-form',async()=>{await page.locator('[name="key"]').fill(key);await page.locator('#access-form button[type="submit"]').click();await page.locator('.ff-overview-hero').waitFor({state:'visible',timeout:15000});});
   await context.close();

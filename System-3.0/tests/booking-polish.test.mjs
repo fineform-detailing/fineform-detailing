@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
+import {startQuoteJourney} from '../dist/assets/quote-journey.mjs';
 test('interface de orçamento fica próxima ao header, sem card externo e com campos neutros',async()=>{
  const [css,html]=await Promise.all([readFile('dist/assets/booking-polish.css','utf8'),readFile('dist/atendimento/index.html','utf8')]);
  assert.match(css,/body\[data-page=booking\] \.booking-panel\{[\s\S]*?border:0!important/);
@@ -28,17 +29,54 @@ test('comprovante tem divisão de recibo, ações legíveis e protocolo real',as
  assert.ok(css.includes('color:#fff!important'));
  assert.ok(!js.includes('<barcode'));
 });
-test('confirmação sem espera artificial sem sucesso antes do POST e com movimento reduzido',async()=>{
- const [js,booking,css]=await Promise.all([
- readFile('dist/assets/quote-journey.mjs','utf8'),
- readFile('dist/assets/booking.mjs','utf8'),
- readFile('dist/assets/receipt-ticket.css','utf8')]);
- assert.ok(js.includes('presentationMs=0'));
- assert.ok(js.includes("}},450);"));
- assert.ok(js.includes('Math.max(0,presentationMs-(Date.now()-begunAt))'));
- assert.ok(js.indexOf('confirmed=true')<js.indexOf("stage.classList.add('is-complete'"));
- assert.ok(booking.indexOf("await api('/api/quotes'")<booking.indexOf("journey.complete(quote"));
+test('envio inicia antes da confirmação e oferece nova tentativa em caso de falha',async()=>{
+ const booking=await readFile('dist/assets/booking.mjs','utf8');
+ const post=booking.indexOf("await api('/api/quotes'");
+ assert.ok(post>=0&&post<booking.indexOf("journey.complete(quote"));
  assert.ok(booking.includes('journey.fail(e.message,()=>form.requestSubmit())'));
- assert.ok(css.includes('calc(var(--i)*.82s + .35s)'));
- assert.ok(js.includes('if(reduced()){present();return;}'));
+});
+test('a pasta dura três segundos e só exibe sucesso após resposta real',t=>{
+ const dom=new JSDOM('<main><h2 tabindex="-1">Comprovante</h2></main>');
+ globalThis.window=dom.window;
+ globalThis.document=dom.window.document;
+ t.after(()=>{dom.window.close();delete globalThis.window;delete globalThis.document;});
+ let clock=0,reduce=false;
+ window.matchMedia=()=>({matches:reduce});
+ t.mock.method(performance,'now',()=>clock);
+ t.mock.timers.enable({apis:['setTimeout']});
+ const tick=ms=>{clock+=ms;t.mock.timers.tick(ms);};
+ const stage=()=>document.querySelector('#ff-quote-journey');
+ const quote={reference:'Teste'},receipt=document.querySelector('main');
+ const fast=startQuoteJourney();
+ assert.equal(stage().querySelectorAll('.ff-folder-paper').length,5);
+ fast.complete(quote,receipt);
+ tick(1800);
+ assert.ok(stage().classList.contains('is-packed'));
+ assert.ok(!stage().classList.contains('is-complete'));
+ tick(350);
+ assert.equal(stage().querySelector('.ff-ticket-reference').textContent,quote.reference);
+ assert.ok(stage().classList.contains('is-complete'));
+ tick(849);
+ assert.ok(stage().classList.contains('is-handoff'));
+ tick(1);
+ assert.equal(stage(),null);
+ assert.equal(document.activeElement,receipt.querySelector('h2'));
+ const slow=startQuoteJourney();
+ tick(4500);
+ assert.ok(!stage().classList.contains('is-complete'));
+ assert.equal(stage().querySelector('.ff-ticket-reference').textContent,'');
+ slow.complete(quote,receipt);
+ assert.equal(stage(),null);
+ const failed=startQuoteJourney();
+ let retries=0;
+ failed.fail('Sem conexão',()=>retries++);
+ tick(3100);
+ assert.ok(stage().classList.contains('is-error'));
+ assert.ok(!stage().classList.contains('is-complete'));
+ stage().querySelector('[data-journey-retry]').click();
+ assert.equal(retries,1);
+ assert.equal(stage(),null);
+ reduce=true;
+ startQuoteJourney().complete(quote,receipt);
+ assert.equal(stage(),null);
 });

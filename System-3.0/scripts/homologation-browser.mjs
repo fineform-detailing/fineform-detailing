@@ -281,6 +281,10 @@ try{
    await page.locator(nav+' [data-tab="quotes"]').first().click();
    await page.locator('#filter-form input[name="q"]').waitFor({state:'visible'});
    assert.equal(await page.locator('#admin-search').isVisible(),false,'apenas a busca local deve aparecer em Pedidos');
+   if(device==='mobile'){
+    const queryBox=await page.locator('#filter-form input[name="q"]').boundingBox(),statusBox=await page.locator('#filter-form select[name="status"]').boundingBox();
+    assert.ok(queryBox.width>=width-60&&statusBox.width>=180&&statusBox.y>queryBox.y,'busca completa e filtro sem truncar o status');
+   }
    await page.locator('#filter-form input[name="q"]').fill('Cliente QA');
    await page.locator('#filter-form button[type="submit"]').click();
    await page.waitForFunction(()=>document.querySelector('#admin-view')?.getAttribute('aria-busy')!=='true');

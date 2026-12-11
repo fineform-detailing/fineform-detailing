@@ -124,3 +124,11 @@ body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .
 body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-stage-track li.is-complete::before{background:#bddbca!important}
 body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-stage-track li.is-current::before{background:#e2e4e6!important}
 @media(max-width:360px){body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-stage-track li span{font-size:10px!important}}
+
+/* Keep the search and the full status label readable on narrow screens. */
+@media(max-width:600px){
+ body[data-page="admin"][data-layout="organized"] #filter-form{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important}
+ body[data-page="admin"][data-layout="organized"] #filter-form input[name="q"]{grid-column:1/-1!important;width:100%!important;min-width:0!important}
+ body[data-page="admin"][data-layout="organized"] #filter-form select[name="status"]{grid-column:1!important;width:100%!important;min-width:0!important}
+ body[data-page="admin"][data-layout="organized"] #filter-form button[type="submit"]{grid-column:2!important;width:auto!important;min-width:72px!important;justify-self:stretch!important}
+}

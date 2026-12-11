@@ -356,7 +356,7 @@ body[data-design=kinetic] .site-header.is-scrolled::before{
 }
 body[data-design=kinetic] .ff-topbar .ff-header-menu,
 body[data-design=kinetic] .ff-topbar .ff-header-alerts{
- position:relative;display:flex;align-items:center;justify-self:start;
+ display:flex;align-items:center;justify-self:start;
 }
 body[data-design=kinetic] .ff-topbar .ff-header-alerts{justify-self:end}
 body[data-design=kinetic] .site-header.ff-topbar :is(.nav-toggle,.ff-bell){
@@ -375,8 +375,8 @@ body[data-design=kinetic] .site-header.ff-topbar button[aria-expanded=true]{back
 .ff-topbar .ff-bell[aria-expanded=true] svg{transform-origin:50% 16%;animation:ff-ring .4s ease-out}
 @keyframes ff-ring{25%{transform:rotate(13deg)}55%{transform:rotate(-10deg)}78%{transform:rotate(4deg)}}
 body[data-design=kinetic] .site-header.ff-topbar :is(.nav-links,.ff-header-alerts>section){
- display:none;position:absolute;top:calc(100% + 11px);left:0;right:auto;
- width:min(302px,calc(100vw - 2 * var(--edge)));max-height:calc(100dvh - 178px - var(--safe) - env(safe-area-inset-bottom,0px));
+ display:none;position:absolute;top:calc(100% + 4px);left:var(--edge);right:auto;
+ width:min(302px,calc(100vw - 2 * var(--edge)));max-height:calc(100dvh - 190px - var(--safe) - env(safe-area-inset-bottom,0px));
  transform:none;overflow:auto;overscroll-behavior:contain;
  background:#fff;color:#161618;border:1px solid #17191b0a;border-radius:22px;
  box-shadow:0 16px 48px #1617201a,0 2px 10px #16172008;
@@ -387,7 +387,7 @@ body[data-design=kinetic] .site-header.ff-topbar :is(.nav-links,.ff-header-alert
 @keyframes ff-popup{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:none}}
 body[data-design=kinetic] .site-header.ff-topbar .nav-links.open{display:flex}
 body[data-design=kinetic] .site-header.ff-topbar #ff-notifications{
- left:auto;right:0;padding:20px;transform-origin:top right;
+ left:auto;right:var(--edge);padding:20px;transform-origin:top right;
 }
 body[data-design=kinetic] .site-header.ff-topbar #ff-notifications.open{display:flex}
 body[data-design=kinetic] .site-header.ff-topbar .nav-links a{

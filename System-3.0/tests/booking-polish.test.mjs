@@ -28,13 +28,13 @@ test('comprovante tem divisão de recibo, ações legíveis e protocolo real',as
  assert.ok(css.includes('color:#fff!important'));
  assert.ok(!js.includes('<barcode'));
 });
-test('pasta coreografada por cerca de seis segundos sem sucesso antes do POST e com movimento reduzido',async()=>{
+test('confirmação sem espera artificial sem sucesso antes do POST e com movimento reduzido',async()=>{
  const [js,booking,css]=await Promise.all([
  readFile('dist/assets/quote-journey.mjs','utf8'),
  readFile('dist/assets/booking.mjs','utf8'),
  readFile('dist/assets/receipt-ticket.css','utf8')]);
- assert.ok(js.includes('presentationMs=5100'));
- assert.ok(js.includes("}},4650);"));
+ assert.ok(js.includes('presentationMs=0'));
+ assert.ok(js.includes("}},450);"));
  assert.ok(js.includes('Math.max(0,presentationMs-(Date.now()-begunAt))'));
  assert.ok(js.indexOf('confirmed=true')<js.indexOf("stage.classList.add('is-complete'"));
  assert.ok(booking.indexOf("await api('/api/quotes'")<booking.indexOf("journey.complete(quote"));

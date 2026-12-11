@@ -16,9 +16,9 @@ test('o header tem apenas logotipo sem fundo e menu com acessibilidade',()=>{
  assert.match(css,/\.nav-links\.open\{display:flex\}/);
  assert.match(logo,/mask-type:luminance/);
 });
-test('Drive 3D mantém o header separado e a transição branca',()=>{
+test('Logo mantém o header separado e a transição branca',()=>{
  const css=read('../src/intro/intro.css');
- assert.match(css,/#ff-intro\.ff-drive-revealing/);
+ assert.match(css,/ff-logo-fade 2\.375s/);
  assert.match(css,/\.ff-drive-white/);
  const html=read('../dist/index.html');
  assert.match(html,/id="ff-intro"/);

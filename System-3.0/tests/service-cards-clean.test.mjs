@@ -12,7 +12,7 @@ test('catálogo conserva preços, detalhes e ações sem legendas redundantes no
  ]);
  const doc=new JSDOM(html).window.document;
  const subtitle=doc.querySelector('#cuidados .menu-heading > p');
- assert.equal(subtitle?.textContent,'Compare opções, conheça as etapas e escolha com confiança.');
+ assert.equal(subtitle?.textContent,'Compare os cuidados e escolha o que seu veículo precisa.');
  const start=script.indexOf('function renderMenu(');const end=script.indexOf("\n$$('[data-menu-vehicle]').forEach",start);assert.ok(start>=0&&end>start,'limites da função do catálogo legado');const menu=script.slice(start,end);
  assert.ok(menu.includes('data-service='));
  assert.ok(menu.includes('data-extra='));

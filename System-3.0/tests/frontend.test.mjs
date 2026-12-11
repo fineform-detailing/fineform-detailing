@@ -419,8 +419,8 @@ test('assistente apresenta Care 2.0 por versão, sem substituir Care legado',asy
  const w=await open('atendimento','booking','http://localhost/atendimento/?care=10-10&plan=careFrequent');
  input(w,'model','Compacto Care teste');submit(w,'care-form');
  assert.match(w.document.querySelector('.quote-box').textContent,/259/);const option=w.document.querySelector('[data-value="careFrequent"]');
- assert.equal(option.querySelector('p').textContent,'2 lavagens por mês');
- assert.match(w.document.querySelector('.care-terms').textContent,/três mensalidades pagas/);
+ assert.equal(option.querySelector('p').textContent,'1 Essencial + 1 Premium por mês');
+ assert.match(w.document.querySelector('.care-terms').textContent,/1 Essencial \+ 1 Premium por mês/);
  assert.doesNotMatch(option.textContent,/ciclo pago/);
  submit(w,'care-form');submit(w,'care-form');submit(w,'care-form');
  input(w,'name','Cliente Care 2.0');input(w,'phone','11900000876');const ack=w.document.querySelector('[name="ack"]');ack.checked=true;ack.dispatchEvent(new w.Event('change',{bubbles:true}));submit(w,'care-form');

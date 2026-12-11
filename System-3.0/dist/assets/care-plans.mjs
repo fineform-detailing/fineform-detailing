@@ -22,13 +22,13 @@ export function mountCarePlans(host, {plans, money, root}) {
  let active=0, gesture=null;
  function select(index){
   const next=(index+plans.length)%plans.length;if(next===active)return;
-  const moveFocus=cards[active].contains(document.activeElement);
+  const moveFocus=cards[active].contains(host.ownerDocument.activeElement);
   active=next;
   cards.forEach((card,i)=>{card.hidden=i!==active;});
   selectors.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===active)));
   host.querySelector('.care-status').textContent=plans[active].name+', '+money(plans[active].price)+' por mês. Plano '+(active+1)+' de '+plans.length+'.';
   if(moveFocus)cards[active].querySelector('a').focus({preventScroll:true});
-  host.dispatchEvent(new CustomEvent('ff:plan',{detail:{id:plans[active].id}}));
+  host.dispatchEvent(new host.ownerDocument.defaultView.CustomEvent('ff:plan',{detail:{id:plans[active].id}}));
  }
  host.querySelectorAll('[data-plan-step]').forEach(button=>button.addEventListener('click',()=>select(active+Number(button.dataset.planStep))));
  selectors.forEach(button=>button.addEventListener('click',()=>select(Number(button.dataset.planIndex))));

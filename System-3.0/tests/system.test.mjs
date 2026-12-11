@@ -376,14 +376,14 @@ test('Care 2.0: proposta, ativação, ciclos 1/2/3 e confirmação idempotente',
  assert.equal((await call('/api/admin/quotes/'+id,{method:'PATCH',auth:true,body:{version:1,status:'accepted'}})).status,200);
  assert.equal((await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{quoteId:id,paidConfirmed:true,startsOn:date}})).status,400);
  const activated=await call('/api/admin/subscriptions',{method:'POST',auth:true,body:{quoteId:id,paidConfirmed:true,startsOn:date,contractConfirmed:true}});assert.equal(activated.status,201);
- const sub=activated.data.subscription;assert.equal(sub.contract.priceCents,25900);assert.equal(sub.contractReview,false);assert.equal(sub.cycle.essential_quota,2);assert.equal(sub.cycle.premium_quota,0);assert.equal(sub.cycle.paid_cycle_number,1);
+ const sub=activated.data.subscription;assert.equal(sub.contract.priceCents,25900);assert.equal(sub.contractReview,false);assert.equal(sub.cycle.essential_quota,1);assert.equal(sub.cycle.premium_quota,1);assert.equal(sub.cycle.paid_cycle_number,1);
  const path='/api/admin/subscriptions/'+sub.id+'/renew',op=crypto.randomUUID();
  assert.equal((await call(path,{method:'POST',auth:true,body:{version:1,paidConfirmed:true}})).status,400);
  const args={version:1,paidConfirmed:true,operationId:op};
  const two=await call(path,{method:'POST',auth:true,body:{...args}});assert.equal(two.status,200);assert.equal(two.data.subscription.history.length,2);
  const retry=await call(path,{method:'POST',auth:true,body:{...args}});assert.equal(retry.status,200);assert.equal(retry.data.subscription.history.length,2);
  const three=await call(path,{method:'POST',auth:true,body:{version:two.data.subscription.version,paidConfirmed:true,operationId:crypto.randomUUID()}});assert.equal(three.status,200);
- const hist=three.data.subscription.history;assert.equal(hist[0].paidCycleNumber,3);assert.equal(hist[0].price,259);assert.equal(hist[0].credits.premium.quota,1);assert.equal(hist[0].credits.essential.quota,1);assert.equal(hist[1].credits.premium.quota,0);
+ const hist=three.data.subscription.history;assert.equal(hist[0].paidCycleNumber,3);assert.equal(hist[0].price,259);assert.equal(hist[0].credits.premium.quota,1);assert.equal(hist[0].credits.essential.quota,1);assert.equal(hist[1].credits.premium.quota,1);assert.equal(hist[1].credits.essential.quota,1);assert.equal(hist[2].credits.premium.quota,1);assert.equal(hist[2].credits.essential.quota,1);
  const receipts=await db.prepare('SELECT amount_cents FROM payment_receipts WHERE subscription_id=?').bind(sub.id).all();assert.equal(receipts.results.length,3);assert.ok(receipts.results.every(x=>x.amount_cents===25900));
  assert.equal((await call('/api/subscriptions/'+sub.id,{cap:body.submissionToken})).status,200);
 });

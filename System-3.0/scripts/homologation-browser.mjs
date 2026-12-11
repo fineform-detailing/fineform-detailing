@@ -108,7 +108,7 @@ try{
     await page.locator('#care').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'start'}));
     await page.locator('[data-plan-index="1"]').click();
     const plan=page.locator('#plan-grid .care-feature:not([hidden])');
-    assert.match(await plan.innerText(),/2 lavagens por mês/);
+    assert.match(await plan.innerText(),/1 Essencial \+ 1 Premium por mês/);
     assert.match(await plan.innerText(),/259/);
     assert.doesNotMatch(await plan.innerText(),/ciclo pago/);
     await page.waitForFunction(()=>{

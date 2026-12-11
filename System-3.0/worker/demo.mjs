@@ -12,7 +12,8 @@ export default {async fetch(req,env,ctx){
  const h=new Headers(response.headers);for(const [k,v] of Object.entries(headers))h.set(k,v);
  if(response.ok&&req.method==='GET'&&h.get('Content-Type')?.includes('text/html')){
   h.delete('Content-Length');h.delete('ETag');
-  return new HTMLRewriter().on('head',{element(el){el.append('<meta name="ff-demo" content="true">',{html:true});}}).on('body',{element(el){el.prepend('<div role="note" style="position:relative;z-index:9999;background:#f59e0b;color:#111;padding:8px;text-align:center;font:600 13px system-ui">DEMONSTRAÇÃO • Pedidos fictícios, sem envio real.</div>',{html:true});}}).on('a[href]',{element(el){const href=el.getAttribute('href')||'';if(/^(https?:|mailto:|tel:|whatsapp:|\/\/)/i.test(href)&&!href.startsWith(url.origin+'/')){el.removeAttribute('href');el.setAttribute('aria-disabled','true');}}}).transform(new Response(response.body,{status:response.status,headers:h}));
+  return new HTMLRewriter().on('head',{element(el){el.append('<meta name="ff-demo" content="true">',{html:true});}})
+   .on('a[href]',{element(el){const href=el.getAttribute('href')||'';if(/^(https?:|mailto:|tel:|whatsapp:|\/\/)/i.test(href)&&!href.startsWith(url.origin+'/')){el.removeAttribute('href');el.setAttribute('aria-disabled','true');}}}).transform(new Response(response.body,{status:response.status,headers:h}));
  }
  return new Response(response.body,{status:response.status,headers:h});
 }};

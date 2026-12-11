@@ -26,7 +26,9 @@ test('capa usa o aplicador e Care usa cards sem imagens',async()=>{
  assert.equal(cover.querySelector('source')?.getAttribute('srcset'),'assets/fineform-applicator-mobile.webp');
  assert.doesNotMatch(care,/<img\b|<picture\b|fineform-.*\.webp/);assert.match(care,/care-cover/);assert.match(care,/care-plan-number/);assert.ok(doc.querySelector('.hero-actions a[href="#care"]'));
  for(const n of ['polish','interior','wheels'])assert.ok(motion.includes('fineform-'+n+'.webp'));
- for(const n of ['campaign-detail','campaign-soft']){const img=doc.querySelector('.ff-brand-gallery img[src="assets/fineform-'+n+'.webp"]');assert.ok(img);assert.ok(img.getAttribute('srcset').includes('fineform-'+n+'-mobile.webp'));assert.ok(img.getAttribute('alt'));}
+ assert.equal(doc.querySelector('.ff-brand-gallery'),null);
+ assert.equal(doc.querySelector('.hero-secondary'),null);
+ assert.ok(doc.querySelector('.hero-actions a[href="#care"]'));
  assert.ok(motion.includes('area=rodas'));
  assert.ok(![html,care,motion].some(s=>/modern-(?:gt3|mclaren|interior|ducati)|hero-fineform-original/.test(s)));
 });

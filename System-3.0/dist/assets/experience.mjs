@@ -4,13 +4,11 @@ let paused=false;
 try{paused=localStorage.getItem('ff-motion-paused')==='1';}catch{}
 const enabled=()=>!reduced.matches&&!paused;
 window.ffMotion={enabled};
-const button=$('#motion-toggle');
 function apply(){
  document.body.classList.toggle('motion-paused',paused);
- if(button){button.setAttribute('aria-pressed',String(paused));button.setAttribute('aria-label',paused?'Retomar animações decorativas':'Pausar animações decorativas');button.firstElementChild.textContent=paused?'▶':'Ⅱ';}
+
  window.dispatchEvent(new CustomEvent('ff:motion',{detail:{enabled:enabled()}}));
 }
-button?.addEventListener('click',()=>{paused=!paused;try{localStorage.setItem('ff-motion-paused',paused?'1':'0');}catch{}apply();});
 reduced.addEventListener('change',apply);apply();
 const hero=$('.ff-hero'),photo=$('[data-hero-image]');
 const desktop=matchMedia('(hover: hover) and (pointer: fine) and (min-width: 851px)');

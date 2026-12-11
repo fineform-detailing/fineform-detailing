@@ -45,8 +45,8 @@ test('rodapé preserva privacidade, controle de dados e preferência de moviment
  assert.equal(d.querySelector('.ff-footer-contact>a').getAttribute('href'),'mailto:contact@example.com');
  assert.ok(d.querySelector('a[href="/privacidade/"]'));
  assert.ok(d.querySelector('[data-cookie-settings]'));
- assert.equal(d.querySelectorAll('#motion-toggle').length,1);
- assert.equal(d.querySelector('#motion-toggle').getAttribute('aria-pressed'),'false');
+ assert.equal(d.querySelector('#motion-toggle'),null);
+ assert.ok(d.querySelector('.footer-information summary'));
  const app=await readFile('dist/assets/app.mjs','utf8');
  assert.ok(app.includes('footer.innerHTML=renderFooter({root,config:cfg})'));
  const nav=await readFile('dist/assets/floating-nav.mjs','utf8');

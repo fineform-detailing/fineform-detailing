@@ -25,3 +25,5 @@ body[data-page="links"] .bio-nav b{color:#17181b;background:#f2f3f4}
 body[data-page="links"] .bio-socials .social-link{background:white}
 @media(max-width:740px){body[data-page="links"] .links-intro h1{font-size:clamp(32px,9vw,44px)}body[data-page="links"] .links-mark img{width:124px}body[data-page="links"] .links-photo{height:clamp(190px,52vw,300px)}}
 @media(prefers-reduced-motion:reduce){body[data-page="admin"] #admin-view>*{animation:none!important}body[data-page="admin"] :is(button,summary),body[data-page="links"] :is(a,button,img){transition:none!important}}
+
+body[data-page="admin"][data-layout="organized"] #admin-greeting{color:#575c63}

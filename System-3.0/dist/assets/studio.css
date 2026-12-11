@@ -361,11 +361,16 @@ body[data-design=kinetic] .site-header.ff-topbar button[aria-expanded=true]{back
 @keyframes ff-ring{25%{transform:rotate(13deg)}55%{transform:rotate(-10deg)}78%{transform:rotate(4deg)}}
 body[data-design=kinetic] .site-header.ff-topbar .brand.ff-header-mark{
  display:flex;align-items:center;justify-content:center;justify-self:center;box-sizing:border-box;
- width:clamp(116px,34vw,146px);max-width:calc(100vw - 150px);height:var(--size);margin:0;padding:0;
+ width:clamp(104px,29vw,126px);max-width:calc(100vw - 150px);height:var(--size);margin:0;padding:0;
  border:0;background:transparent;box-shadow:none;text-decoration:none;
 }
+/* Original 384 × 81 artwork. The wordmark occupies x=113…383, y=2…36. */
+body[data-design=kinetic] .site-header.ff-topbar .brand.ff-header-mark .ff-wordmark{
+ display:block;position:relative;width:100%;aspect-ratio:271/39;overflow:hidden;
+}
 body[data-design=kinetic] .site-header.ff-topbar .brand.ff-header-mark img{
- display:block;object-fit:contain;width:100%;height:auto;border:0;border-radius:0;
+ position:absolute;right:0;top:0;display:block;width:calc(100% * 384 / 271);
+ max-width:none;height:auto;border:0;border-radius:0;
  filter:brightness(0)!important;mix-blend-mode:normal!important;
 }
 body[data-design=kinetic] .site-header.ff-topbar :is(.nav-links,.ff-header-alerts>section){

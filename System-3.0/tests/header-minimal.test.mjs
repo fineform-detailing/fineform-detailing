@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
-test('o cabeçalho centraliza a marca original entre o menu e as notificações',()=>{
+test('o cabeçalho centraliza só o nome original entre o menu e as notificações',()=>{
  const app=read('../dist/assets/app.mjs');
  const css=read('../dist/assets/studio.css');
  const logo=readFileSync(new URL('../dist/assets/fine-form-header.png',import.meta.url));
  assert.match(app,/class="brand ff-header-mark"/);
- assert.match(app,/fine-form-header\.png/);
+ assert.match(app,/class="ff-wordmark"><img [^>]*fine-form-header\.png/);
+ assert.match(css,/\.ff-wordmark\{[^}]*aspect-ratio:271\/39;overflow:hidden/);
  assert.doesNotMatch(app,/class="brand-title">FINE FORM/);
  assert.match(app,/class="ff-header-menu"/);
  assert.match(app,/aria-expanded="false" aria-controls="main-nav"/);

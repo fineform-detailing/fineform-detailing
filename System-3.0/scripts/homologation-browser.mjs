@@ -48,11 +48,16 @@ try{
   await scan('home','/','body',async()=>{if(mode==='live')await page.locator('[data-proposal-service="premium"]').waitFor({state:'visible'});if(mode==='hold')await page.getByText('Novas solicitações temporariamente suspensas.',{exact:false}).first().waitFor({state:'visible'});
    const header=page.locator('header[data-header]');
    const menu=header.locator('.nav-toggle'), bell=header.locator('.ff-bell');
-   const logo=header.locator('.ff-header-mark img');
+   const logo=header.locator('.ff-wordmark');
    await logo.waitFor({state:'visible'});
-   await logo.evaluate(img=>img.decode());
+   const artwork=logo.locator('img');
+   await artwork.evaluate(img=>img.decode());
    const [left,center,right]=await Promise.all([menu.boundingBox(),logo.boundingBox(),bell.boundingBox()]);
    assert.ok(Math.abs(center.x+center.width/2-width/2)<1,'logotipo alinhado ao centro da tela');
+   const source=await artwork.boundingBox();
+   assert.ok(Math.abs((center.x-source.x)*384/source.width-113)<1,'somente letras, sem símbolo ou divisória');
+   assert.ok(Math.abs(center.height*81/source.height-39)<1,'sem legenda sob a marca');
+   assert.equal(await logo.evaluate(el=>getComputedStyle(el).overflow),'hidden');
    assert.ok(left.width===right.width && left.width===left.height && left.width>=44);
    assert.ok(Math.abs(width-right.x-right.width-left.x)<1);
    assert.ok(left.x+left.width<center.x && right.x>center.x+center.width);
@@ -152,7 +157,42 @@ try{
     await page.screenshot({path:resolve(output,device+'-adicionais.png'),animations:'disabled'});
     await quote.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await page.screenshot({path:resolve(output,device+'-subtotal.png'),animations:'disabled'});
-    assert.match(await page.locator('.quote-box').innerText(),expected);await page.locator('#next-step').click();await page.locator('#next-step').click();await page.locator('[name="name"]').fill('Cliente QA fictício');await page.locator('[name="phone"]').fill('11900000999');await page.locator('[name="ack"]').check();await page.locator('#next-step').click();await page.locator('#ff-digital-receipt').waitFor({state:'visible',timeout:15000});assert.match(await page.locator('#ff-digital-receipt').innerText(),expected);
+    assert.match(await page.locator('.quote-box').innerText(),expected);await page.locator('#next-step').click();await page.locator('#next-step').click();await page.locator('[name="name"]').fill('Cliente QA fictício');await page.locator('[name="phone"]').fill('11900000999');await page.locator('[name="ack"]').check();
+    const stage=page.locator('#ff-quote-journey');
+    if(device==='mobile'){
+     await page.emulateMedia({reducedMotion:'no-preference'});
+     await page.evaluate(()=>{
+      const trace=window.folderTrace={};
+      const observer=new MutationObserver(()=>{
+       const el=document.getElementById('ff-quote-journey');
+       if(el){
+        trace.start??=performance.now();
+        for(const name of ['packed','complete','handoff'])if(el.classList.contains('is-'+name))trace[name]??=performance.now()-trace.start;
+       }else if(trace.start!=null){trace.end=performance.now()-trace.start;observer.disconnect();}
+      });
+      observer.observe(document.body,{childList:true,attributes:true,attributeFilter:['class'],subtree:true});
+     });
+    }
+    await page.locator('#next-step').click();
+    if(device==='mobile'){
+     await stage.waitFor({state:'visible',timeout:3500});
+     const papers=await stage.locator('.ff-folder-paper').evaluateAll(nodes=>nodes.map(el=>el.getAnimations()[0]?.effect.getComputedTiming().endTime));
+     assert.equal(papers.length,5);
+     assert.ok(papers.every((end,i)=>end<1780&&(!i||end>papers[i-1])));
+     await page.waitForFunction(()=>performance.now()-window.folderTrace.start>850);
+     await page.screenshot({path:resolve(output,'mobile-pasta.png')});
+     await page.waitForFunction(()=>performance.now()-window.folderTrace.start>2500);
+     await page.screenshot({path:resolve(output,'mobile-comprovante.png')});
+     await stage.waitFor({state:'detached',timeout:5000});
+     const trace=await page.evaluate(()=>window.folderTrace);
+     report.folder=trace;
+     assert.ok(trace.packed<trace.complete&&trace.complete<trace.handoff&&trace.handoff<trace.end,JSON.stringify(trace));
+     assert.ok(trace.end>=2950&&trace.end<3450,JSON.stringify(trace));
+     await page.emulateMedia({reducedMotion:'reduce'});
+    }
+    await page.locator('#ff-digital-receipt').waitFor({state:'visible',timeout:15000});
+    assert.equal(await stage.count(),0);
+    assert.match(await page.locator('#ff-digital-receipt').innerText(),expected);
     assert.doesNotMatch(await page.locator('#ff-digital-receipt').innerText(),repeated);
     const link=await page.locator('#ff-digital-receipt .tracking-link').getAttribute('href');await page.goto(link,{waitUntil:'domcontentloaded'});await page.locator('.status-badge').waitFor({state:'visible'});assert.match(await page.locator('#tracking-content').innerText(),expected);
     assert.doesNotMatch(await page.locator('#tracking-content').innerText(),repeated);

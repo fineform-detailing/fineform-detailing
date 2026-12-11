@@ -2,7 +2,8 @@
 import {money} from './catalog.mjs';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+const reduced=()=>window.ffMotion?.enabled?.()===false||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+const JOURNEY_MS=3000, PACK_AT=1780, TICKET_AT=2060, FADE_AT=JOURNEY_MS-220;
 const dateTime=value=>{
  if(!value)return '';
  const d=new Date(value);
@@ -67,39 +68,42 @@ export function startQuoteJourney(){
   '<div class="ff-journey-indicator" aria-hidden="true"><span></span></div>'+
   '<div class="ff-journey-error" hidden><p role="alert"></p><div class="ff-journey-error-actions"><button type="button" data-journey-retry>Tentar novamente</button><button type="button" data-journey-back>Revisar pedido</button></div></div></div>';
  document.body.append(stage);
- const begunAt=Date.now(),presentationMs=0;
- const timeoutIds=[],after=(fn,ms)=>{const t=setTimeout(fn,ms);timeoutIds.push(t);};
- let confirmed=false;
+ // All phases share the submission clock. The request runs while the papers move.
+ const started=performance.now();
+ const elapsed=()=>performance.now()-started;
+ const timers=[];
+ const at=(ms,fn)=>timers.push(setTimeout(fn,Math.max(0,ms-elapsed())));
+ const clear=()=>{timers.forEach(clearTimeout);timers.length=0;};
  const message=stage.querySelector('.ff-journey-message');
- let closed=false;
- const clear=()=>{timeoutIds.forEach(clearTimeout);timeoutIds.length=0;};
+ let closed=false,confirmed=false;
  const remove=()=>{if(closed)return;closed=true;clear();stage.remove();};
- if(!reduced()){
-  after(()=>{if(!closed)message.textContent=confirmed?'Preparando seu comprovante...':'Organizando os documentos...';},180);
-  after(()=>{if(!closed){stage.classList.add('is-packed');message.textContent=confirmed?'Preparando seu comprovante...':'Finalizando o envio...';}},450);
- }else{stage.classList.add('is-packed');message.textContent='Enviando sua solicitação...';}
+ if(reduced()){
+  stage.classList.add('is-packed');
+  message.textContent='Enviando sua solicitação...';
+ }else{
+  at(PACK_AT,()=>{
+   stage.classList.add('is-packed');
+   message.textContent=confirmed?'Preparando seu comprovante...':'Aguardando confirmação...';
+  });
+ }
  return {
   complete(quote,receipt){
-   if(closed)return;
+   if(closed||confirmed)return;
    confirmed=true;
-   message.textContent='Preparando seu comprovante...';
-   const present=()=>{
-    if(closed)return;
-    clear();
-    stage.classList.add('is-complete','is-packed');
+   const scrollToReceipt=()=>receipt?.scrollIntoView?.({behavior:'instant',block:'start'});
+   const done=()=>{remove();receipt?.querySelector?.('h2')?.focus?.({preventScroll:true});};
+   // Reduced motion or a slow response must not add a second wait.
+   if(reduced()||elapsed()>=FADE_AT){scrollToReceipt();done();return;}
+   at(TICKET_AT,()=>{
     stage.setAttribute('aria-label','Solicitação recebida');
     message.textContent='Solicitação recebida.';
+    if(elapsed()+550>FADE_AT)return;
     stage.querySelector('.ff-ticket-reference').textContent=quote.reference||'';
     stage.querySelector('.ff-ticket-title').textContent='Solicitação recebida.';
-    const done=()=>{remove();receipt?.querySelector?.('h2')?.focus?.({preventScroll:true});};
-    if(reduced()){done();return;}
-    after(()=>{receipt?.scrollIntoView?.({behavior:'auto',block:'start'});stage.classList.add('is-handoff');},100);
-    after(done,240);
-   };
-   if(reduced()){present();return;}
-   // A duração é apenas apresentação visual. O POST já foi concluído; nunca
-   // exibimos confirmação antes da resposta real nem alteramos o tempo da API.
-   after(present,Math.max(0,presentationMs-(Date.now()-begunAt)));
+    stage.classList.add('is-complete');
+   });
+   at(FADE_AT,()=>{scrollToReceipt();stage.classList.add('is-handoff');});
+   at(JOURNEY_MS,done);
   },
   fail(messageText,retry){
    if(closed)return;

@@ -39,7 +39,7 @@ function mountCustomerHeader(host){
   </nav>
  </div>
  <a class="brand ff-header-mark" href="${home?'#conteudo':root}" aria-label="Fine Form, página inicial">
-  <img src="${root}assets/fine-form-header.png" width="384" height="81" alt="" decoding="async">
+  <span class="ff-wordmark"><img src="${root}assets/fine-form-header.png" width="384" height="81" alt="" decoding="async"></span>
  </a>
  <div class="ff-header-alerts">
   <button type="button" class="ff-bell" aria-expanded="false" aria-controls="ff-notifications" aria-label="Notificações">

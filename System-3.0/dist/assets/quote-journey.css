@@ -64,9 +64,9 @@
 }
 .ff-journey-indicator{height:2px;width:94px;border-radius:20px;background:#dce1dd;overflow:hidden}
 .ff-journey-indicator span{display:block;width:35%;height:100%;background:#fc9f2a;border-radius:inherit;animation:ff-indicator 1.25s ease-in-out infinite alternate}
-.ff-journey-confirm{position:absolute;top:16px;right:calc(50% - 160px);z-index:6;
- display:grid;place-items:center;width:46px;height:46px;border-radius:50%;color:#111;
- background:#fc9f2a;box-shadow:0 9px 22px #0002;font:700 23px/1 Arial,sans-serif;
+.ff-journey-confirm{position:absolute;top:17px;right:22px;
+ display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#111;
+ background:#fc9f2a;box-shadow:0 3px 10px #0001;font:700 18px/1 Arial,sans-serif;
  transform:scale(.2) rotate(-30deg);opacity:0}
 .ff-journey-ticket{
  position:absolute;z-index:7;left:50%;top:50%;width:min(86vw,325px);min-height:224px;
@@ -84,7 +84,7 @@
 .ff-journey.is-complete .ff-folder{animation:ff-folder-depart .5s cubic-bezier(.2,.7,.3,1) both}
 .ff-journey.is-complete .ff-journey-confirm{animation:ff-confirm-pop .35s cubic-bezier(.2,1.4,.3,1) both}
 .ff-journey.is-complete .ff-journey-ticket{animation:ff-ticket-emerge .55s cubic-bezier(.18,.8,.25,1) both}
-.ff-journey.is-complete .ff-journey-indicator{opacity:0}
+.ff-journey.is-complete :is(.ff-journey-indicator,.ff-journey-message){opacity:0;transition:opacity .14s ease}
 .ff-journey-error{
  width:min(100%,370px);text-align:center;border:1px solid #dcdcdc;background:#fff;
  padding:18px;border-radius:18px;box-shadow:0 12px 25px #0001;
@@ -151,7 +151,6 @@ body[data-page=booking] #summary-result .result-tools .summary-pre{max-height:20
 @media(max-width:420px){
  .ff-journey-visual{height:270px}
  .ff-folder{width:min(74vw,290px);height:200px}
- .ff-journey-confirm{right:4%}
  body[data-page=booking] .ff-receipt-brand{padding:23px 19px 5px}
  body[data-page=booking] .ff-receipt-hero{padding:22px 19px 27px}
  body[data-page=booking] .ff-receipt-meta{margin:0 19px}

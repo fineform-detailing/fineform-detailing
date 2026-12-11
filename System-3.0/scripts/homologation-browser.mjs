@@ -184,6 +184,7 @@ try{
      await page.waitForFunction(()=>performance.now()-window.folderTrace.start>850);
      await page.screenshot({path:resolve(output,'mobile-pasta.png')});
      await page.waitForFunction(()=>performance.now()-window.folderTrace.start>2500);
+     assert.ok(await stage.locator('.ff-journey-ticket .ff-journey-confirm').isVisible());
      await page.screenshot({path:resolve(output,'mobile-comprovante.png')});
      await stage.waitFor({state:'detached',timeout:5000});
      const trace=await page.evaluate(()=>window.folderTrace);

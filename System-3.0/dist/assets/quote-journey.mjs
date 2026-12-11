@@ -62,8 +62,8 @@ export function startQuoteJourney(){
   ).join('')+'</div>'+
   '<div class="ff-folder-front"><div class="ff-folder-label"><img src="../assets/logo-transparent.svg" width="36" height="36" alt=""><strong>FINE FORM</strong><small>SEU ORÇAMENTO</small></div></div>'+
   '<div class="ff-folder-accent"></div></div>'+
-  '<div class="ff-journey-confirm"><span>✓</span></div>'+
-  '<div class="ff-journey-ticket"><div class="ff-ticket-mark">FINE FORM</div><div class="ff-ticket-title"></div><div class="ff-ticket-reference"></div><div class="ff-ticket-rule"></div><div class="ff-ticket-line"></div><div class="ff-ticket-line short"></div></div>'+
+  '<div class="ff-journey-ticket"><div class="ff-journey-confirm"><span>✓</span></div>'+
+  '<div class="ff-ticket-mark">FINE FORM</div><div class="ff-ticket-title"></div><div class="ff-ticket-reference"></div><div class="ff-ticket-rule"></div><div class="ff-ticket-line"></div><div class="ff-ticket-line short"></div></div>'+
   '</div><div class="ff-journey-message">Organizando sua solicitação...</div>'+
   '<div class="ff-journey-indicator" aria-hidden="true"><span></span></div>'+
   '<div class="ff-journey-error" hidden><p role="alert"></p><div class="ff-journey-error-actions"><button type="button" data-journey-retry>Tentar novamente</button><button type="button" data-journey-back>Revisar pedido</button></div></div></div>';

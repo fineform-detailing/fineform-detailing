@@ -441,14 +441,23 @@ test('Passport aparece no portal Care somente após autorização do veículo',a
  closeWindow(w);
 });
 
-test('painel mostra capacidade, configuração e indicadores sem alterar navegação existente',async()=>{
+test('painel remove capacidade e configuração operacional da interface sem perder indicadores',async()=>{
  const w=await open('painel','admin');await until(()=>w.document.getElementById('access-form'));input(w,'key',key);submit(w,'access-form');
  await until(()=>w.document.querySelector('.ff-overview-hero'));
- w.document.querySelector('.admin-nav [data-tab="agenda"]').click();await until(()=>w.document.getElementById('ops-capacity'));
- assert.match(w.document.getElementById('ops-capacity').textContent,/Capacidade operacional/);
+ assert.equal(w.document.querySelector('.ff-panel-footer'),null);
+ assert.equal(w.document.querySelector('[data-action="new-sub"]'),null);
+ assert.match(w.document.querySelector('.ff-progress-ring').textContent,/recebidos/);
+ w.document.querySelector('.admin-nav [data-tab="agenda"]').click();await until(()=>w.document.getElementById('agenda-form'));
+ assert.equal(w.document.getElementById('ops-capacity'),null);
+ assert.doesNotMatch(w.document.getElementById('admin-view').textContent,/Capacidade operacional|A agenda exibe pedidos aceitos/);
  w.document.querySelector('.admin-nav [data-tab="analytics"]').click();await until(()=>w.document.getElementById('ops-report-form'));
  assert.match(w.document.getElementById('admin-view').textContent,/Resultado gerencial/);
- w.document.querySelector('.admin-nav [data-tab="settings"]').click();await until(()=>w.document.getElementById('ops-settings'));
- assert.equal(w.document.querySelector('#ops-settings [name="enforceSchedule"]').checked,false);
+ w.document.querySelector('.admin-nav [data-tab="settings"]').click();await until(()=>w.document.getElementById('business-profile-form'));
+ assert.equal(w.document.getElementById('ops-settings'),null);
+ assert.doesNotMatch(w.document.getElementById('admin-view').textContent,/Gestão operacional · configuração/);
+ w.document.querySelector('.admin-nav [data-tab="subscriptions"]').click();await until(()=>w.document.getElementById('filter-form'));
+ assert.doesNotMatch(w.document.getElementById('admin-view').textContent,/Cadastrar Care/);
+ w.document.querySelector('.admin-nav [data-tab="plates"]').click();await until(()=>w.document.getElementById('admin-view').textContent.includes('Placas e assinaturas'));
+ assert.doesNotMatch(w.document.getElementById('admin-view').textContent,/Cadastrar Care|Conferir e cadastrar/);
  closeWindow(w);
 });

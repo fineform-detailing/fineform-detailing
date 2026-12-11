@@ -75,7 +75,7 @@ export function organizeQuoteView(detail){
   // The live DOM is not re-created: form values and handlers remain intact.
   const win=document.defaultView;
   const reduced=typeof win?.matchMedia==='function'&&win.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(leaving!==panels[id]&&!reduced&&typeof panels[id].animate==='function'){
+  if(leaving!==panels[id]&&!reduced&&!document.body.classList.contains('motion-paused')&&typeof panels[id].animate==='function'){
    panels[id].getAnimations?.().forEach(animation=>animation.cancel());
    panels[id].animate([{opacity:.82},{opacity:1}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
   }

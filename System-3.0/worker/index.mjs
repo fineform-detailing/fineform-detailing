@@ -26,7 +26,7 @@ const emit=(ctx,env,topics,revoke=[])=>{const p=notify(env,topics,revoke).catch(
 async function subscriptionList(env,url){
  const status=url.searchParams.get('status')||'',q=text(url.searchParams.get('q'),60),page=Math.max(0,Math.min(10000,Number(url.searchParams.get('page'))||0));
  if(status&&!['active','paused','cancelled'].includes(status))fail(400,'Filtro inválido.');
- const filters=[],args=[];if(status){filters.push('s.status=?');args.push(status);}if(q){filters.push('(c.name LIKE ? OR c.phone LIKE ? OR s.model LIKE ? OR s.plate LIKE ?)');args.push(q+'%',q.replace(/\D/g,'')?q.replace(/\D/g,'')+'%':'__none__%',q+'%',q.replace(/[\s-]/g,'').toUpperCase()+'%');}
+ const filters=[],args=[];if(url.searchParams.get('verifiedPlate')==='1')filters.push("s.plate IS NOT NULL AND s.plate!='' AND s.plate_verified_at IS NOT NULL");if(status){filters.push('s.status=?');args.push(status);}if(q){filters.push('(c.name LIKE ? OR c.phone LIKE ? OR s.model LIKE ? OR s.plate LIKE ?)');args.push(q+'%',q.replace(/\D/g,'')?q.replace(/\D/g,'')+'%':'__none__%',q+'%',q.replace(/[\s-]/g,'').toUpperCase()+'%');}
  const rows=await all(env,'SELECT s.*,c.name,c.phone FROM subscriptions s JOIN customers c ON c.id=s.customer_id '+(filters.length?'WHERE '+filters.join(' AND '):'')+' ORDER BY s.created_at DESC LIMIT 31 OFFSET ?',...args,page*30);
  const selected=rows.slice(0,30),today=todaySP();if(!selected.length)return {items:[],page,hasMore:false};
  const ids=selected.map(s=>s.id),marks=ids.map(()=>'?').join(',');

@@ -106,7 +106,7 @@ export async function quoteList(env,url){
  const status=url.searchParams.get('status')||'',search=text(url.searchParams.get('q'),60),limitSize=30;
  const page=Math.max(0,Math.min(10000,Number(url.searchParams.get('page'))||0));
  if(status&&!Object.keys(transitions).includes(status))fail(400,'Filtro inválido.');
- const where=[],args=[];if(status){where.push('status=?');args.push(status);}if(search){where.push('(name LIKE ? OR phone LIKE ? OR reference LIKE ? OR plate LIKE ?)');args.push(search+'%',(search.replace(/\D/g,'')?search.replace(/\D/g,'')+'%':'__none__%'),search.toUpperCase()+'%',search.replace(/[\s-]/g,'').toUpperCase()+'%');}
+ const where=[],args=[];if(url.searchParams.get('verifiedPlate')==='1')where.push("plate IS NOT NULL AND plate!='' AND plate_verified_at IS NOT NULL");if(status){where.push('status=?');args.push(status);}if(search){where.push('(name LIKE ? OR phone LIKE ? OR reference LIKE ? OR plate LIKE ? OR model LIKE ?)');args.push(search+'%',(search.replace(/\D/g,'')?search.replace(/\D/g,'')+'%':'__none__%'),search.toUpperCase()+'%',search.replace(/[\s-]/g,'').toUpperCase()+'%',search+'%');}
  const filter=where.length?'WHERE '+where.join(' AND '):'';
  const rows=await all(env,`SELECT * FROM quotes ${filter} ORDER BY created_at DESC LIMIT ? OFFSET ?`,...args,limitSize+1,page*limitSize);
  return {items:rows.slice(0,limitSize).map(q=>quoteView(q,true)),page,hasMore:rows.length>limitSize};

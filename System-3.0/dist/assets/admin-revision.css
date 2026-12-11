@@ -92,3 +92,18 @@ body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .
 @media(max-width:600px){body[data-page="admin"][data-layout="organized"] .site-header.ff-panel-topbar{height:calc(76px + env(safe-area-inset-top,0px))!important}body[data-page="admin"][data-layout="organized"] .site-header.ff-panel-topbar :is(.nav-toggle,.ff-bell){width:46px!important;height:46px!important}body[data-page="admin"][data-layout="organized"] .admin-main{padding-top:calc(82px + env(safe-area-inset-top,0px))!important}}
 @media(prefers-reduced-motion:reduce){body[data-page="admin"][data-layout="organized"] *,body[data-page="admin"][data-layout="organized"] *::before,body[data-page="admin"][data-layout="organized"] *::after{animation:none!important;transition:none!important}}
 body[data-page="admin"][data-layout="organized"].motion-paused *,body[data-page="admin"][data-layout="organized"].motion-paused *::before,body[data-page="admin"][data-layout="organized"].motion-paused *::after{animation:none!important;transition:none!important}
+
+/* Finish the compact treatment without changing desktop/table visibility. */
+body[data-page="admin"][data-layout="organized"] .system-pagination{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin:12px 0!important;padding:0!important}
+body[data-page="admin"][data-layout="organized"] .system-pagination button{min-height:40px!important;padding:8px 12px!important;border-radius:12px!important;background:#fff!important;border:1px solid var(--panel-line)!important;color:var(--panel-ink)!important;box-shadow:none!important;font-size:12px!important}
+body[data-page="admin"][data-layout="organized"] .system-pagination button:disabled{opacity:.42!important}
+body[data-page="admin"][data-layout="organized"] .ff-customer-item{padding:14px!important;border-radius:16px!important;gap:10px!important}
+body[data-page="admin"][data-layout="organized"] .ff-customer-meta{padding:9px 0!important;margin:0!important}
+body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-inline-edit>summary{cursor:pointer;min-height:44px;font-weight:650;font-size:14px;color:var(--panel-ink);padding:10px 0;list-style:none}
+body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-inline-edit>summary::after{content:"+";float:right;font-size:18px;color:var(--panel-muted)}
+body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-inline-edit[open]>summary::after{content:"−"}
+body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-quote-history .system-timeline{margin:6px 0!important;padding:0 0 0 18px!important}
+body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-quote-history .system-timeline li{padding:8px 0!important;margin:0!important}
+body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-quote-history .system-timeline p{font-size:13px!important;line-height:1.45!important}
+body[data-page="admin"][data-layout="organized"] #admin-dialog.ff-quote-dialog .ff-stage-track li::after{content:none!important;display:none!important}
+body[data-page="admin"][data-layout="organized"] .admin-main :is(.button,.admin-toolbar button):focus-visible{outline:2px solid #72767b!important;outline-offset:2px!important}

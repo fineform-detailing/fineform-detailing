@@ -34,7 +34,10 @@ test('Care apresenta os três planos em cards comparáveis com preços e contrat
   assert.ok(html.includes('assets/care-pricing.css'));
   assert.ok(html.includes('id="react-velocity"'));
   assert.match(css,/repeat\(3,minmax\(0,1fr\)\)/);
-  assert.match(css,/@media\(max-width:760px\)/);
+  assert.match(css,/@container \(min-width:1008px\)/);
+  assert.match(css,/gap:clamp\(48px,4.2cqi,56px\)/);
+  assert.match(css,/grid-template-columns:minmax\(0,1fr\);align-items:stretch;gap:32px/);
+  assert.match(css,/padding:24px;border-radius:20px/);
   assert.match(css,/prefers-reduced-motion/);
  }finally{dom.window.close();}
 });

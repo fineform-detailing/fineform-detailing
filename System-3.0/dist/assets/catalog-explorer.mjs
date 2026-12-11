@@ -28,15 +28,31 @@ function followCategories(grid, groups) {
  const scope = new win.AbortController();
  const on = (target, type, fn, opts = {}) => target.addEventListener(type, fn, {...opts, signal:scope.signal});
  let active = -1, timer, frame = 0, target = -1, settleTimer, drag;
- let offsets = [], line = 0, near = false, entered = false;
+ let offsets = [], gaps = [], line = 0, near = false, entered = false;
  const hide = () => {
   win.clearTimeout(timer);
   drag = null;
   note.classList.remove('is-shown','is-dragging');
   note.style.removeProperty('--drag');
  };
+ // On narrow screens the space beside the rail belongs to the services.
+ // Settle the label in the nearest gap so it never rests on a price or title.
+ function alignNote(index) {
+  if (win.innerWidth >= 1240 || drag || !gaps.length) return;
+  const rect = dots[index].getBoundingClientRect();
+  const center = rect.top + rect.height/2;
+  const top = list.getBoundingClientRect().top;
+  let dy = Infinity;
+  for (const gap of gaps) {
+   const y = gap + top;
+   if (y < 108 || y > win.innerHeight - 100) continue;
+   if (Math.abs(y - center) < Math.abs(dy)) dy = y - center;
+  }
+  note.style.setProperty('--lift', (Number.isFinite(dy) ? Math.round(dy) : 0)+'px');
+ }
  function show(index) {
   hide();
+  alignNote(index);
   note.style.setProperty('--stop', index);
   note.firstElementChild.textContent = groups[index].label;
   note.classList.add('is-shown');
@@ -73,6 +89,13 @@ function followCategories(grid, groups) {
  function measure() {
   line = Math.max(104, Math.round(win.innerHeight * .38));
   offsets = sections.map(section => section.offsetTop);
+  if (win.innerWidth < 1240) {
+   const cards = [...list.querySelectorAll('.ff-catalog-item')];
+   const space = win.innerWidth <= 700 ? 7 : 8;
+   gaps = cards.map(card => card.offsetTop - space);
+   gaps.push(list.offsetHeight + space);
+  } else gaps = [];
+  if (note.classList.contains('is-shown')) alignNote(active);
   schedule();
  }
  function settle() {
@@ -134,7 +157,10 @@ function followCategories(grid, groups) {
  on(list,'click',hide);
  on(win,'resize',measure,{passive:true});
  on(win,'pageshow',measure);
- on(win,'scrollend',()=>{if(target >= 0) settle();});
+ on(win,'scrollend',()=>{
+  if (target >= 0) settle();
+  if (note.classList.contains('is-shown')) alignNote(active);
+ });
  select(0,false);
  const size = win.ResizeObserver && new win.ResizeObserver(measure);
  sections.forEach(section=>size?.observe(section));

@@ -63,6 +63,8 @@ try{
     await note.waitFor({state:'visible'});
     assert.match(await note.innerText(),/Rodas/);
     const box=await note.boundingBox();
+    const prices=await page.locator('.ff-catalog-value').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
+    assert.ok(prices.every(p=>p.right<=box.x || p.left>=box.x+box.width || p.bottom<=box.y || p.top>=box.y+box.height),'category label overlaps price');
     await page.mouse.move(box.x+20,box.y+20);
     await page.mouse.down();
     await page.mouse.move(box.x+90,box.y+20,{steps:5});
@@ -72,6 +74,11 @@ try{
     await rail.locator('[aria-current][aria-label="Pintura"]').waitFor({state:'visible',timeout:4000});
     assert.equal(await page.locator('[data-catalog-group]:visible').count(),6);
     assert.equal(await page.locator('[data-proposal-service="premium"]').isVisible(),true);
+    if (mode==='live') {
+     await page.screenshot({path:resolve(output,device+'-linha.png'),animations:'disabled'});
+     await note.waitFor({state:'hidden',timeout:3600});
+     assert.equal(await current.getAttribute('aria-label'),'Pintura');
+    }
     const nav=page.locator('.ff-dock');
     assert.equal(await nav.locator('a').count(),5);
     await nav.locator('[data-dock="care"][aria-current]').waitFor({state:'visible'});

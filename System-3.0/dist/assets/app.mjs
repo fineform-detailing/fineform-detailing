@@ -1,6 +1,7 @@
 import {liveRelease,holdRelease} from './release-mode.mjs';
 import {proposalPlans} from './care-versioned.mjs';
-import {PREVIEW_PARAM,CATALOG,listFor,groupLabels,descriptions,proposalPrice} from './commercial-preview.mjs';
+import {mountCatalog} from './catalog-explorer.mjs';
+import {PREVIEW_PARAM,CATALOG,descriptions,proposalPrice} from './commercial-preview.mjs';
 import {mountPublicBusiness} from './public-business.mjs';
 import {mountCarePlans} from './care-plans.mjs';
 import {renderFooter} from './footer.mjs';
@@ -70,7 +71,7 @@ document.addEventListener('click',e=>{
  const serviceButton=e.target.closest('[data-service]');if(serviceButton)openService(serviceButton.dataset.service);
  const previewButton=e.target.closest('[data-proposal-service]');if(previewButton)openProposal(previewButton.dataset.proposalService);
  const extraButton=e.target.closest('[data-extra]');if(extraButton)openExtra(extraButton.dataset.extra);
- if(e.target.closest('[data-all-details]')){const d=$('.area-menu');if(d){d.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}}
+ if(e.target.closest('[data-all-details]')){const d=previewCatalog?$('#service-grid'):$('.area-menu');if(d){d.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}}
 });
 function serviceDetails(service){
  if(!service.sections)return '<ul>'+service.includes.map(item=>'<li>'+escape(item)+'</li>').join('')+'</ul>';
@@ -95,11 +96,10 @@ function openProposal(id){
  showDialog('<p class="eyebrow dark">'+(liveCatalog?'CUIDADO FINE FORM':holdCatalog?'SOLICITAÇÕES TEMPORARIAMENTE SUSPENSAS':'CATÁLOGO EM HOMOLOGAÇÃO')+'</p><h2 id="dialog-title">'+escape(s.label)+'</h2><p>'+escape(descriptions[id])+'</p>'+(list?'<ul>'+list+'</ul>':'')+(id==='premium'?'<p class="ff-scope-note">Não inclui extração profunda, polimento ou vitrificação.</p>':'')+(available?'<p>Valores iniciais sujeitos à avaliação.</p><a class="button dark-button" href="'+root+'atendimento/?catalog='+PREVIEW_PARAM+'&vehicle='+menuVehicle+'&service='+encodeURIComponent(id)+'">Solicitar avaliação ↗</a>':'<p>'+(holdCatalog?'Novas solicitações temporariamente suspensas.': 'Em breve, após capacitação ou validação técnica. Não disponível para contratação.')+'</p>'));
 }
 function renderPreviewMenu(vehicle,grid){
- const rows=listFor(vehicle);grid.classList.add('ff-new-catalog');
- const cards=(items)=>items.map((s,i)=>'<article class="service-row '+(s.id==='premium'?'service-featured':'')+'"><span class="menu-number">'+String(i+1).padStart(2,'0')+'</span><div class="menu-row-copy"><h3>'+escape(s.label)+'</h3><p>'+escape(descriptions[s.id])+'</p></div><div class="menu-row-price"><small>'+ (s.priceCents===null||liveCatalog&&s.status==='validation'?'STATUS':'A PARTIR DE')+'</small><strong>'+(s.priceCents===null||liveCatalog&&s.status==='validation'?(s.status==='future'?'Em breve':'Sob validação'):money(proposalPrice(s.id,vehicle)))+'</strong></div><button class="service-open" type="button" data-proposal-service="'+s.id+'" aria-label="Ver detalhes de '+escape(s.label)+'"><span>Ver detalhes</span><b aria-hidden="true">↗</b></button></article>').join('');
- grid.innerHTML=(holdCatalog?'<p class="booking-inline-notice">Novas solicitações temporariamente suspensas. Consulte seus pedidos existentes.</p>':'')+cards(rows.filter(s=>s.group==='wash'));
+ document.body.classList.add('ff-catalog-active');
+ mountCatalog(grid,{vehicle,money,escape,hold:holdCatalog});
  const treatments=$('#paint-treatments');if(treatments)treatments.hidden=true;
- const extraMenu=$('#extra-menu');if(extraMenu){extraMenu.classList.add('ff-new-catalog');extraMenu.innerHTML=Object.entries(groupLabels).filter(([group])=>group!=='wash').map(([group,label])=>{const entries=rows.filter(s=>s.group===group);return entries.length?'<section class="ff-treatment-group" aria-label="'+escape(label)+'"><h3>'+escape(label)+'</h3><div class="ff-treatment-cards">'+cards(entries)+'</div></section>':'';}).join('');}
+ const area=$('#cuidados-por-area');if(area)area.hidden=true;
  $$('[data-menu-vehicle]').forEach(b=>{b.classList.toggle('active',b.dataset.menuVehicle===vehicle);b.setAttribute('aria-pressed',String(b.dataset.menuVehicle===vehicle));});
  const selector=$('.menu-tabs .segmented');if(selector)selector.dataset.vehicle=vehicle;
  menuVehicle=vehicle;window.dispatchEvent(new CustomEvent('ff:menu',{detail:{vehicle}}));

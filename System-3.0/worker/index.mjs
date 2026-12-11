@@ -26,7 +26,7 @@ const emit=(ctx,env,topics,revoke=[])=>{const p=notify(env,topics,revoke).catch(
 async function subscriptionList(env,url){
  const status=url.searchParams.get('status')||'',q=text(url.searchParams.get('q'),60),page=Math.max(0,Math.min(10000,Number(url.searchParams.get('page'))||0));
  if(status&&!['active','paused','cancelled'].includes(status))fail(400,'Filtro inválido.');
- const filters=[],args=[];if(status){filters.push('s.status=?');args.push(status);}if(q){filters.push('(c.name LIKE ? OR c.phone LIKE ? OR s.model LIKE ? OR s.plate LIKE ?)');args.push(q+'%',q.replace(/\D/g,'')?q.replace(/\D/g,'')+'%':'__none__%',q+'%',q.replace(/[\s-]/g,'').toUpperCase()+'%');}
+ const filters=[],args=[];if(url.searchParams.get('verifiedPlate')==='1')filters.push("s.plate IS NOT NULL AND s.plate!='' AND s.plate_verified_at IS NOT NULL");if(status){filters.push('s.status=?');args.push(status);}if(q){filters.push('(c.name LIKE ? OR c.phone LIKE ? OR s.model LIKE ? OR s.plate LIKE ?)');args.push(q+'%',q.replace(/\D/g,'')?q.replace(/\D/g,'')+'%':'__none__%',q+'%',q.replace(/[\s-]/g,'').toUpperCase()+'%');}
  const rows=await all(env,'SELECT s.*,c.name,c.phone FROM subscriptions s JOIN customers c ON c.id=s.customer_id '+(filters.length?'WHERE '+filters.join(' AND '):'')+' ORDER BY s.created_at DESC LIMIT 31 OFFSET ?',...args,page*30);
  const selected=rows.slice(0,30),today=todaySP();if(!selected.length)return {items:[],page,hasMore:false};
  const ids=selected.map(s=>s.id),marks=ids.map(()=>'?').join(',');
@@ -182,7 +182,7 @@ async function api(req,env,ctx){
   }
   if(path==='/api/admin/subscriptions'){
    if(method==='GET')return response(await subscriptionList(env,url));
-   if(method==='POST'){const body=await jsonBody(req);allowManualContract(req,env,body);const result=await activateSubscription(env,body);emit(ctx,env,['subscription:'+result.subscription.id,...(result.subscription.originQuoteId?['quote:'+result.subscription.originQuoteId]:[])]);return response(result,201);}
+   if(method==='POST'){const body=await jsonBody(req);allowManualContract(req,env,body);if(releaseMode(req,env)!=='preview'&&!body.quoteId)fail(400,'A assinatura deve ser contratada no site e vinculada a um pedido.');const result=await activateSubscription(env,body);emit(ctx,env,['subscription:'+result.subscription.id,...(result.subscription.originQuoteId?['quote:'+result.subscription.originQuoteId]:[])]);return response(result,201);}
   }
   match=path.match(/^\/api\/admin\/subscriptions\/([^/]+)(\/(renew|visits|portal|plate))?$/);
   if(match){const id=idFrom(match[1]),action=match[3];

@@ -15,7 +15,7 @@ test('painel preserva operações sensíveis e apresenta indicadores sem valores
  const js=await readFile(new URL('../dist/assets/admin.mjs',import.meta.url),'utf8');
  for(const endpoint of ['/api/admin/dashboard','/api/admin/quotes?status=pending','/api/admin/session'])assert.ok(js.includes(endpoint),endpoint);
  for(const tab of ['dashboard','quotes','subscriptions','plates','agenda','customers','notifications','settings'])assert.ok(js.includes("'"+tab+"'"),tab);
- assert.match(js,/data-action="new-sub"/);
+ assert.doesNotMatch(js,/data-action="new-sub"/);
  assert.match(js,/data-tab="notifications"/);
  assert.match(js,/Number\(data\.quotes\.pending\)/);
  assert.match(js,/Number\(data\.activeSubscriptions\)/);

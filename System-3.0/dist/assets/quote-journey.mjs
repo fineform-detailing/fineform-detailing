@@ -67,7 +67,7 @@ export function startQuoteJourney(){
   '<div class="ff-journey-indicator" aria-hidden="true"><span></span></div>'+
   '<div class="ff-journey-error" hidden><p role="alert"></p><div class="ff-journey-error-actions"><button type="button" data-journey-retry>Tentar novamente</button><button type="button" data-journey-back>Revisar pedido</button></div></div></div>';
  document.body.append(stage);
- const begunAt=Date.now(),presentationMs=5100;
+ const begunAt=Date.now(),presentationMs=0;
  const timeoutIds=[],after=(fn,ms)=>{const t=setTimeout(fn,ms);timeoutIds.push(t);};
  let confirmed=false;
  const message=stage.querySelector('.ff-journey-message');
@@ -75,8 +75,8 @@ export function startQuoteJourney(){
  const clear=()=>{timeoutIds.forEach(clearTimeout);timeoutIds.length=0;};
  const remove=()=>{if(closed)return;closed=true;clear();stage.remove();};
  if(!reduced()){
-  after(()=>{if(!closed)message.textContent=confirmed?'Preparando seu comprovante...':'Organizando os documentos...';},1800);
-  after(()=>{if(!closed){stage.classList.add('is-packed');message.textContent=confirmed?'Preparando seu comprovante...':'Finalizando o envio...';}},4650);
+  after(()=>{if(!closed)message.textContent=confirmed?'Preparando seu comprovante...':'Organizando os documentos...';},180);
+  after(()=>{if(!closed){stage.classList.add('is-packed');message.textContent=confirmed?'Preparando seu comprovante...':'Finalizando o envio...';}},450);
  }else{stage.classList.add('is-packed');message.textContent='Enviando sua solicitação...';}
  return {
   complete(quote,receipt){
@@ -93,8 +93,8 @@ export function startQuoteJourney(){
     stage.querySelector('.ff-ticket-title').textContent='Solicitação recebida.';
     const done=()=>{remove();receipt?.querySelector?.('h2')?.focus?.({preventScroll:true});};
     if(reduced()){done();return;}
-    after(()=>{receipt?.scrollIntoView?.({behavior:'auto',block:'start'});stage.classList.add('is-handoff');},820);
-    after(done,1120);
+    after(()=>{receipt?.scrollIntoView?.({behavior:'auto',block:'start'});stage.classList.add('is-handoff');},100);
+    after(done,240);
    };
    if(reduced()){present();return;}
    // A duração é apenas apresentação visual. O POST já foi concluído; nunca

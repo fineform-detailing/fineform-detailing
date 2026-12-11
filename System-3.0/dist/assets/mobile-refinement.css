@@ -1,0 +1,38 @@
+/* Fine Form mobile refinement */
+.ff-new-catalog{min-width:0}
+body[data-page=home] #service-grid.ff-new-catalog{gap:18px}
+body[data-page=home] #extra-menu.ff-new-catalog{display:grid;grid-template-columns:minmax(0,1fr);gap:34px}
+#extra-menu .ff-treatment-group{min-width:0;margin:0;padding:0}
+#extra-menu .ff-treatment-group>h3{font-size:clamp(23px,5.6vw,32px);line-height:1.16;letter-spacing:-.035em;margin:0 0 14px;text-wrap:balance}
+#extra-menu .ff-treatment-cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+body[data-page=home] #extra-menu .service-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;min-height:0;padding:19px;border-radius:20px;gap:12px;align-items:center}
+#extra-menu .menu-row-copy{grid-column:1/-1;min-width:0}
+#extra-menu .menu-row-copy h3{font-size:clamp(19px,4.8vw,24px);line-height:1.2;letter-spacing:-.025em;margin:0 0 7px;overflow-wrap:normal;text-wrap:pretty}
+#extra-menu .menu-row-copy p{font-size:14px;line-height:1.5;margin:0}
+#extra-menu .menu-row-price{grid-column:1;grid-row:2;justify-self:start;text-align:left}
+#extra-menu .service-open{grid-column:2;grid-row:2;justify-self:end;min-height:44px}
+#extra-menu .menu-number{display:none}
+#extra-menu .menu-row-price strong{font-size:23px;letter-spacing:-.02em}
+body[data-page=home] .area-heading h3,body[data-page=home] .menu-heading h2,body[data-page=home] .closing-panel h2{font-size:clamp(28px,6.5vw,52px);line-height:1.12;text-wrap:balance;overflow-wrap:normal;letter-spacing:-.035em}
+body[data-page=home] .closing-panel h2{white-space:normal}
+body[data-page=home] .menu-section #service-grid.ff-new-catalog .service-row{min-height:0;padding:24px 20px;gap:12px}
+.ff-new-catalog .service-row,.ff-category-button,.choice-card{transition:transform .16s ease,background-color .16s ease,border-color .16s ease}
+.ff-new-catalog .service-open:active,.ff-category-button:active,.choice-card:active{transform:scale(.97)}
+#content-dialog.dialog{box-sizing:border-box;max-width:min(92vw,620px);max-height:min(82dvh,700px);padding:0!important;overflow:hidden!important;display:none;flex-direction:column;margin:auto;border-radius:24px}
+#content-dialog.dialog[open]{display:flex}
+#content-dialog .dialog-close{position:relative!important;top:auto!important;right:auto!important;align-self:flex-end;flex:none;margin:12px 14px 0;z-index:2;min-width:44px;min-height:44px}
+#dialog-content{min-height:0;overflow:auto;overscroll-behavior:contain;padding:6px 22px 24px;scrollbar-width:thin}
+#dialog-content h2{font-size:clamp(25px,6vw,36px);line-height:1.12;letter-spacing:-.03em;margin-top:8px;text-wrap:balance}
+#dialog-content p,#dialog-content li{font-size:15px;line-height:1.55}
+#dialog-content ul{padding-left:20px;margin:12px 0}
+#dialog-content li+li{margin-top:7px}
+.ff-scope-note{font-weight:500}
+.ff-vehicle-categories{border:0;padding:0;margin:20px 0;min-width:0}
+.ff-vehicle-categories legend{font-size:15px;font-weight:600;margin-bottom:10px}
+.ff-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ff-category-button{border:1px solid #d5d8d4;background:#fff;color:#141615;border-radius:14px;min-height:48px;padding:10px;font:inherit;font-size:14px;font-weight:600;text-align:center;cursor:pointer}
+.ff-category-button.selected{background:#141615;color:#fff;border-color:#141615}
+.ff-vehicle-categories small{display:block;margin-top:10px;color:#535852;font-size:13px;line-height:1.5}
+.booking-panel{scroll-margin-top:100px}
+@media(max-width:700px){body[data-page=home] .menu-heading h2{font-size:clamp(28px,7.2vw,40px)}body[data-page=home] .menu-heading>p{font-size:15px}body[data-page=home] .area-heading{margin-bottom:20px}body[data-page=home] #extra-menu .ff-treatment-group>h3{font-size:23px}body[data-page=home] .closing-panel{padding:28px 23px}body[data-design=kinetic] .ff-dock{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#f7f8f7!important;bottom:max(10px,env(safe-area-inset-bottom));min-height:0}body[data-design=kinetic] .ff-dock .ff-dock-link{height:48px!important}body[data-design=kinetic] .ff-dock .ff-dock-label{font-size:11px!important}body[data-page=home] [data-reveal-state=pending]{opacity:1!important;transform:none!important;filter:none!important}body[data-page=home] .native-marquee-track{animation:none!important}.wizard-title{font-size:clamp(24px,6vw,32px)!important;line-height:1.15!important;text-wrap:balance}.booking-treatments>h3{font-size:20px!important;line-height:1.2}.choice-card h3{font-size:18px!important;line-height:1.2}.choice-card p{font-size:14px!important}.booking-panel{scroll-margin-top:90px}.ff-journey-visual{display:none!important}.ff-journey-surface{min-height:0!important}}
+@media(prefers-reduced-motion:reduce){.ff-new-catalog .service-row,.ff-category-button,.choice-card{transition:none!important}}

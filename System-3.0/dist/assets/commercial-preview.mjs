@@ -4,11 +4,11 @@ export const PREVIEW_PARAM='10-10';
 export const isProposal=state=>state?.catalogVersion===VERSION;
 export const groupLabels={wash:'Lavagem e detalhamento',interior:'Estética interna',correction:'Correção de pintura',coating:'Vitrificação',ceramic:'Manutenção cerâmica',protection:'Proteção',treatment:'Tratamentos',ppf:'PPF — em breve'};
 export const compatible=(id,vehicle)=>Object.hasOwn(CATALOG,id)&&(CATALOG[id].vehicle===vehicle||CATALOG[id].vehicle==='both');
-export const selectable=(id,vehicle)=>compatible(id,vehicle)&&CATALOG[id].status!=='future'&&CATALOG[id].priceCents!==null;
-export const listFor=(vehicle,{includeFuture=false}={})=>Object.entries(CATALOG).filter(([id])=>includeFuture?compatible(id,vehicle):selectable(id,vehicle)).map(([id,s])=>({id,...s}));
+export const selectable=(id,vehicle)=>compatible(id,vehicle)&&CATALOG[id].status==='proposed'&&CATALOG[id].priceCents!==null;
+export const listFor=(vehicle,{includeFuture=false}={})=>Object.entries(CATALOG).filter(([id])=>selectable(id,vehicle)).map(([id,s])=>({id,...s}));
 export const descriptions={
  essential:'Lavagem segura, rodas, aspiração, painel, console, tapetes e vidros. Conservação periódica, sem proteção avançada.',
- premium:'Detalhamento interno e externo minucioso, cera de longa duração, proteção dos vidros e plásticos, acabamento e brinde. Não inclui extração profunda, polimento ou vitrificação.',
+ premium:'Detalhamento interno e externo, com cera duradoura, proteção e acabamento superior.',
  motoPremium:'Detalhamento das superfícies acessíveis, rodas, tanque, banco, painel, frestas e proteção compatível. Sem motor, transmissão ou pretinho.',
  polishLight:'Realce de brilho em uma etapa, após inspeção e teste da pintura.',
  polishPremium:'Correção aprofundada da pintura elegível, com corte, refino e lustro conforme avaliação.',

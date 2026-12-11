@@ -18,7 +18,10 @@ const careMode=(liveCatalog||holdCatalog)?(entry.has('plan')||entry.get('care')=
 const proposalMode=!careMode&&(liveCatalog||holdCatalog||entry.get('catalog')===PREVIEW_PARAM);
 const canSelect=(id,vehicle)=>selectable(id,vehicle)&&(!(liveCatalog||holdCatalog)||CATALOG[id].status==='proposed');
 const key=proposalMode?'ff-care-draft-10-10':careMode?'ff-care-draft-care-10-10':'ff-care-draft-v1';
-const defaults=()=>({vehicle:'car',model:'',mode:'single',service:'essential',plan:'',goals:[],extras:[],treatments:[],date:'',time:'',flexibleDate:true,name:'',phone:'',notes:'',ack:false,rememberLink:false,...(proposalMode?{catalogVersion:VERSION,porte:'P',proposalIds:['essential'],mode:'guidance'}:careMode?{careVersion:CARE_VERSION,porte:'P',mode:'plan',plan:'careEssential'}:{})});
+const vehicleCategories=[['hatch','Hatch','P'],['sedan','Sedan','M'],['suv','SUV','G'],['esportivo','Esportivo','M'],['picape','Picape / utilitário','GG']];
+const categoryLabel=(key,porte)=>vehicleCategories.find(x=>x[0]===key)?.[1]||vehicleCategories.find(x=>x[2]===porte)?.[1]||'';
+const demo=Boolean(document.querySelector('meta[name="ff-demo"]'));
+const defaults=()=>({vehicle:'car',model:'',mode:'single',service:'essential',plan:'',goals:[],extras:[],treatments:[],date:'',time:'',flexibleDate:true,name:'',phone:'',notes:'',ack:false,rememberLink:false,...(proposalMode?{catalogVersion:VERSION,porte:'P',vehicleCategory:'hatch',proposalIds:['essential'],mode:'guidance'}:careMode?{careVersion:CARE_VERSION,porte:'P',mode:'plan',plan:'careEssential'}:{})});
 let state=defaults(),step=0,remember=false,sending=false;
 function sanitize(raw){
  const next=defaults();
@@ -34,10 +37,10 @@ function sanitize(raw){
  next.extras=Array.isArray(raw.extras)?raw.extras.filter(x=>typeof x==='string'):[];
  next.treatments=Array.isArray(raw.treatments)?raw.treatments.filter(x=>typeof x==='string'):[];
  next.flexibleDate=raw.flexibleDate!==false;
- if(proposalMode){next.mode='guidance';next.porte=next.vehicle==='car'&&['P','M','G','GG'].includes(raw.porte)?raw.porte:next.vehicle==='car'?'P':null;next.proposalIds=Array.isArray(raw.proposalIds)?[...new Set(raw.proposalIds.filter(id=>canSelect(id,next.vehicle)))].slice(0,20):[next.vehicle==='car'?'essential':'motoPremium'];next.extras=[];next.treatments=[];}else if(careMode){next.mode='plan';next.porte=next.vehicle==='car'?'P':null;next.treatments=[];next.extras=[];}else{next.treatments=normalizeTreatments(next);next.extras=normalizeExtras(next);}
+ if(proposalMode){next.mode='guidance';next.porte=next.vehicle==='car'&&['P','M','G','GG'].includes(raw.porte)?raw.porte:next.vehicle==='car'?'P':null;next.vehicleCategory=next.vehicle==='car'?(vehicleCategories.find(x=>x[0]===raw.vehicleCategory&&x[2]===next.porte)?.[0]||vehicleCategories.find(x=>x[2]===next.porte)?.[0]||'hatch'):null;next.proposalIds=Array.isArray(raw.proposalIds)?[...new Set(raw.proposalIds.filter(id=>canSelect(id,next.vehicle)))].slice(0,20):[next.vehicle==='car'?'essential':'motoPremium'];next.extras=[];next.treatments=[];}else if(careMode){next.mode='plan';next.porte=next.vehicle==='car'?'P':null;next.treatments=[];next.extras=[];}else{next.treatments=normalizeTreatments(next);next.extras=normalizeExtras(next);}
  return next;
 }
-try{const saved=readDraft(localStorage,Date.now(),key);if(saved){state=sanitize(saved);remember=true;step=Number.isInteger(saved.draftStep)?Math.max(0,Math.min(4,saved.draftStep)):0;}}catch{}
+try{const saved=demo?null:readDraft(localStorage,Date.now(),key);if(saved){state=sanitize(saved);remember=true;step=Number.isInteger(saved.draftStep)?Math.max(0,Math.min(4,saved.draftStep)):0;}}catch{}
 const params=new URLSearchParams(location.search);
 if(params.get('vehicle')==='moto')state.vehicle='moto';
 if(params.get('vehicle')==='car')state.vehicle='car';
@@ -60,7 +63,7 @@ if(step===4&&validatePreference(state))step=3;
 const resumedStep=step;
 if(holdCatalog){const n=document.createElement('p');n.className='booking-inline-notice';n.setAttribute('role','status');n.textContent='Novas solicitações temporariamente suspensas. Seus pedidos existentes permanecem disponíveis.';form.before(n);}
 $('#remember-draft').checked=remember;
-function persist(){if(!remember)return;try{localStorage.setItem(key,JSON.stringify({...state,draftStep:step,ack:false,rememberLink:false,expiresAt:Date.now()+DRAFT_TTL}));}catch{remember=false;$('#remember-draft').checked=false;window.ff?.toast('Não foi possível guardar o rascunho. Você pode continuar normalmente.');}}
+function persist(){if(demo||!remember)return;try{localStorage.setItem(key,JSON.stringify({...state,draftStep:step,ack:false,rememberLink:false,expiresAt:Date.now()+DRAFT_TTL}));}catch{remember=false;$('#remember-draft').checked=false;window.ff?.toast('Não foi possível guardar o rascunho. Você pode continuar normalmente.');}}
 function tidy(){if(!proposalMode&&!careMode){state.treatments=normalizeTreatments(state);state.extras=normalizeExtras(state);}persist();}
 function icon(type){return type==='car'?'<svg viewBox="0 0 100 50" aria-hidden="true"><path d="M9 32 13 22 26 18 37 9 64 9 80 20 91 24 93 36H8Z M28 18H76 M39 10 34 18 M61 10 67 18 M12 25H23 M83 27H91"/><circle cx="27" cy="36" r="8"/><circle cx="76" cy="36" r="8"/><circle cx="27" cy="36" r="3"/><circle cx="76" cy="36" r="3"/></svg>':'<svg viewBox="0 0 100 50" aria-hidden="true"><circle cx="23" cy="35" r="11"/><circle cx="79" cy="35" r="11"/><path d="m23 35 16-22h13l13 8-20 14H23l26-1-10-18 M52 13 61 8 72 8 79 35 M70 8 69 3H60 M28 12h19 M36 18 49 22 64 20"/></svg>';}
 function heading(title,lead){return '<h2 class="wizard-title" tabindex="-1">'+title+'</h2><p class="wizard-lead">'+lead+'</p>';}
@@ -75,7 +78,7 @@ function quoteBlock(selection=state){
  const guidance=!quote.hasBase?'<p>O orçamento completo será definido após escolher o cuidado principal com Mateus.</p>':'';
  return '<aside class="quote-box" aria-label="Seu orçamento"><h3>Prévia do orçamento</h3><dl>'+details+credit+'</dl><div class="quote-total"><span>'+label+'</span><strong>'+money(quote.total)+'</strong></div>'+planNote+guidance+(quote.requiresReview?'<p class="booking-inline-notice">Valor inicial sujeito à avaliação; não é reserva nem cobrança.</p>'+ (quote.included?.length?'<p>Já contemplado: '+esc(quote.included.map(x=>x.label).join(', '))+'</p>':'')+(quote.reviewReasons?.length>1?'<ul>'+quote.reviewReasons.slice(1).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''):'')+'</aside>';
 }
-function stepVehicle(){return heading('Seu veículo, nosso ponto de partida.','Conte qual carro ou moto vai receber o cuidado.')+'<div class="vehicle-options" role="group" aria-label="Tipo de veículo">'+['car','moto'].map(type=>'<button class="choice-card '+(state.vehicle===type?'selected':'')+'" type="button" data-action="vehicle" data-value="'+type+'" aria-pressed="'+(state.vehicle===type)+'"><span class="choice-icon">'+icon(type)+'</span><h3>'+(type==='car'?'Meu carro':'Minha moto')+'</h3></button>').join('')+'</div><label class="field"><span>Qual é a marca e o modelo? *</span><input name="model" autocomplete="off" maxlength="80" placeholder="'+(state.vehicle==='car'?'Ex.: Honda Civic 2020':'Ex.: Honda CB 500 2022')+'" value="'+esc(state.model)+'" required><small>O ano é opcional. A placa será cadastrada por Mateus quando o veículo chegar.</small></label>'+ (proposalMode&&state.vehicle==='car'?'<label class="field"><span>Porte do veículo *</span><select name="porte">'+[['P','P — compacto'],['M','M — médio'],['G','G — SUV'],['GG','GG — grande']].map(([v,l])=>'<option value="'+v+'" '+(state.porte===v?'selected':'')+'>'+l+'</option>').join('')+'</select><small>Confirmação do porte e condição na avaliação.</small></label>':'');
+function stepVehicle(){return heading('Seu veículo, nosso ponto de partida.','Conte qual carro ou moto vai receber o cuidado.')+'<div class="vehicle-options" role="group" aria-label="Tipo de veículo">'+['car','moto'].map(type=>'<button class="choice-card '+(state.vehicle===type?'selected':'')+'" type="button" data-action="vehicle" data-value="'+type+'" aria-pressed="'+(state.vehicle===type)+'"><span class="choice-icon">'+icon(type)+'</span><h3>'+(type==='car'?'Meu carro':'Minha moto')+'</h3></button>').join('')+'</div><label class="field"><span>Qual é a marca e o modelo? *</span><input name="model" autocomplete="off" maxlength="80" placeholder="'+(state.vehicle==='car'?'Ex.: Honda Civic 2020':'Ex.: Honda CB 500 2022')+'" value="'+esc(state.model)+'" required><small>O ano é opcional. A placa será cadastrada por Mateus quando o veículo chegar.</small></label>'+ (proposalMode&&state.vehicle==='car'?'<fieldset class="ff-vehicle-categories"><legend>Categoria do veículo *</legend><div class="ff-category-grid">'+vehicleCategories.map(([id,label,porte])=>'<button class="ff-category-button '+(state.vehicleCategory===id?'selected':'')+'" type="button" data-action="category" data-value="'+id+'" aria-pressed="'+(state.vehicleCategory===id)+'">'+label+'</button>').join('')+'</div><small>Valores de referência por categoria. O modelo e a condição serão conferidos antes de confirmar o orçamento.</small></fieldset>':'');
 }
 function proposalChoices(primary){
  const selected=state.proposalIds||[],covered=coveredIds(selected);
@@ -91,7 +94,7 @@ function proposalChoices(primary){
  }).join('')+'</div></section>';
  }).join('');
 }
-function proposalCare(){return heading('Escolha o cuidado certo.',liveCatalog?'Detalhamento, proteção e conservação. Valores estimados, sujeitos à avaliação.':'Catálogo Fine Form 10/10 em homologação. Valores estimados, sujeitos à avaliação.')+proposalChoices(true)+'<p class="booking-inline-notice">Care 2.0 disponível para porte P e motos. PPF em breve, sem contratação.</p><a class="text-link" href="./?care=10-10&plan=careEssential">Conhecer Care 2.0 ↗</a>';}
+function proposalCare(){return heading('Escolha o cuidado certo.',liveCatalog?'Escolha o serviço principal. Valores de referência.':'Catálogo Fine Form 10/10 em homologação. Valores estimados, sujeitos à avaliação.')+proposalChoices(true)+'<p class="booking-inline-notice">Care 2.0 disponível para veículos elegíveis e motos.</p><a class="text-link" href="./?care=10-10&plan=careEssential">Conhecer Care 2.0 ↗</a>';}
 function proposalDetails(){return heading('Personalize seu cuidado.','Selecione tratamentos complementares. O orçamento identifica inclusões e combinações que precisam de avaliação.')+proposalChoices(false);}
 function stepCare(){
  if(proposalMode)return proposalCare();
@@ -134,7 +137,7 @@ function stepPreference(){
 function interest(){if(careMode)return (findPlan(state.plan)?.name||'Care')+' · 2.0';if(proposalMode)return (state.proposalIds||[]).map(id=>CATALOG[id]?.label).filter(Boolean).join(', ');return state.mode==='plan'?findPlan(state.plan)?.name||'Care mensal':state.mode==='guidance'?'Orientação com Mateus':findService(state.service)?.label||'A combinar';}
 function stepContact(){
  let html=heading('Seu pedido, do seu jeito.','Confira os dados, envie o pedido e acompanhe pelo link privado.');
- html+='<dl class="review-list"><div><dt>VEÍCULO<button type="button" class="review-edit" data-review-step="0" aria-label="Editar veículo">Editar</button></dt><dd>'+esc(state.model)+' · '+(state.vehicle==='car'?'Carro'+(proposalMode?' · Porte '+esc(state.porte):''):'Moto')+'</dd></div><div><dt>INTERESSE<button type="button" class="review-edit" data-review-step="1" aria-label="Editar cuidado">Editar</button></dt><dd>'+esc(interest())+'</dd></div><div><dt>PREFERÊNCIA<button type="button" class="review-edit" data-review-step="3" aria-label="Editar data e horário">Editar</button></dt><dd>'+(state.date?esc(state.date.split('-').reverse().join('/')):'Data a combinar')+' · '+(state.time?esc(state.time):'Horário a combinar')+'</dd></div><div><dt>CUIDADOS ADICIONAIS<button type="button" class="review-edit" data-review-step="2" aria-label="Editar adicionais">Editar</button></dt><dd>'+esc((proposalMode?(state.proposalIds||[]).slice(1).map(id=>CATALOG[id].label):[...normalizeExtras(state).map(id=>extras.find(x=>x.id===id).label),...normalizeTreatments(state).map(id=>findService(id).label)]).join(', ')||'Vamos definir pela conversa')+'</dd></div></dl>';
+ html+='<dl class="review-list"><div><dt>VEÍCULO<button type="button" class="review-edit" data-review-step="0" aria-label="Editar veículo">Editar</button></dt><dd>'+esc(state.model)+' · '+(state.vehicle==='car'?'Carro'+(proposalMode?' · '+esc(categoryLabel(state.vehicleCategory,state.porte)):''):'Moto')+'</dd></div><div><dt>INTERESSE<button type="button" class="review-edit" data-review-step="1" aria-label="Editar cuidado">Editar</button></dt><dd>'+esc(interest())+'</dd></div><div><dt>PREFERÊNCIA<button type="button" class="review-edit" data-review-step="3" aria-label="Editar data e horário">Editar</button></dt><dd>'+(state.date?esc(state.date.split('-').reverse().join('/')):'Data a combinar')+' · '+(state.time?esc(state.time):'Horário a combinar')+'</dd></div><div><dt>CUIDADOS ADICIONAIS<button type="button" class="review-edit" data-review-step="2" aria-label="Editar adicionais">Editar</button></dt><dd>'+esc((proposalMode?(state.proposalIds||[]).slice(1).map(id=>CATALOG[id].label):[...normalizeExtras(state).map(id=>extras.find(x=>x.id===id).label),...normalizeTreatments(state).map(id=>findService(id).label)]).join(', ')||'Vamos definir pela conversa')+'</dd></div></dl>';
  html+='<label class="field"><span>Como podemos chamar você? *</span><input name="name" autocomplete="given-name" maxlength="80" value="'+esc(state.name)+'" placeholder="Seu nome" required></label><label class="field"><span>Seu WhatsApp com DDD *</span><input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="'+esc(state.phone)+'" placeholder="(11) 99999-9999" required></label><label class="field"><span>Quer contar mais alguma coisa?</span><textarea name="notes" maxlength="600" placeholder="Ex.: manchas no banco, marcas na pintura, uma viagem chegando…">'+esc(state.notes)+'</textarea><small>Até 600 caracteres. Não inclua dados sensíveis.</small></label><label class="check-line"><input type="checkbox" name="ack" '+(state.ack?'checked':'')+' required><span>Entendo que este é um pedido de orçamento, sem reserva ou cobrança automática.</span></label>';
  html+='<label class="check-line"><input type="checkbox" name="rememberLink" '+(state.rememberLink?'checked':'')+'><span>Salvar o link privado neste aparelho por até 90 dias (opcional).</span></label>';
  
@@ -152,11 +155,11 @@ function updateProgress(sent=false){
 }
 $('#step-nav').addEventListener('click',event=>{const button=event.target.closest('[data-go-step]');if(sending||!button||button.disabled)return;const target=Number(button.dataset.goStep);if(target<step){step=target;render(true);}});
 function render(focus=false){
- content.innerHTML=renderers[step]()+ (step>=1?quoteBlock():'');$('#step-count').textContent='ETAPA 0'+(step+1)+' / 05';
+ if(demo){state.name='Cliente Demonstração';state.phone='11900000000';state.notes='';if(!state.model)state.model='Veículo de teste';}content.innerHTML=renderers[step]()+ (step>=1?quoteBlock():'');if(demo){for(const field of content.querySelectorAll('[name="name"],[name="phone"],[name="notes"],[name="model"]'))field.readOnly=true;}$('#step-count').textContent='ETAPA 0'+(step+1)+' / 05';
  updateProgress();persist();
  $('#previous-step').hidden=step===0;$('#next-step').innerHTML=step===4?'Enviar pedido <span>↗</span>':(step===2?'Continuar para data <span>→</span>':step===3?'Revisar pedido <span>→</span>':'Continuar <span>→</span>');
  $('#form-error').textContent='';
- if(focus){content.querySelector('h2').focus({preventScroll:true});if(innerWidth<760)document.querySelector('.booking-panel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});}
+ if(focus){content.querySelector('h2').focus({preventScroll:true});if(innerWidth<760)document.querySelector('.booking-panel').scrollIntoView({behavior:'auto',block:'start'});}
 }
 content.addEventListener('click',event=>{
  const edit=event.target.closest('[data-review-step]');if(edit&&!sending){step=Number(edit.dataset.reviewStep);render(true);return;}
@@ -166,7 +169,8 @@ content.addEventListener('click',event=>{
   if(state.vehicle!==value){state.vehicle=value;state.service=value==='moto'?'motoPremium':'essential';state.plan=value==='moto'?'careMoto':'careEssential';state.extras=[];state.treatments=[];state.goals=state.goals.filter(g=>value==='car'||g!=='Interior');}
  }
  if(careMode&&action==='vehicle')state.porte=state.vehicle==='car'?'P':null;
- if(proposalMode&&action==='vehicle'){state.porte=state.vehicle==='car'?'P':null;state.proposalIds=[state.vehicle==='car'?'essential':'motoPremium'];}
+ if(proposalMode&&action==='vehicle'){state.porte=state.vehicle==='car'?'P':null;state.vehicleCategory=state.vehicle==='car'?'hatch':null;state.proposalIds=[state.vehicle==='car'?'essential':'motoPremium'];}
+ if(proposalMode&&action==='category'){const category=vehicleCategories.find(x=>x[0]===value);if(category){state.vehicleCategory=category[0];state.porte=category[2];}}
  if(proposalMode&&action==='proposal-primary'&&canSelect(value,state.vehicle))state.proposalIds=[value];
  if(action==='mode'){state.mode=value;if(value==='plan'&&!plans.some(p=>p.id===state.plan&&p.vehicle===state.vehicle))state.plan=state.vehicle==='car'?'careEssential':'careMoto';}
  if(action==='service')state.service=value;
@@ -208,7 +212,7 @@ form.addEventListener('submit',async event=>{
   if(!state.ack)return error('Confirme que o pedido depende de uma conversa com Mateus.','ack');
   tidy();sending=true;form.inert=true;$('#reset-draft').disabled=true;$('#next-step').disabled=true;$('#next-step').textContent='Enviando…';
   const journey=startQuoteJourney();
-  try{const payload={...state,privacyVersion:PRIVACY_VERSION,website:content.querySelector('[name="website"]')?.value||''};const token=submissionToken(payload);const {quote}=await api('/api/quotes',{method:'POST',body:{...payload,submissionToken:token}});saveBookmark(quote.id,token,quote.reference,{remember:state.rememberLink});showResult(quote,token);clearPendingSubmission();journey.complete(quote,$('#ff-digital-receipt'));}
+  try{const payload={...state,privacyVersion:PRIVACY_VERSION,website:content.querySelector('[name="website"]')?.value||''};const token=submissionToken(payload);const {quote}=await api('/api/quotes',{method:'POST',body:{...payload,submissionToken:token}});if(!demo)saveBookmark(quote.id,token,quote.reference,{remember:state.rememberLink});showResult(quote,token);clearPendingSubmission();journey.complete(quote,$('#ff-digital-receipt'));}
   catch(e){error(e.message);journey.fail(e.message,()=>form.requestSubmit());}
   finally{sending=false;form.inert=false;$('#reset-draft').disabled=false;$('#next-step').disabled=false;$('#next-step').innerHTML='Enviar pedido <span>↗</span>';}
   return;
@@ -242,7 +246,7 @@ function showResult(quote,token){
   '<button class="text-link" type="button" id="share-summary">Compartilhar solicitação ↗</button>'+
   '<button class="text-link" type="button" id="edit-summary">Preparar outro pedido</button></div></div></details>'+
   '';
- mountCustomerNotice(document.getElementById('booking-customer-notice'),quote,token).catch(()=>{});
+ if(!demo)mountCustomerNotice(document.getElementById('booking-customer-notice'),quote,token).catch(()=>{});else{result.insertAdjacentHTML('afterbegin','<p class="booking-inline-notice">Pedido fictício de demonstração. Nada foi enviado à empresa.</p>');}
  $('.summary-pre').textContent=summary;
  $('#copy-tracking').addEventListener('click',()=>copyText(link).then(()=>window.ff?.toast('Link copiado.')).catch(e=>window.ff?.toast(e.message)));
  $('#download-receipt').addEventListener('click',()=>downloadDigitalReceipt(quote,link));
@@ -252,6 +256,7 @@ function showResult(quote,token){
  $('#copy-summary').addEventListener('click',()=>copy(summary));
  $('#download-summary').addEventListener('click',()=>download(summary));
  $('#edit-summary').addEventListener('click',()=>{document.body.classList.remove('is-booking-complete');result.hidden=true;form.hidden=false;document.querySelector('.save-draft').hidden=false;state=defaults();step=0;try{sessionStorage.removeItem('ff-pending-submission');}catch{}render(true);});
+ if(demo){result.querySelector('.result-tools')?.setAttribute('hidden','');}
  $('#share-summary').addEventListener('click',async()=>{
   if(!navigator.share){download(summary);return;}
   try{await navigator.share({title:'Meu cuidado — Fine Form',text:summary});}

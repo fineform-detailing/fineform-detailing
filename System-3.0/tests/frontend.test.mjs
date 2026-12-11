@@ -379,7 +379,7 @@ test('rascunho incompleto não pula veículo e erro fica associado ao campo',asy
 
 test('assistente 10/10 usa porte, mostra inclusões e envia solicitação com subtotal estimado',async()=>{
  const w=await open('atendimento','booking','http://localhost/atendimento/?catalog=10-10&vehicle=car&service=premium');
- input(w,'model','Civic teste 10/10');input(w,'porte','M');submit(w,'care-form');
+ input(w,'model','Civic teste 10/10');w.document.querySelector('[data-action="category"][data-value="sedan"]').click();submit(w,'care-form');
  assert.equal(w.document.querySelector('[data-action="proposal-primary"][data-value="premium"]').getAttribute('aria-pressed'),'true');
  assert.match(w.document.querySelector('.quote-box').textContent,/449/);
  assert.equal(w.document.querySelector('[data-action="proposal-primary"][data-value="polishMedium"]'),null);
@@ -395,7 +395,7 @@ test('assistente 10/10 usa porte, mostra inclusões e envia solicitação com su
  assert.match(w.document.getElementById('summary-result').textContent,/628/);
  const url=new URL(w.document.querySelector('.tracking-link').href),id=url.searchParams.get('id'),cap=new URLSearchParams(url.hash.slice(1)).get('t');
  const saved=await request('/api/quotes/'+id,null,null,cap);
- assert.equal(saved.data.quote.budget.total,628);assert.equal(saved.data.quote.selection.porte,'M');assert.equal(saved.data.quote.budget.requiresReview,true);
+ assert.equal(saved.data.quote.budget.total,628);assert.equal(saved.data.quote.selection.porte,'M');assert.equal(saved.data.quote.selection.vehicleCategory,'sedan');assert.equal(saved.data.quote.budget.requiresReview,true);
  closeWindow(w);
 });
 test('10/10 não sobrescreve rascunho legado e não oferece PPF por URL direta',async()=>{

@@ -54,7 +54,7 @@ function watchContent(){
  if(document.body.dataset.page!=='home')return;
  const candidates=$$(revealSelector).filter(element=>!element.dataset.revealState).map(element=>({element,rect:element.getBoundingClientRect()}));
  candidates.forEach(({element,rect})=>{
-  if(!enabled()||!observer||rect.bottom<0){element.dataset.revealState='visible';return;}
+  if(!enabled()||!observer||!desktop.matches||rect.bottom<0){element.dataset.revealState='visible';return;}
   if(element.matches('.service-row,.treatment-item,.extra-item,.faq-list>details,.review-card'))element.dataset.revealKind='card';
   else if(element.matches('.care-stage'))element.dataset.revealKind='image';
   const siblings=[...element.parentElement.children],index=siblings.indexOf(element);

@@ -58,7 +58,7 @@ export function validateProposalSelection(raw,now=new Date()){
  if(!Array.isArray(ids)||ids.length<1||ids.length>20||ids.some(id=>typeof id!=='string'||!selectable(id,raw.vehicle)))fail(400,'Escolha cuidados disponíveis para este veículo.');
  if(raw.vehicle==='car'&&!['P','M','G','GG'].includes(raw.porte)||raw.vehicle==='moto'&&raw.porte!=null)fail(400,'Escolha um porte válido.');
  const {state}=validateSelection({...raw,mode:'guidance',service:undefined,plan:undefined,treatments:[],extras:[]},now);
- state.catalogVersion=VERSION;state.porte=state.vehicle==='car'?raw.porte:null;state.proposalIds=[...new Set(ids)].sort();
+ state.catalogVersion=VERSION;state.porte=state.vehicle==='car'?raw.porte:null;state.proposalIds=[...new Set(ids)].sort();const categoryPorte={hatch:'P',sedan:'M',suv:'G',esportivo:'M',picape:'GG'};if(raw.vehicleCategory!=null){if(state.vehicle!=='car'||!Object.hasOwn(categoryPorte,raw.vehicleCategory)||categoryPorte[raw.vehicleCategory]!==state.porte)fail(400,'Categoria incompatível com o veículo.');state.vehicleCategory=raw.vehicleCategory;}
  try{return {state,budget:proposalBudget(state)};}catch(e){if(e instanceof RangeError)fail(400,e.message);throw e;}
 }
 export function cycleView(cycle,visits,today=todaySP()){

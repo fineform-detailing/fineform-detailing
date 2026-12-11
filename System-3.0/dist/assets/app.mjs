@@ -46,13 +46,14 @@ $$('.nav-links a').forEach(a=>{if(!a.hash&&new URL(a.href).pathname===location.p
 const dialogs=$('#shared-dialogs');
 if(dialogs)dialogs.innerHTML='<dialog id="content-dialog" class="dialog" aria-labelledby="dialog-title"><button class="dialog-close" aria-label="Fechar">×</button><div id="dialog-content"></div></dialog>';
 const dialog=$('#content-dialog');
-function showDialog(html){if(!dialog)return;$('#dialog-content').innerHTML=html;if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');}
+function showDialog(html){if(!dialog)return;$('#dialog-content').innerHTML=html;if(!dialog.open){if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');}dialog.scrollTop=0;$('#dialog-content').scrollTop=0;$('.dialog-close')?.focus({preventScroll:true});}
 function closeDialog(){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}
 $('.dialog-close')?.addEventListener('click',closeDialog);
 dialog?.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDialog();}});
 let toastTimer;
 function toast(message){const t=$('#toast');if(!t)return;t.textContent=message;t.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('visible'),4500);}
 function contact(text='Olá, Mateus! Quero descobrir o cuidado indicado para meu veículo na Fine Form. Pode me orientar sobre as opções e a disponibilidade?'){
+ if(document.querySelector('meta[name="ff-demo"]')){toast('Demonstração: nenhum contato real será enviado.');return false;}
  const route=preferredContact(cfg);
  if(route.kind==='email'){window.open(emailMessage(cfg,text),'_self');toast('Revise o e-mail e envie pelo seu aplicativo.');return true;}
  if(route.kind==='unavailable'){
@@ -61,7 +62,7 @@ function contact(text='Olá, Mateus! Quero descobrir o cuidado indicado para meu
  window.open(whatsappMessage(cfg,text),'_blank','noopener,noreferrer');
  toast('Revise a mensagem e toque em enviar no WhatsApp.');return true;
 }
-function emailContact(text){const url=emailMessage(cfg,text);if(!url)return false;window.open(url,'_self');toast('Revise o e-mail e envie pelo seu aplicativo.');return true;}
+function emailContact(text){if(document.querySelector('meta[name="ff-demo"]')){toast('Demonstração: nenhum contato real será enviado.');return false;}const url=emailMessage(cfg,text);if(!url)return false;window.open(url,'_self');toast('Revise o e-mail e envie pelo seu aplicativo.');return true;}
 window.ff={toast,contact,emailContact,config:cfg,escape,root,contactRoute:preferredContact(cfg)};
 document.addEventListener('click',e=>{
  const contactButton=e.target.closest('[data-contact]');if(contactButton){e.preventDefault();contact();}
@@ -88,24 +89,24 @@ let menuVehicle='car',menuAnimation=null;
 const menuMotionAllowed=()=>window.ffMotion?.enabled?.()??!matchMedia('(prefers-reduced-motion: reduce)').matches;
 window.addEventListener('ff:motion',event=>{if(!event.detail.enabled){menuAnimation?.cancel();menuAnimation=null;}});
 function openProposal(id){
- const s=CATALOG[id];if(!Object.hasOwn(CATALOG,id)||!s)return;
- const list=(s.scope||[]).map(item=>'<li>'+escape(item)+'</li>').join('');
+ const s=CATALOG[id];if(!Object.hasOwn(CATALOG,id)||!s||s.status!=='proposed')return;
+ const list=(id==='premium'?['Lavagem técnica, rodas, frestas e secagem.','Interior: aspiração e limpeza superficial de bancos, teto, cintos e acabamentos.','Cera duradoura, proteção de vidros e plásticos; couro compatível.','Inspeção final, aroma opcional e brinde.']:(s.scope||[])).map(item=>'<li>'+escape(item)+'</li>').join('');
  const available=!holdCatalog&&s.status!=='future'&&s.priceCents!==null&&(!liveCatalog||s.status==='proposed');
- showDialog('<p class="eyebrow dark">'+(liveCatalog?'CUIDADO FINE FORM':holdCatalog?'SOLICITAÇÕES TEMPORARIAMENTE SUSPENSAS':'CATÁLOGO EM HOMOLOGAÇÃO')+'</p><h2 id="dialog-title">'+escape(s.label)+'</h2><p>'+escape(descriptions[id])+'</p>'+(list?'<ul>'+list+'</ul>':'')+(available?'<p>Valores iniciais sujeitos à avaliação.</p><a class="button dark-button" href="'+root+'atendimento/?catalog='+PREVIEW_PARAM+'&vehicle='+menuVehicle+'&service='+encodeURIComponent(id)+'">Solicitar avaliação ↗</a>':'<p>'+(holdCatalog?'Novas solicitações temporariamente suspensas.': 'Em breve, após capacitação ou validação técnica. Não disponível para contratação.')+'</p>'));
+ showDialog('<p class="eyebrow dark">'+(liveCatalog?'CUIDADO FINE FORM':holdCatalog?'SOLICITAÇÕES TEMPORARIAMENTE SUSPENSAS':'CATÁLOGO EM HOMOLOGAÇÃO')+'</p><h2 id="dialog-title">'+escape(s.label)+'</h2><p>'+escape(descriptions[id])+'</p>'+(list?'<ul>'+list+'</ul>':'')+(id==='premium'?'<p class="ff-scope-note">Não inclui extração profunda, polimento ou vitrificação.</p>':'')+(available?'<p>Valores iniciais sujeitos à avaliação.</p><a class="button dark-button" href="'+root+'atendimento/?catalog='+PREVIEW_PARAM+'&vehicle='+menuVehicle+'&service='+encodeURIComponent(id)+'">Solicitar avaliação ↗</a>':'<p>'+(holdCatalog?'Novas solicitações temporariamente suspensas.': 'Em breve, após capacitação ou validação técnica. Não disponível para contratação.')+'</p>'));
 }
 function renderPreviewMenu(vehicle,grid){
- const rows=listFor(vehicle,{includeFuture:true});
- const cards=(items)=>items.map((s,i)=>'<article class="service-row '+(s.id==='premium'?'service-featured':'')+'"><span class="menu-number">'+String(i+1).padStart(2,'0')+'</span><div class="menu-row-copy"><h3>'+escape(s.label)+'</h3><p class="service-positioning">'+escape(groupLabels[s.group])+'</p><p>'+escape(descriptions[s.id])+'</p></div><div class="menu-row-price"><small>'+ (s.priceCents===null||liveCatalog&&s.status==='validation'?'STATUS':'A PARTIR DE')+'</small><strong>'+(s.priceCents===null||liveCatalog&&s.status==='validation'?(s.status==='future'?'Em breve':'Sob validação'):money(proposalPrice(s.id,vehicle)))+'</strong></div><button class="service-open" type="button" data-proposal-service="'+s.id+'" aria-label="Ver detalhes de '+escape(s.label)+'"><span>Ver detalhes</span><b aria-hidden="true">↗</b></button></article>').join('');
- grid.innerHTML='<p class="booking-inline-notice">'+(holdCatalog?'Novas solicitações temporariamente suspensas. Consulte seus pedidos existentes.':liveCatalog?'Fine Form · Detalhamento, proteção e conservação. Preços iniciais, sujeitos à avaliação.':'Fine Form 10/10 — catálogo em homologação. Preços iniciais, sujeitos à avaliação. <a href="'+root+'#cuidados">Ver catálogo vigente ↗</a>')+'</p>'+cards(rows.filter(s=>s.group==='wash'));
+ const rows=listFor(vehicle);grid.classList.add('ff-new-catalog');
+ const cards=(items)=>items.map((s,i)=>'<article class="service-row '+(s.id==='premium'?'service-featured':'')+'"><span class="menu-number">'+String(i+1).padStart(2,'0')+'</span><div class="menu-row-copy"><h3>'+escape(s.label)+'</h3><p>'+escape(descriptions[s.id])+'</p></div><div class="menu-row-price"><small>'+ (s.priceCents===null||liveCatalog&&s.status==='validation'?'STATUS':'A PARTIR DE')+'</small><strong>'+(s.priceCents===null||liveCatalog&&s.status==='validation'?(s.status==='future'?'Em breve':'Sob validação'):money(proposalPrice(s.id,vehicle)))+'</strong></div><button class="service-open" type="button" data-proposal-service="'+s.id+'" aria-label="Ver detalhes de '+escape(s.label)+'"><span>Ver detalhes</span><b aria-hidden="true">↗</b></button></article>').join('');
+ grid.innerHTML=(holdCatalog?'<p class="booking-inline-notice">Novas solicitações temporariamente suspensas. Consulte seus pedidos existentes.</p>':'')+cards(rows.filter(s=>s.group==='wash'));
  const treatments=$('#paint-treatments');if(treatments)treatments.hidden=true;
- const extraMenu=$('#extra-menu');if(extraMenu)extraMenu.innerHTML=Object.entries(groupLabels).filter(([group])=>group!=='wash').map(([group,label])=>{const entries=rows.filter(s=>s.group===group);return entries.length?'<section aria-label="'+escape(label)+'"><h3>'+escape(label)+'</h3>'+cards(entries)+'</section>':'';}).join('');
+ const extraMenu=$('#extra-menu');if(extraMenu){extraMenu.classList.add('ff-new-catalog');extraMenu.innerHTML=Object.entries(groupLabels).filter(([group])=>group!=='wash').map(([group,label])=>{const entries=rows.filter(s=>s.group===group);return entries.length?'<section class="ff-treatment-group" aria-label="'+escape(label)+'"><h3>'+escape(label)+'</h3><div class="ff-treatment-cards">'+cards(entries)+'</div></section>':'';}).join('');}
  $$('[data-menu-vehicle]').forEach(b=>{b.classList.toggle('active',b.dataset.menuVehicle===vehicle);b.setAttribute('aria-pressed',String(b.dataset.menuVehicle===vehicle));});
  const selector=$('.menu-tabs .segmented');if(selector)selector.dataset.vehicle=vehicle;
  menuVehicle=vehicle;window.dispatchEvent(new CustomEvent('ff:menu',{detail:{vehicle}}));
 }
 function renderMenu(vehicle='car',slide=false){
  const grid=$('#service-grid');if(!grid)return;
- if(previewCatalog){renderPreviewMenu(vehicle,grid);return;}
+ if(previewCatalog){if(grid.children.length&&menuVehicle===vehicle)return;renderPreviewMenu(vehicle,grid);if(slide&&menuMotionAllowed()&&grid.animate){menuAnimation?.cancel();menuAnimation=grid.animate([{opacity:.72,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],{duration:180,easing:'ease-out'});}return;}
  if(vehicle===menuVehicle&&grid.children.length)return;
  menuAnimation?.cancel();menuAnimation=null;
  const ids=vehicle==='car'?['essential','premium']:['motoPremium'];

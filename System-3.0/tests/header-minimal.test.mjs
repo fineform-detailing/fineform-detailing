@@ -2,19 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
-test('o header tem apenas logotipo sem fundo e menu com acessibilidade',()=>{
+test('o cabeçalho centraliza a marca original entre o menu e as notificações',()=>{
  const app=read('../dist/assets/app.mjs');
  const css=read('../dist/assets/studio.css');
- const logo=read('../dist/assets/logo-transparent.svg');
+ const logo=readFileSync(new URL('../dist/assets/fine-form-header.png',import.meta.url));
  assert.match(app,/class="brand ff-header-mark"/);
- assert.match(app,/logo-transparent\.svg/);
+ assert.match(app,/fine-form-header\.png/);
  assert.doesNotMatch(app,/class="brand-title">FINE FORM/);
  assert.match(app,/class="ff-header-menu"/);
  assert.match(app,/aria-expanded="false" aria-controls="main-nav"/);
- assert.match(css,/body\[data-design=kinetic\] \.site-header\{/);
+ assert.match(css,/grid-template-columns:1fr auto 1fr/);
+ assert.match(app,/aria-controls="ff-notifications" aria-label="Notificações"/);
+ assert.match(app,/class="ff-header-alerts"/);
  assert.match(css,/background:transparent;border:0;border-radius:0/);
  assert.match(css,/\.nav-links\.open\{display:flex\}/);
- assert.match(logo,/mask-type:luminance/);
+ assert.equal(logo.readUInt32BE(16),384);
+ assert.equal(logo.readUInt32BE(20),81);
 });
 test('Logo mantém o header separado e a transição branca',()=>{
  const css=read('../src/intro/intro.css');

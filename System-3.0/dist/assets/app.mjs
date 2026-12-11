@@ -18,10 +18,123 @@ const $$=(s,scope=document)=>[...scope.querySelectorAll(s)];
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const socialIcons={whatsapp:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18 3 21l5-1a9 9 0 1 0-3-2Z"/><path d="M9 7c-2 3 2 7 5 8l2-2-2-1-1 1c-2-1-3-2-3-4l1-1-2-1Z"/></svg>',instagram:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><circle class="icon-dot" cx="17" cy="7" r="1"/></svg>',tiktok:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v12a4 4 0 1 1-4-4M14 4c1 3 3 4 6 4"/></svg>',email:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>'};
 function socialMarkup(){return socialContacts(cfg).map(s=>'<a class="social-link" data-social="'+s.key+'" href="'+escape(s.url)+'"'+(s.key!=='email'?' target="_blank" rel="noopener noreferrer"':'')+'>'+socialIcons[s.key]+'<span>'+s.label+'</span></a>').join('');}
-const brand='<a class="brand ff-header-mark" href="'+root+'" aria-label="Fine Form, página inicial"><img src="'+root+'assets/logo-transparent.svg" width="44" height="44" alt="" decoding="async"></a>';
 const header=$('[data-header]');
 mountHeaderGlass(header);
-if(header)header.innerHTML='<div class="ff-header-menu"><button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Abrir menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><nav class="nav-links" id="main-nav" aria-label="Navegação principal"><a href="'+root+'#cuidados">Cuidados</a><a href="'+root+'#care">Planos</a><a href="'+root+'#horarios">Horários</a><a href="'+root+'#avaliacoes">Avaliações</a><a href="'+root+'acompanhar/">Meus pedidos</a><a href="'+root+'atendimento/">Pedir orçamento</a></nav></div>'+brand;
+if(header) mountCustomerHeader(header);
+
+function mountCustomerHeader(host){
+ const home=document.body.dataset.page==='home';
+ const section=home?'':root;
+ host.classList.add('ff-topbar');
+ host.innerHTML=`<div class="ff-header-menu">
+  <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Abrir menu">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+    <path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M4 17.5h16"/>
+   </svg>
+  </button>
+  <nav class="nav-links" id="main-nav" aria-label="Navegação principal" hidden>
+   <a href="${section}#cuidados">Cuidados</a><a href="${section}#care">Planos</a>
+   <a href="${section}#horarios">Horários</a><a href="${section}#avaliacoes">Avaliações</a>
+   <a href="${root}acompanhar/">Meus pedidos</a><a href="${root}atendimento/">Pedir orçamento</a>
+  </nav>
+ </div>
+ <a class="brand ff-header-mark" href="${home?'#conteudo':root}" aria-label="Fine Form, página inicial">
+  <img src="${root}assets/fine-form-header.png" width="384" height="81" alt="" decoding="async">
+ </a>
+ <div class="ff-header-alerts">
+  <button type="button" class="ff-bell" aria-expanded="false" aria-controls="ff-notifications" aria-label="Notificações">
+   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M10.45 3.42a1.55 1.55 0 0 1 3.1 0C17 4.13 19 6.93 19 10.54v1.09c0 1.75.54 2.82 1.63 4.1.95 1.11.23 2.77-1.35 2.77H4.72c-1.58 0-2.3-1.66-1.35-2.77C4.46 14.45 5 13.38 5 11.63v-1.09c0-3.61 2-6.41 5.45-7.12ZM9.15 20h5.7a3.01 3.01 0 0 1-5.7 0Z"/>
+   </svg>
+  </button>
+  <section id="ff-notifications" aria-label="Notificações" hidden>
+   <h2>Notificações</h2>
+   <p role="status"></p>
+   <a class="ff-order-link" href="${root}acompanhar/">Meus pedidos</a>
+  </section>
+ </div>`;
+ const menu=$('.nav-toggle',host), bell=$('.ff-bell',host);
+ const notices=$('#ff-notifications',host);
+ const message=$('[role="status"]',notices), link=$('a',notices);
+ let active=null, request;
+ function resetNotices(){
+  request?.abort();
+  request=null;
+  link.href=root+'acompanhar/';
+  link.textContent='Meus pedidos';
+  message.textContent='';
+ }
+ async function loadNotice(signal){
+  const demo=!!$('meta[name="ff-demo"]');
+  message.textContent='Buscando atualizações…';
+  try{
+   let latest;
+   if(demo){
+    const saved=JSON.parse(sessionStorage.getItem('ff-demo-order-v1')||'null');
+    if(saved?.quote?.id && saved.token)latest={id:saved.quote.id,token:saved.token};
+   }else{
+    const {readOrders}=await import('./privacy-storage.mjs');
+    if(signal.aborted)return;
+    latest=readOrders(localStorage)[0];
+   }
+   if(!latest){
+    message.textContent='Nenhum pedido salvo neste aparelho. Abra o link do seu pedido para acompanhar as novidades.';
+    return;
+   }
+   const {api,trackingUrl,statusLabel}=await import('./system.mjs');
+   if(signal.aborted)return;
+   const {quote}=await api('/api/quotes/'+encodeURIComponent(latest.id),{token:latest.token,signal});
+   if(signal.aborted)return;
+   message.textContent=(demo?'Pedido de demonstração':'Último pedido')+' · '+(statusLabel[quote.status]||'Consulte o acompanhamento');
+   link.href=trackingUrl(latest.id,latest.token);
+   link.textContent='Acompanhar pedido';
+  }catch{
+   if(!signal.aborted)message.textContent='Não foi possível consultar as atualizações agora. Tente novamente mais tarde.';
+  }
+ }
+ function close(restore=false){
+  if(!active)return;
+  const last=active;
+  active=null;
+  const panel=document.getElementById(last.getAttribute('aria-controls'));
+  panel.hidden=true;
+  panel.classList.remove('open');
+  last.setAttribute('aria-expanded','false');
+  if(last===menu)menu.setAttribute('aria-label','Abrir menu');
+  else resetNotices();
+  if(restore)last.focus({preventScroll:true});
+ }
+ for(const button of [menu,bell]){
+  button.addEventListener('click',()=>{
+   if(active===button){close();return;}
+   close();
+   active=button;
+   const panel=document.getElementById(button.getAttribute('aria-controls'));
+   button.setAttribute('aria-expanded','true');
+   panel.hidden=false;
+   panel.classList.add('open');
+   if(button===menu)menu.setAttribute('aria-label','Fechar menu');
+   else{
+    request=new AbortController();
+    loadNotice(request.signal);
+   }
+  });
+ }
+ document.addEventListener('click',e=>{
+  if(!active)return;
+  if(e.target.closest('a')&&notices.contains(e.target)){
+   // Complete native navigation before removing a private tracking URL.
+   window.setTimeout(()=>close(),0);
+  }else if(!host.contains(e.target)||e.target.closest('a'))close();
+ });
+ document.addEventListener('keydown',e=>{if(active&&e.key==='Escape')close(true);});
+ document.addEventListener('focusin',e=>{if(active&&!active.parentElement.contains(e.target))close();});
+ window.addEventListener('ff:saved-data-cleared',()=>close());
+ window.addEventListener('pagehide',()=>close());
+ $$('.nav-links a',host).forEach(a=>{
+  if(!a.hash&&new URL(a.href).pathname===location.pathname)a.setAttribute('aria-current','page');
+ });
+}
 const footer=$('[data-footer]');
 if(footer && document.body.dataset.page==='home'){
  footer.className='site-footer ff-footer-redesign';
@@ -38,12 +151,6 @@ if(footer && document.body.dataset.page!=='home'){
 mountPublicBusiness();
 
 $$('[data-social-links]').forEach(nav=>nav.innerHTML=socialMarkup());
-$('.nav-toggle')?.addEventListener('click',e=>{const open=e.currentTarget.getAttribute('aria-expanded')!=='true';e.currentTarget.setAttribute('aria-expanded',String(open));e.currentTarget.setAttribute('aria-label',open?'Fechar menu':'Abrir menu');$('#main-nav').classList.toggle('open',open);});
-$$('.nav-links a').forEach(a=>a.addEventListener('click',()=>{$('#main-nav').classList.remove('open');$('.nav-toggle').setAttribute('aria-expanded','false');$('.nav-toggle').setAttribute('aria-label','Abrir menu');}));
-
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#main-nav')?.classList.contains('open')){$('#main-nav').classList.remove('open');const toggle=$('.nav-toggle');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Abrir menu');toggle.focus();}});
-document.addEventListener('click',event=>{if(!event.target.closest('[data-header]')&&$('#main-nav')?.classList.contains('open')){$('#main-nav').classList.remove('open');$('.nav-toggle').setAttribute('aria-expanded','false');$('.nav-toggle').setAttribute('aria-label','Abrir menu');}});
-$$('.nav-links a').forEach(a=>{if(!a.hash&&new URL(a.href).pathname===location.pathname)a.setAttribute('aria-current','page');});
 const dialogs=$('#shared-dialogs');
 if(dialogs)dialogs.innerHTML='<dialog id="content-dialog" class="dialog" aria-labelledby="dialog-title"><button class="dialog-close" aria-label="Fechar">×</button><div id="dialog-content"></div></dialog>';
 const dialog=$('#content-dialog');

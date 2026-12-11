@@ -45,7 +45,35 @@ try{
    }catch(err){report.failures.push(device+'/'+name+': '+err.message);}
   }
   if(mode==='maintenance'){await scan('manutencao','/','h1',async()=>{assert.match(await page.locator('h1').innerText(),/manutenção/);const h=await page.request.get(origin+'/api/health');assert.equal((await h.json()).maintenance,true);const r=await page.request.post(origin+'/api/quotes',{data:{}});assert.equal(r.status(),503);});await context.close();continue;}
-  await scan('home','/','body',async()=>{if(mode==='live')await page.locator('[data-proposal-service="premium"]').waitFor({state:'visible'});if(mode==='hold')await page.getByText('Novas solicitações temporariamente suspensas.',{exact:false}).first().waitFor({state:'visible'});});
+  await scan('home','/','body',async()=>{if(mode==='live')await page.locator('[data-proposal-service="premium"]').waitFor({state:'visible'});if(mode==='hold')await page.getByText('Novas solicitações temporariamente suspensas.',{exact:false}).first().waitFor({state:'visible'});
+   const header=page.locator('header[data-header]');
+   const menu=header.locator('.nav-toggle'), bell=header.locator('.ff-bell');
+   const logo=header.locator('.ff-header-mark img');
+   await logo.waitFor({state:'visible'});
+   await logo.evaluate(img=>img.decode());
+   const [left,center,right]=await Promise.all([menu.boundingBox(),logo.boundingBox(),bell.boundingBox()]);
+   assert.ok(Math.abs(center.x+center.width/2-width/2)<1,'logotipo alinhado ao centro da tela');
+   assert.ok(left.width===right.width && left.width===left.height && left.width>=44);
+   assert.ok(Math.abs(width-right.x-right.width-left.x)<1);
+   assert.ok(left.x+left.width<center.x && right.x>center.x+center.width);
+   await menu.click();
+   await header.locator('#main-nav').waitFor({state:'visible',timeout:3000});
+   assert.equal(await menu.getAttribute('aria-expanded'),'true');
+   await bell.click();
+   const alerts=header.locator('#ff-notifications');
+   await alerts.waitFor({state:'visible',timeout:3000});
+   assert.equal(await menu.getAttribute('aria-expanded'),'false');
+   assert.equal(await header.locator('#main-nav').isVisible(),false);
+   assert.equal(await alerts.locator('a').getAttribute('href'),'./acompanhar/');
+   if(mode==='live')await page.screenshot({path:resolve(output,device+'-sino.png'),animations:'disabled'});
+   await page.keyboard.press('Escape');
+   assert.equal(await alerts.isVisible(),false);
+   assert.equal(await bell.evaluate(el=>document.activeElement===el),true);
+   await menu.click();
+   await page.mouse.click(width-10,Math.round(height*.68));
+   assert.equal(await menu.getAttribute('aria-expanded'),'false');
+   if(mode==='live')await page.screenshot({path:resolve(output,device+'-cabecalho.png'),animations:'disabled'});
+  });
   await scan('catalogo','/?catalog=10-10#cuidados','#service-grid',async()=>{assert.match(await page.locator('#service-grid').innerText(),/Premium/);await page.locator('[data-menu-vehicle="moto"]').click();assert.match(await page.locator('#service-grid').innerText(),/Moto Premium/);await page.locator('[data-menu-vehicle="car"]').click();
     const rail=page.locator('.ff-rail'), current=rail.locator('[aria-current]');
     assert.equal(await page.locator('[data-catalog-group]:visible').count(),6);

@@ -14,6 +14,7 @@ const details=quote=>{
  const data=[
   ['Veículo',[quote.model,quote.vehicle==='moto'?'Moto':quote.vehicle==='car'?'Carro':''].filter(Boolean).join(' · ')],
   ['Cuidados escolhidos',services.map(item=>item.label).join(' · ')||(state.mode==='guidance'?'Orientação técnica solicitada':'')],
+  ['Já incluído',Array.isArray(quote.budget?.included)?quote.budget.included.map(x=>x?.label).filter(Boolean).join(' · '):''],
   ['Porte',state.porte||''],['Interesses',Array.isArray(state.goals)?state.goals.join(' · '):''],
   ['Data desejada',state.date?state.date.split('-').reverse().join('/'):'A combinar'],
   ['Horário desejado',state.time||'A combinar'],

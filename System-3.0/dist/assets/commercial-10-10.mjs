@@ -3,9 +3,23 @@ export const VERSION='2026-12-10-proposta';
 const freeze=x=>{if(x&&typeof x==='object'&&!Object.isFrozen(x)){Object.values(x).forEach(freeze);Object.freeze(x);}return x;};
 export const WASH_PRICES=freeze({P:{essential:8900,premium:39900},M:{essential:9900,premium:44900},G:{essential:11900,premium:49900},GG:{essential:13900,premium:54900}});
 const row=(label,vehicle,priceCents,options={})=>({label,vehicle,priceCents,status:'proposed',...options});
+const glassScope=[
+ 'Por dentro, usamos Shark Glass, pincel e microfibra também nas bordas e guias dos vidros. Finalizamos com o antiembaçante Anti Flog.',
+ 'Por fora, usamos Shark Glass, pincel, microfibra e Lady Bug. Aplicamos SiO3 para proteger os vidros.',
+ 'Nos retrovisores, aplicamos Glaco Spray.'
+];
 export const CATALOG=freeze({
  essential:row('Essencial','car',8900,{group:'wash',minutes:[60,60]}),
- premium:row('Premium','car',39900,{group:'wash',minutes:[105,105],included:['leatherHydration','exteriorPlastic','glassMaintenance','wax','interiorPlastic'],scope:['pneus, rodas e caixas acessíveis','pré-lavagem, lavagem, frestas, emblemas, maçanetas e vãos','secagem com microfibra e ar','cera compatível de longa duração','descontaminação de manutenção e SiO3 externo','aspiração, bancos, teto e cintos superficiais','painéis, console, portas, saídas de ar, carpete e tapetes','pincéis e microfibras específicas','proteção de plásticos internos e externos','hidratação de couro compatível, Antiflog e Sweet opcional','inspeção, orientações e brinde']}),
+ premium:row('Premium','car',39900,{
+  group:'wash',minutes:[105,105],included:['essential','glassCare','leatherHydration','exteriorPlastic','wax','interiorPlastic'],
+  scope:[
+   'Pré-lavagem e lavagem manual de carroceria, rodas, pneus e caixas de roda acessíveis. Detalhamento de frestas, emblemas, maçanetas e vãos.',
+   'Secagem com microfibra e ar, acabamento dos pneus e cera de longa duração compatível com a pintura.',
+   'Aspiração e limpeza de painéis, console, portas, saídas de ar, carpete e tapetes. Limpeza superficial de bancos, teto e cintos.',
+   'Proteção dos plásticos internos e externos e hidratação do couro compatível.',
+   'Inspeção final, orientações, aroma Sweet opcional e brinde.'
+  ]
+ }),
  motoPremium:row('Moto Premium','moto',14900,{group:'wash',minutes:[60,60],included:['wax']}),
  polishLight:row('Polimento de realce','car',39000,{group:'correction',minutes:[150,150],included:['paintIron','wax']}),
  polishPremium:row('Polimento Premium','car',89000,{group:'correction',minutes:[210,210],included:['paintIron','wax','polishLight']}),
@@ -21,7 +35,7 @@ export const CATALOG=freeze({
  plasticCoating:row('Vitrificação de plásticos externos','both',19900,{group:'protection',motoPriceCents:13900,included:['exteriorPlastic']}),
  wheelIron:row('Descontaminação das rodas','both',5900,{group:'treatment',motoPriceCents:4900}),
  paintIron:row('Descontaminação da pintura','car',11900,{group:'treatment'}),
- glassCare:row('Tratamento completo dos vidros','car',17900,{group:'treatment'}),
+ glassCare:row('Tratamento completo dos vidros','car',17900,{group:'treatment',scope:glassScope}),
  motoPolish:row('Polimento Premium Moto','moto',33900,{group:'correction'}),
  motoCoating:row('Vitrificação de pintura Moto','moto',null,{status:'validation',group:'coating'}),
  ppfContact:row('PPF Contact','car',null,{status:'future',group:'ppf'}),
@@ -33,6 +47,21 @@ export const CATALOG=freeze({
 const own=(o,k)=>typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);
 const assert=(condition,msg)=>{if(!condition)throw new RangeError(msg);};
 export const LEGACY_SERVICE_IDS=freeze(['polishMedium','correction','extra']);
+// Only separately priced services become credits. Scope-only steps such as wax stay descriptive.
+export function coveredIds(ids){
+ const covered=new Set();
+ for(const id of ids||[]){
+  if(!own(CATALOG,id))continue;
+  for(const item of CATALOG[id].included||[])if(own(CATALOG,item))covered.add(item);
+ }
+ return [...covered].sort();
+}
+export function servicePriceCents(id,vehicle,porte,ids=[]){
+ const service=CATALOG[id];
+ if(id==='polishPremium'&&ids.includes('coating'))return 50000;
+ if(vehicle==='car'&&own(WASH_PRICES,porte)&&own(WASH_PRICES[porte],id))return WASH_PRICES[porte][id];
+ return vehicle==='moto'&&service.motoPriceCents!=null?service.motoPriceCents:service.priceCents;
+}
 export function quoteProposal({vehicle,porte,ids}={}){
  assert(vehicle==='car'||vehicle==='moto','Veículo inválido');
  assert(vehicle==='car'?own(WASH_PRICES,porte):porte==null,'Porte inválido');
@@ -50,16 +79,7 @@ export function quoteProposal({vehicle,porte,ids}={}){
  const has=id=>selected.has(id);
  assert(!(has('leatherHydration')&&has('fabric')),'Escolha tratamento conforme material dos bancos');
  assert(!((has('ceramicMaintenance')||has('ceramicReview'))&&(has('coating')||has('polishLight')||has('polishPremium'))),'Manutenção de revestimento incompatível com nova preparação');
- if(has('premium')&&has('essential'))credit('essential');
- if(has('polishPremium')&&has('polishLight'))credit('polishLight');
- if(has('coating')&&has('polishLight'))credit('polishLight');
- if(has('ceramicReview')&&has('ceramicMaintenance'))credit('ceramicMaintenance');
- if((has('ceramicReview')||has('ceramicMaintenance'))&&has('essential'))credit('essential');
- if(has('fullClean'))for(const id of ['fabric','carpetCare','leatherHydration'])if(has(id))credit(id);
- if(has('premium'))for(const id of ['leatherHydration','exteriorPlastic'])if(has(id))credit(id);
- if(has('plasticCoating')&&has('exteriorPlastic'))credit('exteriorPlastic');
- if((has('coating')||has('polishLight')||has('polishPremium')||has('ceramicReview'))&&has('paintIron'))credit('paintIron');
- if(has('premium')&&has('glassCare'))review.add('Vidros: validar complemento de correção sobre cristalização incluída');
+ for(const id of coveredIds(original))if(has(id))credit(id);
  if(has('premium')&&has('plasticCoating'))review.add('Plásticos: validar crédito pela proteção convencional substituída');
  if(has('premium')&&has('fullClean'))review.add('Interior: validar crédito de etapas compartilhadas; não aplicar R$ 99 automaticamente');
  if(has('premium')&&(has('polishLight')||has('polishPremium')||has('coating')||has('ceramicReview')||has('ceramicMaintenance')))review.add('Premium + tratamento: validar preparação, proteção substituída e crédito de etapas');
@@ -70,9 +90,8 @@ export function quoteProposal({vehicle,porte,ids}={}){
  for(const id of selected)if(CATALOG[id].status==='validation')review.add('Validação operacional obrigatória: '+CATALOG[id].label);
  const lines=[...selected].sort().map(id=>{
   const s=CATALOG[id];
-  let cents=vehicle==='car'&&own(WASH_PRICES[porte],id)?WASH_PRICES[porte][id]:vehicle==='moto'&&s.motoPriceCents!=null?s.motoPriceCents:s.priceCents;
-  let label=s.label;
-  if(id==='polishPremium'&&has('coating')){cents=50000;label='Complemento de correção Premium';}
+  const cents=servicePriceCents(id,vehicle,porte,original);
+  const label=id==='polishPremium'&&has('coating')?'Complemento de correção Premium':s.label;
   return {id,label,priceCents:cents};
  });
  return freeze({version:VERSION,vehicle,porte:porte??null,requested:original,lines,included:[...included].sort(),subtotalCents:lines.reduce((n,x)=>n+x.priceCents,0),requiresReview:true,bookable:false,reviewReasons:[...review]});

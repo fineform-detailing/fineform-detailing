@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CATALOG,VERSION,WASH_PRICES,quoteProposal,contractSnapshot,cycleTerms,loyaltyEligible} from '../proposals/commercial-10-10.mjs';
+import {proposalBudget,proposalPrice,coveredIds} from '../dist/assets/commercial-preview.mjs';
+import {careVisitExtras,careVisitBudget} from '../dist/assets/care-versioned.mjs';
 const car=(ids,porte='P')=>quoteProposal({vehicle:'car',porte,ids});
 const moto=ids=>quoteProposal({vehicle:'moto',ids});
 test('proposta permanece isolada, sem contratação automática',()=>{
@@ -23,11 +25,45 @@ test('inclusões Premium removem cobrança duplicada',()=>{
  assert.equal(q.subtotalCents,39900);
  assert.deepEqual(q.included,['essential','exteriorPlastic','leatherHydration']);
 });
-test('vidros e plásticos avançados exigem revisão de complementos, sem confirmação automática',()=>{
+test('Premium inclui o tratamento completo em todos os portes, mesmo com seleção antiga ou invertida',()=>{
+ for(const [porte,prices] of Object.entries(WASH_PRICES)){
+  for(const ids of [['premium'],['glassCare','premium'],['premium','glassCare','glassCare']]){
+   const q=proposalBudget({vehicle:'car',porte,proposalIds:ids});
+   assert.equal(q.total,prices.premium/100);
+   assert.deepEqual(q.items.map(x=>x.id),['premium']);
+   assert.equal(q.included.filter(x=>x.id==='glassCare').length,1);
+   assert.equal(q.reviewReasons.length,1);
+  }
+  assert.equal(car(['essential','glassCare'],porte).subtotalCents,prices.essential+17900);
+ }
+ assert.equal(car(['glassCare']).subtotalCents,17900);
+ assert.throws(()=>moto(['glassCare']),RangeError);
+});
+test('cada serviço incluído no catálogo é retirado do subtotal e da lista de extras',()=>{
+ for(const [id,service] of Object.entries(CATALOG)){
+  for(const extra of coveredIds([id])){
+   const quote=service.vehicle==='moto'?moto:car;
+   assert.equal(quote([id,extra]).subtotalCents,quote([id]).subtotalCents,id+' + '+extra);
+   assert.deepEqual(quote([extra,id]).included,[extra]);
+  }
+ }
+ assert.equal(proposalPrice('polishPremium','car','P',['coating']),500);
+});
+test('Care 2.0 inclui os vidros na visita Premium e permite o tratamento avulso na Essencial',()=>{
+ const contract=contractSnapshot('proposal:careFrequent:P');
+ assert.ok(!careVisitExtras('car','premium').includes('glassCare'));
+ assert.ok(careVisitExtras('car','essential').includes('glassCare'));
+ const visit=careVisitBudget(contract,'car','premium');
+ assert.equal(visit.total,0);
+ assert.ok(visit.included.some(x=>x.id==='glassCare'));
+ assert.equal(careVisitBudget(contract,'car','essential',['glassCare']).total,179);
+});
+test('a vitrificação de plásticos exige revisão e os vidros permanecem incluídos',()=>{
  const q=car(['premium','glassCare','plasticCoating','exteriorPlastic']);
- assert.equal(q.subtotalCents,77700);
+ assert.equal(q.subtotalCents,59800);
  assert.equal(q.bookable,false);
- assert.ok(q.reviewReasons.some(x=>x.startsWith('Vidros:')));
+ assert.ok(q.included.includes('glassCare'));
+ assert.ok(!q.reviewReasons.some(x=>x.startsWith('Vidros:')));
  assert.ok(q.reviewReasons.some(x=>x.startsWith('Plásticos:')));
  assert.ok(q.included.includes('exteriorPlastic'));
 });

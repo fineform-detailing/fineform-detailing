@@ -15,7 +15,7 @@ export function carePlanSummary(state,money,budget=carePlanBudget(state)){
  return ['Olá, Mateus! Quero conhecer o '+names[state.plan]+' 2.0.', 'Veículo: '+String(state.model||'').replace(/[\r\n]+/g,' '),'Mensalidade: '+money(budget.recurring),'Ativação após confirmação das condições, conferência da placa e pagamento.'].join('\n');
 }
 // A paid visit is a credit, not a new sale. Only independent extras can be automatically quoted.
-// Glass and plastic upgrades over Premium require a separate reviewed quotation.
+// Only ceramic plastic upgrades over Premium require a separate reviewed quotation.
 export function careVisitBudget(contract,vehicle,service,ids=[]){
  if(contract.premiumScope!==VERSION||contract.vehicle!==vehicle)throw new RangeError('Contrato incompatível');
  const allowed=careVisitExtras(vehicle,service);
@@ -30,6 +30,6 @@ export function careVisitBudget(contract,vehicle,service,ids=[]){
 export function careVisitExtras(vehicle,service){
  const options=['leatherHydration','fabric','carpetCare','exteriorPlastic','plasticCoating','wheelIron','paintIron','glassCare'];
  const covered=coveredIds([service]);
- return options.filter(id=>selectable(id,vehicle)&&!covered.includes(id)&&!(service==='premium'&&['glassCare','plasticCoating'].includes(id)));
+ return options.filter(id=>selectable(id,vehicle)&&!covered.includes(id)&&!(service==='premium'&&id==='plasticCoating'));
 }
 export {cycleTerms,proposalPrice};

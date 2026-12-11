@@ -385,17 +385,24 @@ test('assistente 10/10 usa porte, mostra inclusões e envia solicitação com su
  assert.equal(w.document.querySelector('[data-action="proposal-primary"][data-value="polishMedium"]'),null);
  assert.equal(w.document.querySelector('[data-action="proposal-primary"][data-value="ppfContact"]'),null);
  submit(w,'care-form');
- const leather=w.document.querySelector('[name="proposal-extra"][value="leatherHydration"]');assert.equal(leather.disabled,true);assert.equal(leather.checked,true);
- const glass=w.document.querySelector('[name="proposal-extra"][value="glassCare"]');glass.checked=true;glass.dispatchEvent(new w.Event('change',{bubbles:true}));
- assert.match(w.document.querySelector('.quote-box').textContent,/628/);
+ for(const id of ['glassCare','leatherHydration','exteriorPlastic','essential']){
+  assert.equal(w.document.querySelector('[name="proposal-extra"][value="'+id+'"]'),null);
+ }
+ const scope=w.document.querySelector('.ff-inclusions');
+ assert.match(scope.textContent,/Tratamento completo dos vidros/);
+ for(const product of ['Shark Glass','Anti Flog','Lady Bug','SiO3','Glaco Spray'])assert.ok(scope.textContent.includes(product));
+ assert.doesNotMatch(scope.textContent,/179/);
+ assert.match(w.document.querySelector('.quote-box').textContent,/449/);
+ assert.doesNotMatch(w.document.querySelector('.quote-box').textContent,/escolher o cuidado principal|179/);
  submit(w,'care-form');submit(w,'care-form');
  input(w,'name','Cliente Catálogo Proposta');input(w,'phone','11900000992');const ack=w.document.querySelector('[name="ack"]');ack.checked=true;ack.dispatchEvent(new w.Event('change',{bubbles:true}));submit(w,'care-form');
  await until(()=>!w.document.getElementById('summary-result').hidden);
  assert.match(w.document.getElementById('summary-result').textContent,/Subtotal estimado/);
- assert.match(w.document.getElementById('summary-result').textContent,/628/);
+ assert.match(w.document.getElementById('summary-result').textContent,/449/);
+ assert.match(w.document.getElementById('summary-result').textContent,/Tratamento completo dos vidros/);
  const url=new URL(w.document.querySelector('.tracking-link').href),id=url.searchParams.get('id'),cap=new URLSearchParams(url.hash.slice(1)).get('t');
  const saved=await request('/api/quotes/'+id,null,null,cap);
- assert.equal(saved.data.quote.budget.total,628);assert.equal(saved.data.quote.selection.porte,'M');assert.equal(saved.data.quote.selection.vehicleCategory,'sedan');assert.equal(saved.data.quote.budget.requiresReview,true);
+ assert.equal(saved.data.quote.budget.total,449);assert.equal(saved.data.quote.selection.porte,'M');assert.equal(saved.data.quote.selection.vehicleCategory,'sedan');assert.equal(saved.data.quote.budget.requiresReview,true);
  closeWindow(w);
 });
 test('10/10 não sobrescreve rascunho legado e não oferece PPF por URL direta',async()=>{

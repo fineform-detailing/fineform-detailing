@@ -340,9 +340,11 @@ test('API rejeita serviços retirados e bloqueia hidratação duplicada',async()
 });
 
 test('catálogo 10/10 calcula no servidor, salva snapshot, protege acesso e exige valor confirmado',async()=>{
- const body=selection({mode:'guidance',catalogVersion:'2026-12-10-proposta',porte:'G',proposalIds:['premium','leatherHydration','exteriorPlastic'],totalCents:1,phone:'11900000991'});
+ const body=selection({mode:'guidance',catalogVersion:'2026-12-10-proposta',porte:'G',proposalIds:['premium','leatherHydration','exteriorPlastic','glassCare'],totalCents:1,phone:'11900000991'});
  const saved=await call('/api/quotes',{method:'POST',body});assert.equal(saved.status,201);
  const q=saved.data.quote;assert.equal(q.kind,'guidance');assert.equal(q.budget.total,499);assert.equal(q.budget.hasBase,false);assert.equal(q.budget.requiresReview,true);assert.equal(q.budget.catalogVersion,body.catalogVersion);assert.equal(q.selection.porte,'G');assert.ok(q.budget.included.some(x=>x.id==='leatherHydration'));
+ assert.ok(q.budget.included.some(x=>x.id==='glassCare'));
+ assert.deepEqual(q.budget.items.map(x=>x.id),['premium']);
  assert.equal((await db.prepare('SELECT total_cents FROM quotes WHERE id=?').bind(q.id).first()).total_cents,null);
  const retry=await call('/api/quotes',{method:'POST',body});assert.equal(retry.status,200);assert.equal(retry.data.quote.id,q.id);
  assert.equal((await call('/api/quotes/'+q.id,{cap:token()})).status,404);

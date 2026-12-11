@@ -198,9 +198,12 @@ const menuMotionAllowed=()=>window.ffMotion?.enabled?.()??!matchMedia('(prefers-
 window.addEventListener('ff:motion',event=>{if(!event.detail.enabled){menuAnimation?.cancel();menuAnimation=null;}});
 function openProposal(id){
  const s=CATALOG[id];if(!Object.hasOwn(CATALOG,id)||!s||s.status!=='proposed')return;
- const list=(id==='premium'?['Lavagem técnica, rodas, frestas e secagem.','Interior: aspiração e limpeza superficial de bancos, teto, cintos e acabamentos.','Cera duradoura, proteção de vidros e plásticos; couro compatível.','Inspeção final, aroma opcional e brinde.']:(s.scope||[])).map(item=>'<li>'+escape(item)+'</li>').join('');
+ const list=items=>'<ul>'+items.map(item=>'<li>'+escape(item)+'</li>').join('')+'</ul>';
+ const glass=id==='glassCare'||s.included?.includes('glassCare');
+ const scope=id!=='glassCare'&&s.scope?list(s.scope):'';
+ const glassInfo=glass?'<section class="ff-glass-scope">'+(id==='premium'?'<h3>Tratamento completo dos vidros</h3>':'')+list(CATALOG.glassCare.scope)+'<p class="ff-scope-note">A Fine Form não realiza polimento de vidros.</p></section>':'';
  const available=!holdCatalog&&s.status!=='future'&&s.priceCents!==null&&(!liveCatalog||s.status==='proposed');
- showDialog('<p class="eyebrow dark">'+(liveCatalog?'CUIDADO FINE FORM':holdCatalog?'SOLICITAÇÕES TEMPORARIAMENTE SUSPENSAS':'CATÁLOGO EM HOMOLOGAÇÃO')+'</p><h2 id="dialog-title">'+escape(s.label)+'</h2><p>'+escape(descriptions[id])+'</p>'+(list?'<ul>'+list+'</ul>':'')+(id==='premium'?'<p class="ff-scope-note">Não inclui extração profunda, polimento ou vitrificação.</p>':'')+(available?'<p>Valores iniciais sujeitos à avaliação.</p><a class="button dark-button" href="'+root+'atendimento/?catalog='+PREVIEW_PARAM+'&vehicle='+menuVehicle+'&service='+encodeURIComponent(id)+'">Solicitar avaliação ↗</a>':'<p>'+(holdCatalog?'Novas solicitações temporariamente suspensas.': 'Em breve, após capacitação ou validação técnica. Não disponível para contratação.')+'</p>'));
+ showDialog('<p class="eyebrow dark">'+(liveCatalog?'CUIDADO FINE FORM':holdCatalog?'SOLICITAÇÕES TEMPORARIAMENTE SUSPENSAS':'CATÁLOGO EM HOMOLOGAÇÃO')+'</p><h2 id="dialog-title">'+escape(s.label)+'</h2><p>'+escape(descriptions[id])+'</p>'+scope+glassInfo+(id==='premium'?'<p>Extração profunda, polimento de pintura e vitrificação são serviços à parte.</p>':'')+(available?'<p>Valores iniciais sujeitos à avaliação.</p><a class="button dark-button" href="'+root+'atendimento/?catalog='+PREVIEW_PARAM+'&vehicle='+menuVehicle+'&service='+encodeURIComponent(id)+'">Solicitar avaliação ↗</a>':'<p>'+(holdCatalog?'Novas solicitações temporariamente suspensas.': 'Em breve, após capacitação ou validação técnica. Não disponível para contratação.')+'</p>'));
 }
 function renderPreviewMenu(vehicle,grid){
  document.body.classList.add('ff-catalog-active');

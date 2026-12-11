@@ -164,24 +164,3 @@ body[data-page=home] .ff-catalog-copy h3{
 @media(prefers-reduced-motion:reduce){.ff-timeline *,.ff-timeline *::before{transition:none!important}}
 body.motion-paused .ff-timeline *,body.motion-paused .ff-timeline *::before{transition:none!important}
 @media print{.ff-rail{display:none}.ff-timeline{display:block}}
-
-/* Included work is informational. Only optional services have checkboxes. */
-#wizard-content .ff-inclusions,#dialog-content .ff-glass-scope{
- margin:22px 0 28px;padding:clamp(17px,4vw,24px);border-radius:22px;
- background:#f7f6f2;color:#1b1c1b;border:1px solid #e9e8e3
-}
-#wizard-content .ff-inclusions h3,#dialog-content .ff-glass-scope h3{
- margin:0 0 12px;font-size:1.125rem;line-height:1.3;font-weight:650;letter-spacing:-.025em
-}
-.ff-inclusions ul{list-style:none;padding:0;margin:0}
-.ff-inclusions li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;font-size:.9375rem;line-height:1.45;padding:7px 0}
-.ff-inclusions li::before{
- content:"";width:12px;height:7px;border:solid currentColor;border-width:0 0 2px 2px;
- transform:rotate(-45deg);margin:5px 0 0 2px
-}
-.ff-inclusions summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:600;min-height:44px;margin:-7px 0}
-.ff-inclusions summary::-webkit-details-marker{display:none}
-.ff-inclusions summary::after{content:"";flex:none;width:8px;height:8px;margin-right:4px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
-.ff-inclusions details[open] summary::after{transform:rotate(225deg)}
-.ff-inclusions details p{font-size:.875rem;color:#494b48;line-height:1.55;margin:10px 0 0}
-#dialog-content .ff-glass-scope p{margin-bottom:0}

@@ -1,6 +1,6 @@
 import {liveRelease,holdRelease} from './release-mode.mjs';
 import {CARE_VERSION,proposalPlans,carePlanSummary} from './care-versioned.mjs';
-import {PREVIEW_PARAM,VERSION,CATALOG,groupLabels,listFor,selectable,proposalPrice,descriptions,proposalBudget,proposalSummary,coveredIds,includedLabel} from './commercial-preview.mjs';
+import {PREVIEW_PARAM,VERSION,CATALOG,groupLabels,listFor,selectable,proposalPrice,descriptions,proposalBudget,proposalSummary,coveredIds} from './commercial-preview.mjs';
 import {mountCustomerNotice} from './customer-notifications.mjs';
 import {startQuoteJourney,buildDigitalReceipt,downloadDigitalReceipt} from './quote-journey.mjs';
 import {api,submissionToken,trackingUrl,saveBookmark,copyText,clearPendingSubmission} from './system.mjs';
@@ -76,7 +76,7 @@ function quoteBlock(selection=state){
  const label=quote.recurring?(quote.additional?'Total deste pedido':'Total mensal'):quote.requiresReview?'Subtotal estimado':quote.hasBase?'Total do atendimento':'Subtotal dos cuidados escolhidos';
  const planNote=quote.recurring&&quote.additional?'<p>Mensalidade: '+money(quote.recurring)+'/mês. Adicionais nesta visita: '+money(quote.additional)+'. Nas próximas mensalidades, o plano continua '+money(quote.recurring)+'.</p>':'';
  const guidance=!quote.hasBase&&!quote.requiresReview?'<p>O orçamento completo será definido após escolher o cuidado principal com Mateus.</p>':'';
- return '<aside class="quote-box" aria-label="Seu orçamento"><h3>Prévia do orçamento</h3><dl>'+details+credit+'</dl><div class="quote-total"><span>'+label+'</span><strong>'+money(quote.total)+'</strong></div>'+planNote+guidance+(quote.requiresReview?'<p class="booking-inline-notice">Mateus confirma o valor após a avaliação. O pedido não gera reserva nem cobrança.</p>'+ (quote.included?.length?'<p><strong>Já incluído</strong></p><ul>'+quote.included.map(x=>'<li>'+esc(x.label)+'</li>').join('')+'</ul>':'')+(quote.reviewReasons?.length>1?'<ul>'+quote.reviewReasons.slice(1).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''):'')+'</aside>';
+ return '<aside class="quote-box" aria-label="Seu orçamento"><h3>Prévia do orçamento</h3><dl>'+details+credit+'</dl><div class="quote-total"><span>'+label+'</span><strong>'+money(quote.total)+'</strong></div>'+planNote+guidance+(quote.requiresReview?'<p class="booking-inline-notice">Mateus confirma o valor após a avaliação. O pedido não gera reserva nem cobrança.</p>'+(quote.reviewReasons?.length>1?'<ul>'+quote.reviewReasons.slice(1).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''):'')+'</aside>';
 }
 function stepVehicle(){return heading('Seu veículo, nosso ponto de partida.','Conte qual carro ou moto vai receber o cuidado.')+'<div class="vehicle-options" role="group" aria-label="Tipo de veículo">'+['car','moto'].map(type=>'<button class="choice-card '+(state.vehicle===type?'selected':'')+'" type="button" data-action="vehicle" data-value="'+type+'" aria-pressed="'+(state.vehicle===type)+'"><span class="choice-icon">'+icon(type)+'</span><h3>'+(type==='car'?'Meu carro':'Minha moto')+'</h3></button>').join('')+'</div><label class="field"><span>Qual é a marca e o modelo? *</span><input name="model" autocomplete="off" maxlength="80" placeholder="'+(state.vehicle==='car'?'Ex.: Honda Civic 2020':'Ex.: Honda CB 500 2022')+'" value="'+esc(state.model)+'" required><small>O ano é opcional. A placa será cadastrada por Mateus quando o veículo chegar.</small></label>'+ (proposalMode&&state.vehicle==='car'?'<fieldset class="ff-vehicle-categories"><legend>Categoria do veículo *</legend><div class="ff-category-grid">'+vehicleCategories.map(([id,label,porte])=>'<button class="ff-category-button '+(state.vehicleCategory===id?'selected':'')+'" type="button" data-action="category" data-value="'+id+'" aria-pressed="'+(state.vehicleCategory===id)+'">'+label+'</button>').join('')+'</div><small>Valores de referência por categoria. O modelo e a condição serão conferidos antes de confirmar o orçamento.</small></fieldset>':'');
 }
@@ -97,15 +97,7 @@ function proposalChoices(primary){
 }
 function proposalCare(){return heading('Escolha o cuidado certo.',liveCatalog?'Escolha o serviço principal. Valores de referência.':'Catálogo Fine Form 10/10 em homologação. Valores estimados, sujeitos à avaliação.')+proposalChoices(true)+'<p class="booking-inline-notice">Care 2.0 disponível para veículos elegíveis e motos.</p><a class="text-link" href="./?care=10-10&plan=careEssential">Conhecer Care 2.0 ↗</a>';}
 function proposalDetails(){
- const ids=state.proposalIds,covered=coveredIds(ids);
- const title=ids.includes('premium')&&covered.every(id=>CATALOG.premium.included.includes(id))?'Incluído na Premium':'Já incluído';
- const items=covered.map(id=>{
-  const text=esc(includedLabel(id));
-  if(id!=='glassCare')return '<li>'+text+'</li>';
-  return '<li><details><summary>'+text+'</summary>'+CATALOG.glassCare.scope.map(line=>'<p>'+esc(line)+'</p>').join('')+'</details></li>';
- }).join('');
- const included=items?'<section class="ff-inclusions" aria-label="'+title+'"><h3>'+title+'</h3><ul>'+items+'</ul></section>':'';
- return heading('Personalize seu cuidado.','Os adicionais são opcionais. Você pode continuar sem escolher nenhum.')+included+proposalChoices(false);
+ return heading('Personalize seu cuidado.','Escolha os adicionais ou avance para a data.')+proposalChoices(false);
 }
 function stepCare(){
  if(proposalMode)return proposalCare();

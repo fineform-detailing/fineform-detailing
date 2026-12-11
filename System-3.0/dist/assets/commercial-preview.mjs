@@ -8,7 +8,7 @@ export const selectable=(id,vehicle)=>compatible(id,vehicle)&&CATALOG[id].status
 export const listFor=(vehicle,{includeFuture=false}={})=>Object.entries(CATALOG).filter(([id])=>selectable(id,vehicle)).map(([id,s])=>({id,...s}));
 export const descriptions={
  essential:'Lavagem externa, rodas, aspiração e limpeza de manutenção do interior e dos vidros.',
- premium:'Detalhamento interno e externo com cera, proteção de plásticos e tratamento completo dos vidros e retrovisores.',
+ premium:'Lavagem detalhada, aspiração, cera, proteção dos plásticos, hidratação do couro compatível e tratamento completo dos vidros e retrovisores.',
  motoPremium:'Detalhamento das superfícies acessíveis, rodas, tanque, banco, painel, frestas e proteção compatível. Sem motor, transmissão ou pretinho.',
  polishLight:'Descontaminação e polimento da pintura em uma etapa, após inspeção e teste.',
  polishPremium:'Descontaminação e correção da pintura com corte, refino e lustro conforme avaliação.',
@@ -24,7 +24,7 @@ export const descriptions={
  plasticCoating:'Revestimento cerâmico de plásticos externos compatíveis.',
  wheelIron:'Descontaminação ferrosa das rodas acessíveis.',
  paintIron:'Remoção de contaminantes aderidos à pintura, conforme avaliação.',
- glassCare:'Antiembaçante interno, proteção externa e cuidado dos retrovisores. Já incluído na lavagem Premium.',
+ glassCare:'Limpeza dos vidros, antiembaçante interno e proteção externa dos vidros e retrovisores.',
  motoPolish:'Polimento de áreas pintadas elegíveis da moto.',
  motoCoating:'Proteção cerâmica de pintura de moto, após validação.',
  ppfContact:'Maçanetas, bordas e soleiras.',ppfSelect:'Peças selecionadas.',ppfFront:'Proteção frontal.',ppfFull:'Cobertura integral elegível.',ppfMoto:'Áreas selecionadas da motocicleta.'
@@ -44,5 +44,5 @@ export function proposalBudget(state){
 export function proposalSummary(state,money,budget){
  const b=budget||proposalBudget(state);
  const clean=s=>String(s||'').replace(/[\r\n]+/g,' ').trim();
- return ['Olá, Mateus! Gostaria de uma avaliação da Fine Form.','Sou '+clean(state.name)+'.','Veículo: '+clean(state.model)+(state.porte?' · Porte '+state.porte:''),'Orçamento sujeito à confirmação.',...b.items.map(x=>x.label+' — '+money(x.price)),...(b.included||[]).map(x=>x.label+' — incluído'), 'Subtotal estimado: '+money(b.total),...(b.reviewReasons||[]).slice(1), 'Data: '+(state.date?state.date.split('-').reverse().join('/'):'A combinar')+(state.time?' · '+state.time:''),...(state.notes?['Observações: '+clean(state.notes)]:[])].join('\n');
+ return ['Olá, Mateus! Gostaria de uma avaliação da Fine Form.','Sou '+clean(state.name)+'.','Veículo: '+clean(state.model)+(state.porte?' · Porte '+state.porte:''),'Orçamento sujeito à confirmação.',...b.items.map(x=>x.label+' — '+money(x.price)),'Subtotal estimado: '+money(b.total),...(b.reviewReasons||[]).slice(1), 'Data: '+(state.date?state.date.split('-').reverse().join('/'):'A combinar')+(state.time?' · '+state.time:''),...(state.notes?['Observações: '+clean(state.notes)]:[])].join('\n');
 }

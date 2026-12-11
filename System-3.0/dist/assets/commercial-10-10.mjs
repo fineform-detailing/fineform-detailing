@@ -13,11 +13,11 @@ export const CATALOG=freeze({
  premium:row('Premium','car',39900,{
   group:'wash',minutes:[105,105],included:['essential','glassCare','leatherHydration','exteriorPlastic','wax','interiorPlastic'],
   scope:[
-   'Pré-lavagem e lavagem manual de carroceria, rodas, pneus e caixas de roda acessíveis. Detalhamento de frestas, emblemas, maçanetas e vãos.',
-   'Secagem com microfibra e ar, acabamento dos pneus e cera de longa duração compatível com a pintura.',
-   'Aspiração e limpeza de painéis, console, portas, saídas de ar, carpete e tapetes. Limpeza superficial de bancos, teto e cintos.',
-   'Proteção dos plásticos internos e externos e hidratação do couro compatível.',
-   'Inspeção final, orientações, aroma Sweet opcional e brinde.'
+   'Lavagem manual da carroceria, rodas, pneus e frestas.',
+   'Aspiração e limpeza de bancos, painel, portas e tapetes.',
+   'Cera na pintura, proteção dos plásticos e hidratação do couro compatível.',
+   'Tratamento completo dos vidros, com limpeza das guias, antiembaçante interno e proteção externa com SiO3.',
+   'Aplicação de Glaco Spray nos retrovisores.'
   ]
  }),
  motoPremium:row('Moto Premium','moto',14900,{group:'wash',minutes:[60,60],included:['wax']}),

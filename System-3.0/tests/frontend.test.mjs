@@ -377,10 +377,13 @@ test('rascunho incompleto não pula veículo e erro fica associado ao campo',asy
  assert.ok(w.document.querySelector('.booking-treatments [data-action="service"][data-value="polishPremium"]'));closeWindow(w);
 });
 
-test('assistente 10/10 usa porte, mostra inclusões e envia solicitação com subtotal estimado',async()=>{
+test('assistente exibe o escopo na Premium e envia o subtotal por porte sem repetir as inclusões',async()=>{
  const w=await open('atendimento','booking','http://localhost/atendimento/?catalog=10-10&vehicle=car&service=premium');
  input(w,'model','Civic teste 10/10');w.document.querySelector('[data-action="category"][data-value="sedan"]').click();submit(w,'care-form');
- assert.equal(w.document.querySelector('[data-action="proposal-primary"][data-value="premium"]').getAttribute('aria-pressed'),'true');
+ const premium=w.document.querySelector('[data-action="proposal-primary"][data-value="premium"]');
+ assert.equal(premium.getAttribute('aria-pressed'),'true');
+ assert.match(premium.textContent,/tratamento completo dos vidros e retrovisores/i);
+ assert.doesNotMatch(w.document.querySelector('.quote-box').textContent,/Já incluído|tratamento completo dos vidros/i);
  assert.match(w.document.querySelector('.quote-box').textContent,/449/);
  assert.equal(w.document.querySelector('[data-action="proposal-primary"][data-value="polishMedium"]'),null);
  assert.equal(w.document.querySelector('[data-action="proposal-primary"][data-value="ppfContact"]'),null);
@@ -388,10 +391,8 @@ test('assistente 10/10 usa porte, mostra inclusões e envia solicitação com su
  for(const id of ['glassCare','leatherHydration','exteriorPlastic','essential']){
   assert.equal(w.document.querySelector('[name="proposal-extra"][value="'+id+'"]'),null);
  }
- const scope=w.document.querySelector('.ff-inclusions');
- assert.match(scope.textContent,/Tratamento completo dos vidros/);
- for(const product of ['Shark Glass','Anti Flog','Lady Bug','SiO3','Glaco Spray'])assert.ok(scope.textContent.includes(product));
- assert.doesNotMatch(scope.textContent,/179/);
+ assert.equal(w.document.querySelector('#wizard-content .ff-inclusions, #wizard-content details'),null);
+ assert.doesNotMatch(w.document.querySelector('#wizard-content').textContent,/Já incluído|Incluído na Premium|tratamento completo dos vidros/i);
  assert.match(w.document.querySelector('.quote-box').textContent,/449/);
  assert.doesNotMatch(w.document.querySelector('.quote-box').textContent,/escolher o cuidado principal|179/);
  submit(w,'care-form');submit(w,'care-form');
@@ -399,9 +400,10 @@ test('assistente 10/10 usa porte, mostra inclusões e envia solicitação com su
  await until(()=>!w.document.getElementById('summary-result').hidden);
  assert.match(w.document.getElementById('summary-result').textContent,/Subtotal estimado/);
  assert.match(w.document.getElementById('summary-result').textContent,/449/);
- assert.match(w.document.getElementById('summary-result').textContent,/Tratamento completo dos vidros/);
+ assert.doesNotMatch(w.document.getElementById('summary-result').textContent,/Já incluído|tratamento completo dos vidros/i);
  const url=new URL(w.document.querySelector('.tracking-link').href),id=url.searchParams.get('id'),cap=new URLSearchParams(url.hash.slice(1)).get('t');
  const saved=await request('/api/quotes/'+id,null,null,cap);
+ assert.ok(saved.data.quote.budget.included.some(item=>item.id==='glassCare'));
  assert.equal(saved.data.quote.budget.total,449);assert.equal(saved.data.quote.selection.porte,'M');assert.equal(saved.data.quote.selection.vehicleCategory,'sedan');assert.equal(saved.data.quote.budget.requiresReview,true);
  closeWindow(w);
 });

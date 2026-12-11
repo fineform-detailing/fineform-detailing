@@ -42,7 +42,8 @@ try{
     if(metrics.documentWidth>width+2)report.failures.push(device+'/'+name+': horizontal overflow '+metrics.documentWidth);
     if(errors.length)report.failures.push(device+'/'+name+': '+errors.join('; '));
     if(violations.some(v=>['critical','serious'].includes(v.impact)))report.failures.push(device+'/'+name+': serious/critical axe violations');
-   }catch(err){report.failures.push(device+'/'+name+': '+err.message);}
+   }catch(err){report.failures.push(device+'/'+name+': '+err.message);console.error(device+'/'+name,err.stack||err);}
+   finally{await page.emulateMedia({reducedMotion:'reduce'});}
   }
   if(mode==='maintenance'){await scan('manutencao','/','h1',async()=>{assert.match(await page.locator('h1').innerText(),/manutenção/);const h=await page.request.get(origin+'/api/health');assert.equal((await h.json()).maintenance,true);const r=await page.request.post(origin+'/api/quotes',{data:{}});assert.equal(r.status(),503);});await context.close();continue;}
   await scan('home','/','body',async()=>{if(mode==='live')await page.locator('[data-proposal-service="premium"]').waitFor({state:'visible'});if(mode==='hold')await page.getByText('Novas solicitações temporariamente suspensas.',{exact:false}).first().waitFor({state:'visible'});
@@ -119,9 +120,19 @@ try{
     await page.locator('.velocity-band').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center'}));
     const track=page.locator('.ff-editorial-ticker-track');
     assert.equal(await track.evaluate(el=>el.getAnimations().some(a=>a.playState==='running')),false);
-    await page.emulateMedia({reducedMotion:'no-preference'});
-    await page.waitForFunction(()=>document.querySelector('.ff-editorial-ticker-track').getAnimations().some(a=>a.playState==='running'&&a.currentTime>100),null,{timeout:3000});
-    await page.emulateMedia({reducedMotion:'reduce'});
+    // Desktop scrolling can bring the ticker under the stationary mouse, which intentionally pauses it.
+    await page.mouse.move(0,0);
+    try{
+     await page.emulateMedia({reducedMotion:'no-preference'});
+     await page.waitForFunction(()=>document.querySelector('.ff-editorial-ticker-track').getAnimations().some(a=>a.playState==='running'&&a.currentTime>100),null,{timeout:6000});
+     const position=await track.evaluate(el=>getComputedStyle(el).transform);
+     await page.waitForFunction(previous=>getComputedStyle(document.querySelector('.ff-editorial-ticker-track')).transform!==previous,position,{timeout:3000});
+     if(device==='desktop'){
+      await page.locator('.ff-editorial-ticker').hover();
+      await page.waitForFunction(()=>document.querySelector('.ff-editorial-ticker-track').getAnimations().some(a=>a.playState==='paused'),null,{timeout:3000});
+      await page.mouse.move(0,0);
+     }
+    }finally{await page.emulateMedia({reducedMotion:'reduce'});}
    }
   });
   await scan('catalogo','/?catalog=10-10#cuidados','#service-grid',async()=>{assert.match(await page.locator('#service-grid').innerText(),/Premium/);await page.locator('[data-menu-vehicle="moto"]').click();assert.match(await page.locator('#service-grid').innerText(),/Moto Premium/);await page.locator('[data-menu-vehicle="car"]').click();
@@ -179,6 +190,7 @@ try{
     assert.doesNotMatch(premiumScope,/já incluído|incluído na premium/i);
     if(mode==='live')await page.screenshot({path:resolve(output,device+'-premium.png'),animations:'disabled'});
     assert.equal(await page.locator('[data-proposal-service="fullClean"],[data-proposal-service^="ppf"]').count(),0);await page.keyboard.press('Escape');});
+  await page.emulateMedia({reducedMotion:'reduce'});
   await scan('orcamento',mode==='live'?'/atendimento/?service=premium':'/atendimento/?catalog=10-10&vehicle=car&service=premium','[name="model"]',async()=>{if(mode==='preview')return;const expected=device==='mobile'?/449/:/399/;
     assert.equal(await page.locator('#step-nav,.booking-intro').count(),0);
     assert.equal(await page.locator('.booking-layout .back-link').count(),1);
@@ -204,6 +216,7 @@ try{
     await page.screenshot({path:resolve(output,device+'-subtotal.png'),animations:'disabled'});
     assert.match(await page.locator('.quote-box').innerText(),expected);await page.locator('#next-step').click();await page.locator('#next-step').click();await page.locator('[name="name"]').fill('Cliente QA fictício');await page.locator('[name="phone"]').fill('11900000999');await page.locator('[name="ack"]').check();
     const stage=page.locator('#ff-quote-journey');
+    assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),true,'orçamento inicia no modo de movimento reduzido');
     if(device==='mobile'){
      await page.emulateMedia({reducedMotion:'no-preference'});
      await page.evaluate(()=>{
@@ -238,7 +251,8 @@ try{
      assert.ok(trace.end>=2950&&trace.end<3450,JSON.stringify(trace));
     }
     await page.locator('#ff-digital-receipt').waitFor({state:'visible',timeout:15000});
-    assert.equal(await stage.count(),0);
+    await stage.waitFor({state:'detached',timeout:5000});
+    assert.equal(await stage.count(),0,'animação deve ser removida após emissão do comprovante');
     assert.match(await page.locator('#ff-digital-receipt').innerText(),expected);
     assert.doesNotMatch(await page.locator('#ff-digital-receipt').innerText(),repeated);
     const link=await page.locator('#ff-digital-receipt .tracking-link').getAttribute('href');await page.goto(link,{waitUntil:'domcontentloaded'});await page.locator('.status-badge').waitFor({state:'visible'});assert.match(await page.locator('#tracking-content').innerText(),expected);

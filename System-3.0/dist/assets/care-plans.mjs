@@ -1,19 +1,17 @@
 // Manual navigation keeps each plan readable without advancing while someone reads.
 export function mountCarePlans(host, {plans, money, root}) {
- const photos=[['fineform-studio.webp','Carro preto no estúdio ilustrativo Fine Form, com carrinho de detalhamento',1280,720],['fineform-facade.webp','BMW preta com reflexos da iluminação geométrica no estúdio ilustrativo Fine Form',1280,720],['fineform-wheels.webp','Moto esportiva preta e verde no estúdio ilustrativo Fine Form',1280,720]];
  const choices=plans.map((p,i)=>
   '<button type="button" data-plan-index="'+i+'" aria-label="'+p.name+'" aria-pressed="'+(i===0)+'">'+p.name.replace(/^Care /,'')+'</button>'
  ).join('');
  const features=plans.map((p,i)=>{
-  const [photo,alt,width,height]=photos[i];
-  const src=root+'assets/'+photo;
   const href=root+'atendimento/?'+(p.careVersion?'care=10-10&':'')+'plan='+p.id;
   return '<article class="care-feature" data-plan="'+p.id+'" aria-labelledby="plan-title-'+p.id+'"'+(i?' hidden':'')+'>'+
-   '<div class="care-photo"><img src="'+src+'" srcset="'+src.replace('.webp','-mobile.webp')+' 720w, '+src+' '+width+'w" sizes="(max-width:812px) calc(100vw - 44px), 760px" width="'+width+'" height="'+height+'" decoding="async" alt="'+alt+'" loading="lazy" draggable="false">'+
-   '<div class="care-caption"><h3 id="plan-title-'+p.id+'">'+p.name+'</h3><p class="care-description">'+p.description+'</p></div></div>'+
+   '<div class="care-cover"><div class="care-orbit" aria-hidden="true"></div><div class="care-topline"><span>FINE FORM / CARE</span><span class="care-plan-number" aria-hidden="true">'+String(i+1).padStart(2,'0')+' / '+String(plans.length).padStart(2,'0')+'</span></div>'+
+   '<div class="care-caption"><h3 id="plan-title-'+p.id+'">'+p.name+'</h3><p class="care-description">'+p.description+'</p></div>'+
+   '<div class="care-cycle" aria-hidden="true"><span></span><span></span><span></span><span></span></div></div>'+
    '<div class="care-copy"><div class="care-price"><strong>'+money(p.price)+'</strong><span>/ mês</span></div>'+
    (p.saving>0?'<p class="care-facts">Economize '+money(p.saving)+'</p>':'')+
-   '<a class="button dark-button care-interest" aria-label="Escolher '+p.name+'" href="'+href+'">Escolher <span aria-hidden="true">↗</span></a></div></article>';
+   '<a class="button dark-button care-interest" aria-label="Escolher '+p.name+'" href="'+href+'">Escolher plano <span aria-hidden="true">↗</span></a></div></article>';
  }).join('');
  host.innerHTML='<div class="care-controls"><div class="care-selectors" role="group" aria-label="Escolher plano">'+choices+'</div></div>'+
   '<div class="care-stage" role="region" aria-roledescription="carrossel" aria-label="Planos Fine Form Care" tabindex="0">'+features+'</div>'+

@@ -114,3 +114,39 @@ body[data-page=booking] .wizard-actions{gap:10px}
 .ff-brand-gallery figure:first-child{background:#3769ab}
 .ff-brand-gallery img{display:block;width:100%;height:100%;object-fit:contain}
 @media(max-width:640px){.ff-brand-gallery figure{border-radius:17px}}
+
+/* Care 17 — animated membership card, no photographic assets. */
+body[data-page=home] .hero-image picture{display:block;width:100%;height:100%}
+body[data-page=home] .hero-image{background:#b33b00}
+body[data-page=home] .hero-image img{object-position:50% 50%}
+body[data-page=home] .hero-actions .hero-secondary{color:#17181b;white-space:nowrap}
+#care .care-showcase{max-width:760px}
+#care .care-controls{width:min(100%,430px);margin-bottom:16px}
+#care .care-selectors{background:#eeeef0;padding:5px;gap:4px}
+#care .care-selectors button[aria-pressed=true]{background:#232427;color:#fff;box-shadow:0 3px 10px #10172022}
+#care .care-feature{--care-glow:#e17a26;--care-deep:#27292d;border-radius:28px;background:#fff;box-shadow:0 14px 40px #10172012,0 0 0 1px #10172010}
+#care .care-feature[data-plan=careFrequent]{--care-glow:#ff8b24;--care-deep:#42271b}
+#care .care-feature[data-plan=careMoto]{--care-glow:#bb865b;--care-deep:#202a30}
+#care .care-cover{position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:space-between;gap:24px;min-height:clamp(190px,27vw,245px);padding:clamp(22px,4vw,36px);background:radial-gradient(ellipse at 95% 100%,var(--care-deep),transparent 68%),#1c1e21;color:#fff}
+#care .care-cover:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.25;background:linear-gradient(115deg,transparent 42%,var(--care-glow) 50%,transparent 58%);transform:translateX(-110%);animation:ff-care-sheen 850ms .12s ease-out both;pointer-events:none}
+#care .care-orbit{position:absolute;z-index:-1;right:-44px;bottom:-104px;width:clamp(220px,42vw,350px);aspect-ratio:1;border:1px solid #ffffff26;border-radius:50%;box-shadow:0 0 0 25px #ffffff09,0 0 0 50px #ffffff08,0 0 0 75px #ffffff05;opacity:.8;animation:ff-care-orbit 750ms cubic-bezier(.2,.7,.25,1) both}
+#care .care-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#f1efeb;font-size:11px;letter-spacing:.13em;font-weight:600}
+#care .care-plan-number{font-variant-numeric:tabular-nums;letter-spacing:.08em;color:#f1efeb}
+#care .care-cover .care-caption{padding:0;max-width:100%;animation:ff-care-enter .35s cubic-bezier(.2,.7,.25,1) both}
+#care .care-cover .care-caption h3{color:#fff;font-size:clamp(34px,5.7vw,60px);font-weight:650;line-height:1.05;letter-spacing:-.055em}
+#care .care-cover .care-description{font-size:clamp(14px,1.7vw,17px);color:#fff;margin-top:10px}
+#care .care-cycle{display:flex;gap:5px;height:5px;width:68px}
+#care .care-cycle span{flex:1;border-radius:8px;background:#ffffff40}
+#care .care-cycle span:first-child,#care .care-cycle span:nth-child(2){background:#ffad57}
+#care .care-copy{padding:clamp(19px,3vw,29px);gap:8px 16px}
+#care .care-price strong{font-size:clamp(30px,4.7vw,44px)}
+#care .care-interest.button{background:#232427;color:#fff;min-height:48px;white-space:nowrap;transition:transform .2s,background-color .2s}
+@media(hover:hover){#care .care-interest.button:hover{transform:translateY(-2px);background:#101113}}
+@keyframes ff-care-sheen{to{transform:translateX(115%)}}
+@keyframes ff-care-enter{from{opacity:.5;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ff-care-orbit{from{transform:translate(20px,18px) scale(.92);opacity:.4}to{transform:none;opacity:.8}}
+@media(max-width:700px){#care .care-cover{min-height:190px;gap:20px;padding:24px 20px}#care .care-copy{padding:18px 15px;gap:8px 8px}#care .care-price strong{font-size:clamp(24px,7.6vw,36px)}#care .care-interest.button{padding:11px 14px;font-size:13px}body[data-page=home] .hero-actions{flex-wrap:wrap}}
+@media(max-width:359px){#care .care-copy{grid-template-columns:1fr}#care .care-interest.button{grid-area:auto;justify-self:stretch}#care .care-cover .care-caption h3{font-size:32px}}
+@media(prefers-reduced-motion:reduce){#care .care-cover:before,#care .care-orbit,#care .care-cover .care-caption,#care .care-feature{animation:none!important;transform:none!important}#care .care-cover:before{display:none}#care .care-interest.button{transition:none}}
+body.motion-paused #care .care-cover:before,body.motion-paused #care .care-orbit,body.motion-paused #care .care-cover .care-caption{animation:none!important;transform:none!important}
+body.motion-paused #care .care-cover:before{display:none}

@@ -15,13 +15,13 @@ test('Care compacto exibe descrição, preço e economia sem legendas e setas ex
   const host=dom.window.document.querySelector('#plans');
   mountCarePlans(host,{plans,money:value=>'R$ '+value,root:'/'});
   assert.equal(host.querySelectorAll('.care-feature').length,3);
-  assert.equal(host.querySelectorAll('.care-description').length,3);
+  assert.equal(host.querySelectorAll('.care-description').length,3);assert.equal(host.querySelectorAll('img,picture').length,0);assert.equal(host.querySelectorAll('.care-plan-number').length,3);
   assert.equal(host.querySelectorAll('.care-price').length,3);
   assert.equal(host.querySelectorAll('.care-facts').length,1);
   assert.equal(host.querySelectorAll('.care-interest').length,3);
   assert.equal(host.querySelectorAll('[data-plan-index]').length,3);
   assert.equal(host.querySelector('.care-facts').textContent,'Economize R$ 20');
-  assert.equal(host.querySelectorAll('.care-photo .care-caption h3').length,3);
+  assert.equal(host.querySelectorAll('.care-cover .care-caption h3').length,3);
   assert.equal(host.querySelector('.care-controls').nextElementSibling,host.querySelector('.care-stage'));
   const premium=host.querySelector('[data-plan-index="1"]');
   premium.click();

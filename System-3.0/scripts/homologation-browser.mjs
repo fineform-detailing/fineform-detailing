@@ -112,10 +112,16 @@ try{
     assert.match(await plan.innerText(),/1 Essencial \+ 1 Premium por mês/);
     assert.match(await plan.innerText(),/259/);
     assert.doesNotMatch(await plan.innerText(),/ciclo pago/);
-    await page.waitForFunction(()=>{
-     const photo=document.querySelector('#plan-grid .care-feature:not([hidden]) img');
-     return photo.complete&&photo.naturalWidth>0;
-    },null,{timeout:6000});
+    assert.equal(await plan.locator('img,picture').count(),0);
+    assert.equal(await plan.locator('.care-cover').count(),1);
+    assert.equal(await plan.locator('.care-cover').evaluate(el=>getComputedStyle(el).backgroundImage.includes('url(')),false);
+    await page.waitForFunction(()=>{const image=document.querySelector('.hero-image img');return image.complete&&image.naturalWidth>0&&image.currentSrc.includes('fineform-applicator');},null,{timeout:6000});
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    try{
+     await page.locator('[data-plan-index="0"]').click();
+     await page.locator('[data-plan-index="1"]').click();
+     await page.waitForFunction(()=>document.querySelector('#plan-grid .care-feature:not([hidden]) .care-caption').getAnimations().some(a=>a.playState==='running'||a.playState==='finished'),null,{timeout:3000});
+    }finally{await page.emulateMedia({reducedMotion:'reduce'});}
     await page.screenshot({path:resolve(output,device+'-assinatura.png'),animations:'disabled'});
     await page.locator('.velocity-band').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center'}));
     const track=page.locator('.ff-editorial-ticker-track');

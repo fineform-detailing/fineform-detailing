@@ -266,7 +266,70 @@ try{
    }else{assert.match(await page.locator('#form-error').innerText(),/suspensas/);}});
   await page.emulateMedia({reducedMotion:'reduce'});
   await scan('care',mode==='live'?'/atendimento/?plan=careFrequent':'/atendimento/?care=10-10&plan=careFrequent','[name="model"]',async()=>{if(mode!=='live')return;await page.locator('[name="model"]').fill('Compacto sintético');await page.locator('#next-step').click();await page.locator('[data-value="careFrequent"]').waitFor({state:'visible'});assert.match(await page.locator('.quote-box').innerText(),/259/);assert.match(await page.locator('.care-terms').innerText(),/1 Essencial \+ 1 Premium por mês/);});
-  await scan('painel','/painel/','#access-form',async()=>{await page.locator('[name="key"]').fill(key);await page.locator('#access-form button[type="submit"]').click();await page.locator('.ff-overview-hero').waitFor({state:'visible',timeout:15000});});
+  await scan('painel','/painel/','#access-form',async()=>{
+   await page.locator('[name="key"]').fill(key);await page.locator('#access-form button[type="submit"]').click();await page.locator('.ff-overview-hero').waitFor({state:'visible',timeout:15000});
+   const header=page.locator('.ff-panel-topbar');
+   await header.evaluate(el=>{el.classList.add('is-retracted');});
+   assert.notEqual(await header.evaluate(el=>getComputedStyle(el).transform),'none','header deve se recolher como no site oficial');
+   await header.evaluate(el=>el.classList.remove('is-retracted'));
+   if(device==='desktop'){
+    const sidebar=await page.locator('.admin-sidebar').boundingBox(),top=await header.boundingBox();
+    assert.ok(top.x>=sidebar.x+sidebar.width-1,'header não deve cobrir a marca lateral');
+    assert.equal(await page.locator('.ff-sidebar-mark').isVisible(),true);
+   }
+   const nav=device==='mobile'?'.admin-mobile-nav':'.admin-nav';
+   await page.locator(nav+' [data-tab="quotes"]').first().click();
+   await page.locator('#filter-form input[name="q"]').waitFor({state:'visible'});
+   assert.equal(await page.locator('#admin-search').isVisible(),false,'apenas a busca local deve aparecer em Pedidos');
+   if(device==='mobile'){
+    const queryBox=await page.locator('#filter-form input[name="q"]').boundingBox(),statusBox=await page.locator('#filter-form select[name="status"]').boundingBox();
+    assert.ok(queryBox.width>=width-60&&statusBox.width>=180&&statusBox.y>queryBox.y,'busca completa e filtro sem truncar o status');
+   }
+   await page.locator('#filter-form input[name="q"]').fill('Cliente QA');
+   await page.locator('#filter-form button[type="submit"]').click();
+   await page.waitForFunction(()=>document.querySelector('#admin-view')?.getAttribute('aria-busy')!=='true');
+   assert.equal(await page.locator('#filter-form input[name="q"]').inputValue(),'Cliente QA');
+   await page.screenshot({path:resolve(output,device+'-painel-pedidos.png'),fullPage:true,animations:'disabled'});
+   if(mode==='live'){
+    const order=page.locator('#admin-view [data-quote]:visible').first();await order.waitFor({state:'visible'});
+    await order.click();await page.locator('#admin-dialog .ff-quote-head').waitFor({state:'visible'});
+    assert.equal(await page.locator('#admin-dialog .ff-quote-services').count(),0);
+    assert.equal(await page.locator('#admin-dialog #quote-location').count(),0);
+    for(const section of ['summary','service','customer','history']){
+     await page.locator('#admin-dialog [data-order-section="'+section+'"]').click();
+     await page.locator('#admin-dialog [data-quote-panel="'+section+'"]').waitFor({state:'visible'});
+     if(section==='service'){
+      assert.equal(await page.locator('#admin-dialog .ff-quote-quick #quote-edit').count(),1);
+      assert.doesNotMatch(await page.locator('#admin-dialog').innerText(),/Ficha operacional|Editar atendimento/);
+      const label=page.locator('#admin-dialog .ff-stage-track li:not(.is-current):not(.is-complete) span').first();
+      if(await label.count())assert.equal(await label.evaluate(el=>getComputedStyle(el).color),'rgb(87, 89, 96)');
+     }
+     await page.screenshot({path:resolve(output,device+'-painel-pedido-'+section+'.png'),animations:'disabled'});
+    }
+    await page.locator('#admin-dialog .ff-order-back').click();
+    await page.locator('#admin-dialog').waitFor({state:'hidden'});
+   }
+   async function goPanel(tab,ready){
+    const button=page.locator(nav+' [data-tab="'+tab+'"]:visible').first();
+    if(await button.count())await button.click();
+    else{await page.locator('.admin-mobile-nav [data-action="more"]').click();await page.locator('#admin-more-menu [data-tab="'+tab+'"]').click();}
+    await page.locator('.admin-shell[data-active="'+tab+'"]').waitFor({state:'attached'});
+    await page.waitForFunction(()=>document.querySelector('#admin-view')?.getAttribute('aria-busy')!=='true');
+    await page.locator(ready).first().waitFor({state:'visible'});
+    assert.equal(await page.locator('.ff-panel-footer').count(),0);
+    await page.screenshot({path:resolve(output,device+'-painel-'+tab+'.png'),fullPage:true,animations:'disabled'});
+   }
+   await goPanel('agenda','#agenda-form');
+   assert.equal(await page.locator('#ops-capacity').count(),0);
+   await goPanel('customers','#customers-form');
+   await goPanel('subscriptions','#filter-form input[name="q"]');
+   assert.doesNotMatch(await page.locator('#admin-view').innerText(),/Cadastrar Care/);
+   await goPanel('plates','#filter-form input[name="q"]');
+   assert.doesNotMatch(await page.locator('#admin-view').innerText(),/Cadastrar Care|Conferir e cadastrar/);
+   await goPanel('settings','#business-settings');
+   assert.equal(await page.locator('#ops-settings').count(),0);
+   await goPanel('dashboard','.ff-overview-hero');
+  });
   await context.close();
  }
 }finally{

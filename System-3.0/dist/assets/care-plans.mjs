@@ -1,37 +1,18 @@
-// Manual navigation keeps each plan readable without advancing while someone reads.
+// Compare the three monthly plans without hiding any option.
 export function mountCarePlans(host, {plans, money, root}) {
- const photos=[['fineform-studio.webp','Estúdio ilustrativo de estética automotiva, com carro cinza e iluminação de teto',1280,720],['fineform-facade.webp','Fachada angular ilustrativa de estúdio automotivo com veículo cinza',1280,720],['fineform-wheels.webp','Detalhamento de uma roda de automóvel em estúdio ilustrativo',1280,720]];
- host.innerHTML='<div class="care-stage" role="region" aria-roledescription="carrossel" aria-label="Planos Fine Form Care" tabindex="0">'+plans.map((p,i)=>'<article class="care-feature" data-plan="'+p.id+'" aria-labelledby="plan-title-'+p.id+'"'+(i?' hidden':'')+'><div class="care-photo"><img src="'+root+'assets/'+photos[i][0]+'" srcset="'+root+'assets/'+photos[i][0].replace('.webp','-mobile.webp')+' 720w, '+root+'assets/'+photos[i][0]+' '+photos[i][2]+'w" sizes="(max-width:700px) calc(100vw - 44px), 500px" width="'+photos[i][2]+'" height="'+photos[i][3]+'" decoding="async" alt="'+photos[i][1]+'" loading="lazy" draggable="false"></div><div class="care-copy"><h3 id="plan-title-'+p.id+'">'+p.name+'</h3><p class="care-description">'+p.description+'</p><div class="care-price"><strong>'+money(p.price)+'</strong><span>/ mês</span></div>'+(p.saving>0?'<dl class="care-facts"><div><dt>Economia no plano</dt><dd>'+money(p.saving)+'</dd></div></dl>':'')+'<a class="button dark-button care-interest" href="'+root+'atendimento/?plan='+p.id+'">Escolher este Care <span aria-hidden="true">↗</span></a></div></article>').join('')+'</div><div class="care-controls"><div class="care-selectors" role="group" aria-label="Escolher plano">'+plans.map((p,i)=>'<button type="button" data-plan-index="'+i+'" aria-pressed="'+(i===0)+'">'+p.name+'</button>').join('')+'</div></div><p class="care-status sr-only" role="status" aria-live="polite" aria-atomic="true"></p>';
- const stage=host.querySelector('.care-stage'), cards=[...host.querySelectorAll('.care-feature')], selectors=[...host.querySelectorAll('[data-plan-index]')];
- let active=0, gesture=null;
- function select(index){
-  const next=(index+plans.length)%plans.length;if(next===active)return;
-  const moveFocus=cards[active].contains(document.activeElement);
-  active=next;
-  cards.forEach((card,i)=>{card.hidden=i!==active;});
-  selectors.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===active)));
-  host.querySelector('.care-status').textContent=plans[active].name+', '+money(plans[active].price)+' por mês. Plano '+(active+1)+' de '+plans.length+'.';
-  if(moveFocus)cards[active].querySelector('a').focus({preventScroll:true});
-  host.dispatchEvent(new CustomEvent('ff:plan',{detail:{id:plans[active].id}}));
- }
- host.querySelectorAll('[data-plan-step]').forEach(button=>button.addEventListener('click',()=>select(active+Number(button.dataset.planStep))));
- selectors.forEach(button=>button.addEventListener('click',()=>select(Number(button.dataset.planIndex))));
- host.addEventListener('keydown',event=>{
-  const keys={ArrowRight:active+1,ArrowLeft:active-1,Home:0,End:plans.length-1};
-  if(!(event.key in keys)||event.altKey||event.ctrlKey||event.metaKey)return;
-  event.preventDefault();select(keys[event.key]);
- });
- stage.addEventListener('pointerdown',event=>{
-  if(event.isPrimary===false||event.button>0||event.target.closest('a,button'))return;
-  gesture={id:event.pointerId,x:event.clientX,y:event.clientY};
-  try{stage.setPointerCapture(event.pointerId);}catch{}
- });
- stage.addEventListener('pointerup',event=>{
-  if(!gesture||gesture.id!==event.pointerId)return;
-  const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;gesture=null;
-  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.4)select(active+(dx<0?1:-1));
- });
- stage.addEventListener('pointercancel',()=>{gesture=null;});
- stage.addEventListener('lostpointercapture',()=>{gesture=null;});
- return {select};
+ const photos={
+  careEssential:['fineform-studio.webp','Estúdio ilustrativo de estética automotiva, com carro cinza e iluminação de teto'],
+  careFrequent:['fineform-facade.webp','Fachada angular ilustrativa de estúdio automotivo com veículo cinza'],
+  careMoto:['fineform-wheels.webp','Detalhamento de uma roda de automóvel em estúdio ilustrativo']
+ };
+ const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const check='<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.3"/><path d="m6.5 10 2.2 2.3 4.8-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+ const mark='<svg viewBox="0 0 100 100" aria-hidden="true"><path fill="currentColor" d="M0 24.4 33.8 0H100v25.5H33.8v3.1L0 54.8V24.4ZM0 65.8l33.8-23H80v22H33.8v12.8L0 100V65.8Z"/></svg>';
+ host.innerHTML='<div class="care-pricing-grid" aria-label="Planos Fine Form Care">'+plans.map(p=>{
+  const photo=photos[p.id];
+  const premium=p.id==='careFrequent';
+  const id=escape(p.id), title=escape(p.name);
+  const image=photo?'<div class="care-pricing-photo"><img src="'+escape(root+'assets/'+photo[0])+'" srcset="'+escape(root+'assets/'+photo[0].replace('.webp','-mobile.webp'))+' 720w, '+escape(root+'assets/'+photo[0])+' 1280w" sizes="(max-width:760px) calc(100vw - 64px), 340px" width="1280" height="720" decoding="async" alt="'+escape(photo[1])+'" loading="lazy"></div>':'';
+  return '<article class="care-feature care-pricing-card'+(premium?' care-pricing-premium':'')+'" data-plan="'+id+'" aria-labelledby="plan-title-'+id+'"><div class="care-pricing-panel">'+image+'<div class="care-pricing-heading"><span class="care-pricing-mark">'+mark+'</span>'+(premium?'<span class="care-pricing-badge">Destaque</span>':'')+'</div><h3 id="plan-title-'+id+'">'+title+'</h3><div class="care-price"><strong>'+escape(money(p.price))+'</strong><span>/ mês</span></div><a class="button dark-button care-interest" href="'+escape(root+'atendimento/?plan='+encodeURIComponent(p.id))+'" aria-label="Escolher '+title+'">Escolher este Care <span aria-hidden="true">↗</span></a></div><div class="care-pricing-benefits"><h4>O que está incluso</h4><ul><li>'+check+'<p class="care-description">'+escape(p.description)+'</p></li><li>'+check+'<span>'+escape(p.visits)+' visitas mensais</span></li><li>'+check+'<span>1 veículo cadastrado</span></li></ul>'+(p.saving>0?'<dl class="care-facts"><div><dt>Economia no plano</dt><dd>'+escape(money(p.saving))+'</dd></div></dl>':'')+'</div></article>';
+ }).join('')+'</div>';
 }

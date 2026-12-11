@@ -3,33 +3,38 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {mountCarePlans} from '../dist/assets/care-plans.mjs';
+import {plans} from '../dist/assets/catalog.mjs';
 
-test('Care compacto exibe descrição, preço e economia sem legendas e setas extras', async () => {
+test('Care apresenta os três planos em cards comparáveis com preços e contratação preservados',async()=>{
  const dom=new JSDOM('<main><div id="plans"></div></main>');
  try{
-  const plans=[
-   {id:'essential',name:'Care Essential',vehicle:'car',price:220,saving:20,visits:2,description:'Cuidado essencial do veículo.'},
-   {id:'frequent',name:'Care Premium',vehicle:'car',price:420,saving:0,visits:3,description:'Cuidado frequente do veículo.'},
-   {id:'moto',name:'Care Moto',vehicle:'moto',price:280,saving:0,visits:2,description:'Cuidado específico para motos.'}
-  ];
   const host=dom.window.document.querySelector('#plans');
   mountCarePlans(host,{plans,money:value=>'R$ '+value,root:'/'});
-  assert.equal(host.querySelectorAll('.care-feature').length,3);
-  assert.equal(host.querySelectorAll('.care-description').length,3);
-  assert.equal(host.querySelectorAll('.care-price').length,3);
-  assert.equal(host.querySelectorAll('.care-facts').length,1);
-  assert.equal(host.querySelectorAll('.care-interest').length,3);
-  assert.equal(host.querySelectorAll('[data-plan-index]').length,3);
-  assert.equal(host.querySelectorAll('.care-facts div').length,1,'apenas a economia de cada plano');
-  for(const item of host.querySelectorAll('.care-facts')){
-   assert.match(item.textContent,/Economia no plano/);
-   assert.doesNotMatch(item.textContent,/Visitas|atendimentos/);
-  }
-  for(const selector of ['.care-photo > span','.care-kind','.care-agreement','.care-dot','.care-arrow','[data-plan-step]']){
-   assert.equal(host.querySelector(selector),null,selector+' não deve aparecer');
+  const cards=[...host.querySelectorAll('.care-feature')];
+  assert.equal(cards.length,3);
+  assert.equal(host.querySelectorAll('.care-pricing-premium').length,1);
+  assert.equal(host.querySelector('.care-pricing-premium').dataset.plan,'careFrequent');
+  assert.equal(host.querySelectorAll('[hidden]').length,0);
+  assert.equal(host.querySelectorAll('[data-plan-index]').length,0);
+  for(const [i,card] of cards.entries()){
+   const p=plans[i];
+   assert.equal(card.dataset.plan,p.id);
+   assert.equal(card.querySelector('h3').textContent,p.name);
+   assert.equal(card.querySelector('.care-price strong').textContent,'R$ '+p.price);
+   assert.equal(card.querySelector('.care-description').textContent,p.description);
+   assert.equal(card.querySelector('.care-interest').getAttribute('href'),'/atendimento/?plan='+p.id);
+   assert.equal(card.querySelector('.care-interest').getAttribute('aria-label'),'Escolher '+p.name);
+   assert.equal(card.querySelectorAll('.care-pricing-benefits li').length,3);
+   assert.match(card.querySelector('.care-pricing-benefits').textContent,new RegExp(p.visits+' visitas mensais'));
+   assert.equal(card.querySelector('.care-facts dd').textContent,'R$ '+p.saving);
+   assert.equal(card.querySelector('img').getAttribute('loading'),'lazy');
   }
   const html=await readFile('dist/index.html','utf8');
-  assert.doesNotMatch(html,/Sem divisão por porte\. Sujidade excepcional/);
-  assert.ok(html.includes('id="react-velocity"'),'animação da home permanece');
- } finally {dom.window.close();}
+  const css=await readFile('dist/assets/care-pricing.css','utf8');
+  assert.ok(html.includes('assets/care-pricing.css'));
+  assert.ok(html.includes('id="react-velocity"'));
+  assert.match(css,/repeat\(3,minmax\(0,1fr\)\)/);
+  assert.match(css,/@media\(max-width:760px\)/);
+  assert.match(css,/prefers-reduced-motion/);
+ }finally{dom.window.close();}
 });

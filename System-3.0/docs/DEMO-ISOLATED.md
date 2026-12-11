@@ -1,0 +1,3 @@
+# Demonstração isolada
+
+Worker fine-form-demo-1010, D1 próprio 863bc019-4e74-470f-af0a-6c7dcee00d5b. Sem cron, credenciais de produção, rotas de produção ou administração pública. Somente navegação visual: requisições de escrita, APIs privadas e páginas administrativas bloqueadas. Sem indexação; banco inicializado exclusivamente com migrations do repositório, sem importar dados de clientes. Deploy somente com wrangler.demo.jsonc e nome explícito. Não utilizar wrangler.jsonc de produção para essa finalidade.

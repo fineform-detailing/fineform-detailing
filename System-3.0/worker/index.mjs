@@ -182,7 +182,7 @@ async function api(req,env,ctx){
   }
   if(path==='/api/admin/subscriptions'){
    if(method==='GET')return response(await subscriptionList(env,url));
-   if(method==='POST'){const body=await jsonBody(req);allowManualContract(req,env,body);const result=await activateSubscription(env,body);emit(ctx,env,['subscription:'+result.subscription.id,...(result.subscription.originQuoteId?['quote:'+result.subscription.originQuoteId]:[])]);return response(result,201);}
+   if(method==='POST'){const body=await jsonBody(req);allowManualContract(req,env,body);if(releaseMode(req,env)!=='preview'&&!body.quoteId)fail(400,'A assinatura deve ser contratada no site e vinculada a um pedido.');const result=await activateSubscription(env,body);emit(ctx,env,['subscription:'+result.subscription.id,...(result.subscription.originQuoteId?['quote:'+result.subscription.originQuoteId]:[])]);return response(result,201);}
   }
   match=path.match(/^\/api\/admin\/subscriptions\/([^/]+)(\/(renew|visits|portal|plate))?$/);
   if(match){const id=idFrom(match[1]),action=match[3];

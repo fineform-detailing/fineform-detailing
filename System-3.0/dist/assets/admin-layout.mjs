@@ -42,6 +42,9 @@ export function organizeQuoteView(detail){
   if(node.matches('.ff-quote-services,.ff-quote-history'))node.open=true;
   panels[section].append(node);
  }
+ const quick=panels.service.querySelector('.ff-quote-quick'),edit=panels.service.querySelector('#ff-quote-edit');
+ if(quick&&edit)quick.append(edit);
+ const care=panels.service.querySelector('.ff-quote-care');if(care)panels.summary.append(care);
  // Keep the event timeline first; dangerous operations remain collapsed below it.
  const timeline=panels.history.querySelector('.ff-quote-history');
  if(timeline)panels.history.prepend(timeline);
@@ -74,7 +77,7 @@ export function organizeQuoteView(detail){
   const reduced=typeof win?.matchMedia==='function'&&win.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(leaving!==panels[id]&&!reduced&&typeof panels[id].animate==='function'){
    panels[id].getAnimations?.().forEach(animation=>animation.cancel());
-   panels[id].animate([{opacity:.82},{opacity:1}],{duration:130,easing:'ease-out'});
+   panels[id].animate([{opacity:.82},{opacity:1}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
   }
  }
  footer.addEventListener('click',event=>{

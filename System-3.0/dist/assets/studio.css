@@ -434,60 +434,103 @@ body[data-page=home] .ff-hero .hero-content{
 }
 body.motion-paused[data-design=kinetic] .site-header{transition:none}
 
-/* Fine Form Care — cards compactos, sem selos ou setas redundantes. */
-.care-section .care-showcase{max-width:980px;margin-inline:auto}
-.care-section .care-feature{align-items:center;gap:clamp(0px,2vw,24px)}
-.care-section .care-photo:after{display:none}
-.care-section .care-copy{
- text-align:center;
- padding:clamp(24px,3vw,42px);
- justify-self:center;
+/* Abertura e faixa contínua. Cada metade da faixa tem o mesmo conteúdo. */
+body[data-page=home] .hero-lead{color:#545b61;text-wrap:balance}
+body[data-page=home] .velocity-band{
+ max-width:2200px;margin-inline:auto;padding:12px 0;overflow:hidden;
+ mask-image:linear-gradient(90deg,transparent,#000 6% 94%,transparent);
 }
-.care-section .care-copy h3{margin:0 0 10px;letter-spacing:-.035em}
-.care-section .care-description{max-width:40ch;margin:0 auto;line-height:1.65}
-.care-section .care-price{justify-content:center;margin:18px 0 16px}
-.care-section .care-facts{
- display:flex;justify-content:center;align-items:center;
- gap:0;text-align:center;padding-top:15px;margin:0 auto 20px;
- max-width:340px;
+#react-velocity .native-marquee-track{animation-duration:54s}
+#react-velocity .native-marquee-track>span{
+ display:flex;align-items:center;gap:22px;padding:0 22px 0 0;
+ font:600 clamp(14px,1.4vw,19px)/1.5 'FF Sans',sans-serif;letter-spacing:.01em;
+ color:#555b60;
 }
-.care-section .care-facts>div{display:flex;align-items:baseline;justify-content:center;gap:9px;flex-wrap:wrap}
-.care-section .care-facts dt{margin:0}
-.care-section .care-facts dd{font-weight:700}
-.care-section .care-interest.button{
- display:flex;width:100%;max-width:350px;margin-inline:auto;
- justify-content:center;gap:18px;
+#react-velocity b{
+ display:flex;align-items:center;gap:22px;color:#202124;text-transform:uppercase;
+ font-size:.91em;letter-spacing:.12em;
 }
-.care-section .care-controls{margin-top:15px;gap:0}
-.care-section .care-selectors{display:flex;justify-content:center;gap:8px;max-width:580px;width:100%;margin-inline:auto}
-.care-section .care-selectors button{
- flex:1;min-width:0;white-space:nowrap;
- padding:10px 12px;min-height:44px;gap:0;
- border:1px solid transparent;border-radius:14px;
- font-size:12px;font-weight:600;line-height:1.25;
+#react-velocity b:before,#react-velocity b:after{
+ content:'✳';font-size:1.22em;font-weight:400;color:#ee8b1b;line-height:1;
 }
-.care-section .care-selectors button[aria-pressed=true]{
- background:#f5ece5;border-color:#dccdbb;color:#4f3117;
-}
-@media(max-width:600px){
- .care-section .care-heading{margin-bottom:20px}
- .care-section .care-feature{gap:0;padding:8px}
- .care-section .care-photo{height:225px;border-radius:17px}
- .care-section .care-copy{padding:22px 16px 20px}
- .care-section .care-copy h3{font-size:30px;margin-bottom:9px}
- .care-section .care-description{font-size:14px;line-height:1.6}
- .care-section .care-price{margin:16px 0 15px}
- .care-section .care-price strong{font-size:40px}
- .care-section .care-facts{padding-top:15px;margin-bottom:18px}
- .care-section .care-interest.button{max-width:none;min-height:48px}
- .care-section .care-controls{margin-top:14px}
- .care-section .care-selectors{order:initial;gap:5px}
- .care-section .care-selectors button{
-  min-height:44px;padding:9px 4px;
-  font-size:clamp(10px,2.8vw,12px);letter-spacing:-.02em;
- }
+@media(prefers-reduced-motion:reduce){
+ #react-velocity .native-marquee-track{width:100%}
+ #react-velocity .native-marquee-track>span{width:100%;justify-content:center;text-align:center;text-wrap:balance;white-space:normal;padding:0 24px}
+ #react-velocity .native-marquee-track>span+span,#react-velocity b{display:none}
 }
 
+/* Fine Form Care */
+body[data-page=home] #care{padding-block:clamp(38px,5vw,76px)}
+#care .care-heading{margin-bottom:22px}
+#care .care-heading h2{font-size:clamp(26px,4.1vw,48px);line-height:1.12;letter-spacing:-.048em;text-wrap:balance}
+#care .care-heading p{margin:10px auto 0;font-size:15px;line-height:1.5;color:#575d62;text-wrap:balance}
+#care .care-showcase{max-width:760px;margin-inline:auto}
+#care .care-controls{margin:0 auto 16px;width:min(100%,396px)}
+#care .care-selectors{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:2px;
+ padding:4px;background:#f2f3f4;border-radius:30px;
+}
+#care .care-selectors button{
+ min-width:0;min-height:44px;margin:0;border:0;border-radius:24px;padding:8px 2px;
+ color:#50555b;font:600 14px/1.2 'FF Sans',sans-serif;cursor:pointer;
+ transition:color .2s,background-color .2s;
+}
+#care .care-selectors button[aria-pressed=true]{background:#232427;color:#fff}
+#care .care-feature{
+ display:grid;grid-template-columns:1fr;gap:0;overflow:hidden;padding:0;
+ background:white;border:0;border-radius:26px;
+ box-shadow:0 0 0 1px #10172010,0 10px 30px #1017200c;
+}
+#care .care-photo{
+ display:flex;align-items:end;min-height:0;height:clamp(228px,32vw,338px);
+ border-radius:0;isolation:isolate;background:#1c1d20;
+}
+#care .care-photo img{object-position:50% 54%}
+#care .care-photo:after{
+ content:"";display:block;position:absolute;inset:0;
+ background:linear-gradient(to top,#0a0b0df5,#0a0b0da6 31%,transparent 68%);
+}
+#care .care-caption{position:relative;z-index:1;padding:clamp(20px,3vw,32px);text-align:left}
+#care .care-caption h3{
+ font-size:clamp(28px,3.5vw,40px);line-height:1.12;letter-spacing:-.04em;color:white;margin:0;
+}
+#care .care-description{margin:6px 0 0;font-size:15px;line-height:1.4;color:#fff;max-width:none}
+#care .care-copy{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;
+ width:100%;max-width:none;padding:20px clamp(20px,3vw,32px);text-align:left;
+}
+#care .care-price{display:flex;align-items:baseline;gap:6px;justify-content:flex-start;margin:0}
+#care .care-price strong{font-size:clamp(26px,3vw,36px);line-height:1.18;letter-spacing:-.045em;color:#17181b}
+#care .care-price>span{color:#545b61;font-size:14px}
+#care .care-facts{display:block;grid-column:1;margin:0;padding:0;border:0;font-size:13px;color:#575c63}
+#care .care-interest.button{
+ grid-area:1/2/3/3;display:flex;align-items:center;justify-content:center;gap:15px;margin:0;
+ min-height:48px;padding:12px 22px;border-radius:28px;border:0;color:#fff;background:#222326;font-size:14px;
+}
+#care .care-interest span[aria-hidden=true]:not(.ff-tap-wave){font-size:18px;color:#ffad4d;line-height:1}
+@media(hover:hover){
+ #care .care-selectors button[aria-pressed=false]:hover{color:#121315;background:#e6e7e9}
+ #care .care-interest.button:hover{background:#08090a}
+}
+@media(max-width:700px){
+ #care .care-photo{height:clamp(204px,57vw,278px)}
+ #care .care-copy{padding:16px 18px;column-gap:8px}
+ #care .care-feature{border-radius:22px}
+ #care .care-description,#care .care-heading p{font-size:14px}
+ #care .care-interest.button{padding:12px 17px;gap:12px}
+ #care .care-selectors button{font-size:13px}
+ #care .care-heading h2{font-size:clamp(24px,7vw,33px)}
+}
+@media(max-width:359px){
+ #care .care-price{gap:4px}
+ #care .care-price strong{font-size:22px}
+ #care .care-price>span{font-size:12px}
+ #care .care-copy{padding:14px}
+ #care .care-interest.button{padding:12px;gap:6px;font-size:13px}
+ #care .care-caption{padding:16px}
+}
+@media(prefers-reduced-motion:reduce){#care .care-selectors button{transition:none}}
+body.motion-paused #care .care-selectors button{transition:none}
 
 /* Catálogo Fine Form: destaque nos nomes, preços e abertura dos detalhes. */
 .menu-section .menu-heading>p{max-width:400px;margin:14px auto 0;line-height:1.55}
@@ -1374,8 +1417,8 @@ body[data-page=booking] .booking-panel .booking-treatments>h3{color:#111}
 
 /* Fine Form 2026 — editorial refinement */
 :root{--ff-card-radius:18px}
-body[data-page=home] .hero-content h1{font-size:clamp(40px,4.8vw,66px);line-height:1.08;letter-spacing:-.055em;max-width:13ch}
-body[data-page=home] .hero-lead{font-size:14px;line-height:1.68;max-width:42ch;margin-top:19px}
+body[data-page=home] .hero-content h1{font-size:clamp(40px,4.8vw,66px);line-height:1.08;letter-spacing:-.055em;max-width:15ch}
+body[data-page=home] .hero-lead{font-size:16px;line-height:1.6;max-width:48ch;margin-top:19px}
 body[data-page=home] .hero-actions{margin-top:24px}
 body[data-page=home] .ff-hero{gap:clamp(34px,4.5vw,68px)}
 body[data-page=home] .section-index{font-size:9px;letter-spacing:.12em;margin-bottom:20px}
@@ -1401,9 +1444,9 @@ body[data-page=home] .care-facts dd{font-size:14px}
 body[data-page=home] .care-agreement{font-size:10px;line-height:1.6;margin-top:12px}
 body[data-page=home] .menu-footnote,body[data-page=home] .section-footnote{font-size:10px;line-height:1.65}
 @media(max-width:700px){
- body[data-page=home] .ff-hero{padding:30px 22px 42px;gap:22px}
- body[data-page=home] .hero-content h1{font-size:clamp(36px,9vw,52px);line-height:1.08;max-width:14ch}
- body[data-page=home] .hero-lead{font-size:13px;line-height:1.62;max-width:40ch;margin-top:15px}
+ body[data-page=home] .ff-hero{padding:24px 22px 24px;gap:16px}
+ body[data-page=home] .hero-content h1{font-size:clamp(33px,10.1vw,52px);line-height:1.06;max-width:none}
+ body[data-page=home] .hero-lead{font-size:14px;line-height:1.5;max-width:100%;margin-top:15px}
  body[data-page=home] .hero-actions{margin-top:20px}
  body[data-page=home] .hero-image{height:clamp(250px,72vw,390px);border-radius:22px}
  body[data-page=home] .menu-heading>p{font-size:12px;line-height:1.6;max-width:38ch}

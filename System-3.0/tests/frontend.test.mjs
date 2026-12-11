@@ -354,10 +354,11 @@ test('assistente retoma etapa autorizada, permite editar e anuncia progresso rea
  assert.match(w.document.getElementById('step-count').textContent,/04/);
  assert.equal(w.document.querySelector('[role="progressbar"]').getAttribute('aria-valuenow'),'3');
  assert.match(w.document.getElementById('draft-status').textContent,/retomado na etapa 4/);
- w.document.querySelector('[data-go-step="0"]').click();
+ assert.equal(w.document.getElementById('step-nav'),null);
+ for(let i=0;i<3;i++)w.document.getElementById('previous-step').click();
  assert.equal(w.document.querySelector('[name="model"]').value,'Civic');
  assert.equal(w.document.querySelector('[role="progressbar"]').getAttribute('aria-valuenow'),'0');
- assert.equal(w.document.querySelector('[data-go-step="4"]').disabled,true);
+ assert.ok(w.document.getElementById('previous-step').hidden);
  submit(w,'care-form');submit(w,'care-form');submit(w,'care-form');submit(w,'care-form');
  assert.equal(w.document.querySelector('[name="ack"]').checked,false);
  w.document.querySelector('[data-review-step="1"]').click();
@@ -417,7 +418,10 @@ test('10/10 não sobrescreve rascunho legado e não oferece PPF por URL direta',
 test('assistente apresenta Care 2.0 por versão, sem substituir Care legado',async()=>{
  const w=await open('atendimento','booking','http://localhost/atendimento/?care=10-10&plan=careFrequent');
  input(w,'model','Compacto Care teste');submit(w,'care-form');
- assert.match(w.document.querySelector('.quote-box').textContent,/259/);assert.match(w.document.querySelector('#wizard-content').textContent,/3º ciclo pago/);
+ assert.match(w.document.querySelector('.quote-box').textContent,/259/);const option=w.document.querySelector('[data-value="careFrequent"]');
+ assert.equal(option.querySelector('p').textContent,'2 lavagens por mês');
+ assert.match(w.document.querySelector('.care-terms').textContent,/três mensalidades pagas/);
+ assert.doesNotMatch(option.textContent,/ciclo pago/);
  submit(w,'care-form');submit(w,'care-form');submit(w,'care-form');
  input(w,'name','Cliente Care 2.0');input(w,'phone','11900000876');const ack=w.document.querySelector('[name="ack"]');ack.checked=true;ack.dispatchEvent(new w.Event('change',{bubbles:true}));submit(w,'care-form');
  await until(()=>!w.document.getElementById('summary-result').hidden);

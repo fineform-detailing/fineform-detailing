@@ -66,7 +66,7 @@ $('#remember-draft').checked=remember;
 function persist(){if(demo||!remember)return;try{localStorage.setItem(key,JSON.stringify({...state,draftStep:step,ack:false,rememberLink:false,expiresAt:Date.now()+DRAFT_TTL}));}catch{remember=false;$('#remember-draft').checked=false;window.ff?.toast('Não foi possível guardar o rascunho. Você pode continuar normalmente.');}}
 function tidy(){if(!proposalMode&&!careMode){state.treatments=normalizeTreatments(state);state.extras=normalizeExtras(state);}persist();}
 function icon(type){return type==='car'?'<svg viewBox="0 0 100 50" aria-hidden="true"><path d="M9 32 13 22 26 18 37 9 64 9 80 20 91 24 93 36H8Z M28 18H76 M39 10 34 18 M61 10 67 18 M12 25H23 M83 27H91"/><circle cx="27" cy="36" r="8"/><circle cx="76" cy="36" r="8"/><circle cx="27" cy="36" r="3"/><circle cx="76" cy="36" r="3"/></svg>':'<svg viewBox="0 0 100 50" aria-hidden="true"><circle cx="23" cy="35" r="11"/><circle cx="79" cy="35" r="11"/><path d="m23 35 16-22h13l13 8-20 14H23l26-1-10-18 M52 13 61 8 72 8 79 35 M70 8 69 3H60 M28 12h19 M36 18 49 22 64 20"/></svg>';}
-function heading(title,lead){return '<h2 class="wizard-title" tabindex="-1">'+title+'</h2><p class="wizard-lead">'+lead+'</p>';}
+function heading(title,lead){return '<h2 class="wizard-title" tabindex="-1">'+title+'</h2>'+(lead?'<p class="wizard-lead">'+lead+'</p>':'');}
 function choice({value,title,description,selected,action='service',extra=''}){return '<button type="button" class="choice-card '+(selected?'selected':'')+'" data-action="'+action+'" data-value="'+value+'" aria-pressed="'+selected+'"><h3>'+title+'</h3><p>'+description+'</p>'+extra+'</button>';}
 function quoteBlock(selection=state){
  let quote;try{quote=quoteFor(selection);}catch(e){return '<aside class="quote-box"><h3>Revise a combinação</h3><p role="alert">'+esc(e.message)+'</p></aside>';}
@@ -78,7 +78,7 @@ function quoteBlock(selection=state){
  const guidance=!quote.hasBase&&!quote.requiresReview?'<p>O orçamento completo será definido após escolher o cuidado principal com Mateus.</p>':'';
  return '<aside class="quote-box" aria-label="Seu orçamento"><h3>Prévia do orçamento</h3><dl>'+details+credit+'</dl><div class="quote-total"><span>'+label+'</span><strong>'+money(quote.total)+'</strong></div>'+planNote+guidance+(quote.requiresReview?'<p class="booking-inline-notice">Mateus confirma o valor após a avaliação. O pedido não gera reserva nem cobrança.</p>'+(quote.reviewReasons?.length>1?'<ul>'+quote.reviewReasons.slice(1).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''):'')+'</aside>';
 }
-function stepVehicle(){return heading('Seu veículo, nosso ponto de partida.','Conte qual carro ou moto vai receber o cuidado.')+'<div class="vehicle-options" role="group" aria-label="Tipo de veículo">'+['car','moto'].map(type=>'<button class="choice-card '+(state.vehicle===type?'selected':'')+'" type="button" data-action="vehicle" data-value="'+type+'" aria-pressed="'+(state.vehicle===type)+'"><span class="choice-icon">'+icon(type)+'</span><h3>'+(type==='car'?'Meu carro':'Minha moto')+'</h3></button>').join('')+'</div><label class="field"><span>Qual é a marca e o modelo? *</span><input name="model" autocomplete="off" maxlength="80" placeholder="'+(state.vehicle==='car'?'Ex.: Honda Civic 2020':'Ex.: Honda CB 500 2022')+'" value="'+esc(state.model)+'" required><small>O ano é opcional. A placa será cadastrada por Mateus quando o veículo chegar.</small></label>'+ (proposalMode&&state.vehicle==='car'?'<fieldset class="ff-vehicle-categories"><legend>Categoria do veículo *</legend><div class="ff-category-grid">'+vehicleCategories.map(([id,label,porte])=>'<button class="ff-category-button '+(state.vehicleCategory===id?'selected':'')+'" type="button" data-action="category" data-value="'+id+'" aria-pressed="'+(state.vehicleCategory===id)+'">'+label+'</button>').join('')+'</div><small>Valores de referência por categoria. O modelo e a condição serão conferidos antes de confirmar o orçamento.</small></fieldset>':'');
+function stepVehicle(){return heading('Qual é o seu veículo?')+'<div class="vehicle-options" role="group" aria-label="Tipo de veículo">'+['car','moto'].map(type=>'<button class="choice-card '+(state.vehicle===type?'selected':'')+'" type="button" data-action="vehicle" data-value="'+type+'" aria-pressed="'+(state.vehicle===type)+'"><span class="choice-icon">'+icon(type)+'</span><h3>'+(type==='car'?'Carro':'Moto')+'</h3></button>').join('')+'</div><label class="field"><span>Marca e modelo *</span><input name="model" autocomplete="off" maxlength="80" placeholder="'+(state.vehicle==='car'?'Ex.: Honda Civic 2020':'Ex.: Honda CB 500 2022')+'" value="'+esc(state.model)+'" required><small>Ano opcional. A placa será cadastrada por Mateus na visita.</small></label>'+ (proposalMode&&state.vehicle==='car'?'<fieldset class="ff-vehicle-categories"><legend>Categoria do veículo *</legend><div class="ff-category-grid">'+vehicleCategories.map(([id,label,porte])=>'<button class="ff-category-button '+(state.vehicleCategory===id?'selected':'')+'" type="button" data-action="category" data-value="'+id+'" aria-pressed="'+(state.vehicleCategory===id)+'">'+label+'</button>').join('')+'</div><small>Confirmamos o valor após avaliar o veículo.</small></fieldset>':'');
 }
 function proposalChoices(primary){
  const selected=state.proposalIds||[],covered=coveredIds(selected);
@@ -95,13 +95,13 @@ function proposalChoices(primary){
  }).join('')+'</div></section>';
  }).join('');
 }
-function proposalCare(){return heading('Escolha o cuidado certo.',liveCatalog?'Escolha o serviço principal. Valores de referência.':'Catálogo Fine Form 10/10 em homologação. Valores estimados, sujeitos à avaliação.')+proposalChoices(true)+'<p class="booking-inline-notice">Care 2.0 disponível para veículos elegíveis e motos.</p><a class="text-link" href="./?care=10-10&plan=careEssential">Conhecer Care 2.0 ↗</a>';}
+function proposalCare(){return heading('Qual serviço você quer?',liveCatalog?'Os valores são estimativas.':'Catálogo Fine Form 10/10 em homologação. Valores estimados, sujeitos à avaliação.')+proposalChoices(true)+'<p class="booking-inline-notice">Care 2.0 disponível para veículos elegíveis e motos.</p><a class="text-link" href="./?care=10-10&plan=careEssential">Conhecer Care 2.0 ↗</a>';}
 function proposalDetails(){
  return heading('Personalize seu cuidado.','Escolha os adicionais ou avance para a data.')+proposalChoices(false);
 }
 function stepCare(){
  if(proposalMode)return proposalCare();
- if(careMode)return heading('Fine Form Care 2.0',(liveCatalog?'Disponível para porte P ou motocicleta; ativação após confirmação do veículo e pagamento.':'Planos em homologação. Disponível para porte P ou motocicleta; ativação após aprovação e pagamento.'))+'<div class="choice-stack">'+proposalPlans.filter(p=>p.vehicle===state.vehicle).map(p=>choice({value:p.id,title:p.name,description:p.description,selected:state.plan===p.id,action:'plan',extra:'<strong class="booking-choice-price">'+money(p.price)+'/mês</strong>'})).join('')+'</div>';
+ if(careMode)return heading('Escolha seu plano',(liveCatalog?'Para carros de porte P ou motos. Ativação após conferir o veículo e o pagamento.':'Planos em homologação. Disponível para porte P ou motocicleta; ativação após aprovação e pagamento.'))+'<div class="choice-stack">'+proposalPlans.filter(p=>p.vehicle===state.vehicle).map(p=>choice({value:p.id,title:p.name,description:p.description,selected:state.plan===p.id,action:'plan',extra:'<strong class="booking-choice-price">'+money(p.price)+'/mês</strong>'})).join('')+'</div>'+(state.plan==='careFrequent'?'<p class="care-terms">São duas lavagens Essenciais por mês. A cada três mensalidades pagas, uma delas vira Premium.</p>':'');
  let html=heading('Escolha o cuidado certo.','Compare os serviços e selecione o que deseja melhorar.');
  html+='<div class="mode-tabs" role="group" aria-label="Modalidade de atendimento">'+[['single','Um atendimento'],['plan','Care mensal'],['guidance','Quero orientação']].map(([v,l])=>'<button type="button" class="'+(state.mode===v?'active':'')+'" data-action="mode" data-value="'+v+'" aria-pressed="'+(state.mode===v)+'">'+l+'</button>').join('')+'</div>';
  if(state.mode==='single'){
@@ -152,21 +152,18 @@ function stepContact(){
  return html;
 }
 const renderers=[stepVehicle,stepCare,stepDetails,stepPreference,stepContact];
-const stepLabels=['Seu veículo','O cuidado','Os detalhes','Sua preferência','Vamos conversar'];
 function updateProgress(sent=false){
  const done=sent?5:step,track=$('#wizard-progress').parentElement;
  track.setAttribute('role','progressbar');track.setAttribute('aria-label','Conclusão do pedido');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','5');track.setAttribute('aria-valuenow',String(done));track.setAttribute('aria-valuetext',sent?'Pedido enviado':done+' de 5 etapas concluídas');
  $('#wizard-progress').style.width=(done*20)+'%';
  $('#wizard-status').textContent=sent?'Pedido enviado. Acompanhe a resposta pelo seu link.':['5 etapas curtas. Comece pelo veículo.','Veículo informado. Escolha o cuidado.','Faltam 3 etapas. Os adicionais são opcionais.','Faltam 2 etapas. A data pode ficar a combinar.','Última etapa: revise e envie seu pedido.'][step];
- [...document.querySelectorAll('#step-nav li')].forEach((li,i)=>{li.classList.toggle('active',!sent&&i===step);li.classList.toggle('done',sent||i<step);li.innerHTML='<button type="button" data-go-step="'+i+'" '+(sent||i>=step?'disabled':'')+'><b>'+String(i+1).padStart(2,'0')+'</b><span>'+stepLabels[i]+'</span></button>';if(!sent&&i===step)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');});
 }
-$('#step-nav').addEventListener('click',event=>{const button=event.target.closest('[data-go-step]');if(sending||!button||button.disabled)return;const target=Number(button.dataset.goStep);if(target<step){step=target;render(true);}});
 function render(focus=false){
  if(demo){state.name='Cliente Demonstração';state.phone='11900000000';state.notes='';if(!state.model)state.model='Veículo de teste';}content.innerHTML=renderers[step]()+ (step>=1?quoteBlock():'');if(demo){for(const field of content.querySelectorAll('[name="name"],[name="phone"],[name="notes"],[name="model"]'))field.readOnly=true;}$('#step-count').textContent='ETAPA 0'+(step+1)+' / 05';
  updateProgress();persist();
  $('#previous-step').hidden=step===0;$('#next-step').innerHTML=step===4?'Enviar pedido <span>↗</span>':(step===2?'Continuar para data <span>→</span>':step===3?'Revisar pedido <span>→</span>':'Continuar <span>→</span>');
  $('#form-error').textContent='';
- if(focus){content.querySelector('h2').focus({preventScroll:true});if(innerWidth<760)document.querySelector('.booking-panel').scrollIntoView({behavior:'auto',block:'start'});}
+ if(focus){content.querySelector('h2').focus({preventScroll:true});document.querySelector('.booking-panel').scrollIntoView?.({behavior:'auto',block:'start'});}
 }
 content.addEventListener('click',event=>{
  const edit=event.target.closest('[data-review-step]');if(edit&&!sending){step=Number(edit.dataset.reviewStep);render(true);return;}

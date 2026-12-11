@@ -104,6 +104,22 @@ try{
    await page.waitForFunction(()=>document.querySelector('.ff-topbar').getBoundingClientRect().top===0,null,{timeout:2000});
    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
    await page.waitForFunction(()=>window.scrollY===0 && !document.querySelector('.ff-dock.is-scrolling'),null,{timeout:2000});
+   if(mode==='live'){
+    await page.locator('#care').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'start'}));
+    await page.locator('[data-plan-index="1"]').click();
+    const plan=page.locator('#plan-grid .care-feature:not([hidden])');
+    assert.match(await plan.innerText(),/2 lavagens por mês/);
+    assert.match(await plan.innerText(),/259/);
+    assert.doesNotMatch(await plan.innerText(),/ciclo pago/);
+    await plan.locator('img').evaluate(img=>img.decode());
+    await page.screenshot({path:resolve(output,device+'-assinatura.png'),animations:'disabled'});
+    await page.locator('.velocity-band').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center'}));
+    const track=page.locator('.native-marquee-track');
+    assert.equal(await track.evaluate(el=>el.getAnimations().some(a=>a.playState==='running')),false);
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.waitForFunction(()=>document.querySelector('.native-marquee-track').getAnimations().some(a=>a.playState==='running'&&a.currentTime>100),null,{timeout:3000});
+    await page.emulateMedia({reducedMotion:'reduce'});
+   }
   });
   await scan('catalogo','/?catalog=10-10#cuidados','#service-grid',async()=>{assert.match(await page.locator('#service-grid').innerText(),/Premium/);await page.locator('[data-menu-vehicle="moto"]').click();assert.match(await page.locator('#service-grid').innerText(),/Moto Premium/);await page.locator('[data-menu-vehicle="car"]').click();
     const rail=page.locator('.ff-rail'), current=rail.locator('[aria-current]');
@@ -161,6 +177,9 @@ try{
     if(mode==='live')await page.screenshot({path:resolve(output,device+'-premium.png'),animations:'disabled'});
     assert.equal(await page.locator('[data-proposal-service="fullClean"],[data-proposal-service^="ppf"]').count(),0);await page.keyboard.press('Escape');});
   await scan('orcamento',mode==='live'?'/atendimento/?service=premium':'/atendimento/?catalog=10-10&vehicle=car&service=premium','[name="model"]',async()=>{if(mode==='preview')return;const expected=device==='mobile'?/449/:/399/;
+    assert.equal(await page.locator('#step-nav,.booking-intro').count(),0);
+    assert.equal(await page.locator('.booking-layout .back-link').count(),1);
+    if(mode==='live')await page.screenshot({path:resolve(output,device+'-veiculo.png'),animations:'disabled'});
     await page.locator('[name="model"]').fill(device==='mobile'?'Sedan sintético':'Compacto sintético');
     if(mode==='live'&&device==='mobile')await page.locator('[data-action="category"][data-value="sedan"]').click();
     await page.locator('#next-step').click();
@@ -223,7 +242,7 @@ try{
     assert.doesNotMatch(await page.locator('#tracking-content').innerText(),repeated);
    }else{assert.match(await page.locator('#form-error').innerText(),/suspensas/);}});
   await page.emulateMedia({reducedMotion:'reduce'});
-  await scan('care',mode==='live'?'/atendimento/?plan=careFrequent':'/atendimento/?care=10-10&plan=careFrequent','[name="model"]',async()=>{if(mode!=='live')return;await page.locator('[name="model"]').fill('Compacto sintético');await page.locator('#next-step').click();await page.locator('[data-value="careFrequent"]').waitFor({state:'visible'});assert.match(await page.locator('.quote-box').innerText(),/259/);});
+  await scan('care',mode==='live'?'/atendimento/?plan=careFrequent':'/atendimento/?care=10-10&plan=careFrequent','[name="model"]',async()=>{if(mode!=='live')return;await page.locator('[name="model"]').fill('Compacto sintético');await page.locator('#next-step').click();await page.locator('[data-value="careFrequent"]').waitFor({state:'visible'});assert.match(await page.locator('.quote-box').innerText(),/259/);assert.match(await page.locator('.care-terms').innerText(),/três mensalidades pagas/);});
   await scan('painel','/painel/','#access-form',async()=>{await page.locator('[name="key"]').fill(key);await page.locator('#access-form button[type="submit"]').click();await page.locator('.ff-overview-hero').waitFor({state:'visible',timeout:15000});});
   await context.close();
  }

@@ -7,7 +7,7 @@ test('foto da capa tem identidade própria e é servida localmente', async () =>
   const dom = new JSDOM(html);
   try {
     const src = dom.window.document.querySelector('.hero-image img').getAttribute('src');
-    assert.ok(src.startsWith('assets/fineform-home'));
+    assert.equal(src,'assets/fineform-applicator.webp');
     assert.ok(!src.startsWith('http'));
     assert.ok((await readFile('dist/' + src)).byteLength > 2000, 'imagem deve estar incluída nos assets locais');
     for (const galleryImage of ['fineform-polish.webp','fineform-interior.webp','fineform-wheels.webp','fineform-facade.webp']) {

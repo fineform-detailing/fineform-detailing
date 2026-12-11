@@ -104,16 +104,16 @@ test('planos antigos preservam valores, cotas e escopo',()=>{
   for(const n of [1,2,3,12])assert.deepEqual(cycleTerms(c,n),{priceCents:price,essential:e,premium:p,moto:m,premiumScope:'legacy'});
  }
 });
-test('novo Care Premium libera uma Premium a cada terceiro ciclo confirmado',()=>{
+test('novo Care Premium inclui uma Essencial e uma Premium em cada ciclo confirmado',()=>{
  const c=contractSnapshot('proposal:careFrequent:P');
  let essential=0,premium=0,total=0;
  for(let i=1;i<=12;i++){
   const cycle=cycleTerms(c,i);essential+=cycle.essential;premium+=cycle.premium;total+=cycle.priceCents;
   assert.equal(cycle.essential+cycle.premium,2);
-  assert.equal(cycle.premium,i%3===0?1:0);
+  assert.equal(cycle.essential,1);assert.equal(cycle.premium,1);
  }
- assert.equal(essential,20);assert.equal(premium,4);assert.equal(total,310800);
- assert.equal(20*8900+4*39900-total,26800);
+ assert.equal(essential,12);assert.equal(premium,12);assert.equal(total,310800);
+ assert.equal(12*8900+12*39900-total,274800);
  assert.throws(()=>cycleTerms(c,0),RangeError);
  assert.throws(()=>contractSnapshot('proposal:careFrequent:G'),RangeError);
 });
@@ -125,4 +125,9 @@ test('Rewards: somente atendimento pago concluído, sem compra de plano ou resga
  assert.equal(loyaltyEligible({paid:true,completed:true,kind:'single'}),true);
  assert.equal(loyaltyEligible({paid:true,completed:true,kind:'careVisit'}),true);
  for(const event of [{paid:false,completed:true,kind:'single'},{paid:true,completed:false,kind:'single'},{paid:true,completed:true,kind:'plan'},{paid:true,completed:true,kind:'single',rewardOnly:true}])assert.equal(loyaltyEligible(event),false);
+});
+
+test('snapshots anteriores com upgrade no terceiro ciclo permanecem válidos',()=>{
+ const previous={...contractSnapshot('proposal:careFrequent:P'),essential:2,premium:0,upgradeEvery:3};
+ assert.equal(cycleTerms(previous,1).premium,0);assert.equal(cycleTerms(previous,3).premium,1);
 });

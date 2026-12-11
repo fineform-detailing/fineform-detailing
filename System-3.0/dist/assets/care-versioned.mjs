@@ -3,7 +3,7 @@ import {proposalBudget,coveredIds,selectable,proposalPrice} from './commercial-p
 export const CARE_VERSION='care-2026-12-10';
 export const names={careEssential:'Care Essencial',careFrequent:'Care Premium',careMoto:'Care Moto'};
 export const newPlan=(id)=>contractSnapshot('proposal:'+id+(id==='careMoto'?'':':P'));
-export const proposalPlans=Object.freeze(Object.keys(names).map(id=>{const p=newPlan(id);return Object.freeze({id,name:names[id],vehicle:p.vehicle,price:p.priceCents/100,description:id==='careFrequent'?'2 lavagens por mês':id==='careMoto'?'2 Moto Premium por mês':'2 Essenciais por mês',saving:0,careVersion:CARE_VERSION});}));
+export const proposalPlans=Object.freeze(Object.keys(names).map(id=>{const p=newPlan(id);return Object.freeze({id,name:names[id],vehicle:p.vehicle,price:p.priceCents/100,description:id==='careFrequent'?'1 Essencial + 1 Premium por mês':id==='careMoto'?'2 Moto Premium por mês':'2 Essenciais por mês',saving:0,careVersion:CARE_VERSION});}));
 export const isNewCare=s=>s?.contract?.premiumScope===VERSION;
 export const planDisplay=s=>names[s.planId]||s.planId;
 export function carePlanBudget(state){

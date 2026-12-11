@@ -103,7 +103,7 @@ export const PLAN_VERSIONS=freeze({
  'legacy:careFrequent':{vehicle:'car',priceCents:30900,essential:2,premium:1,moto:0,premiumScope:'legacy'},
  'legacy:careMoto':{vehicle:'moto',priceCents:15900,essential:0,premium:0,moto:2,premiumScope:'legacy'},
  'proposal:careEssential:P':{vehicle:'car',porte:'P',priceCents:16900,essential:2,premium:0,moto:0,premiumScope:VERSION},
- 'proposal:careFrequent:P':{vehicle:'car',porte:'P',priceCents:25900,essential:2,premium:0,moto:0,upgradeEvery:3,premiumScope:VERSION},
+ 'proposal:careFrequent:P':{vehicle:'car',porte:'P',priceCents:25900,essential:1,premium:1,moto:0,premiumScope:VERSION},
  'proposal:careMoto':{vehicle:'moto',priceCents:27900,essential:0,premium:0,moto:2,premiumScope:VERSION}
 });
 export function contractSnapshot(key){

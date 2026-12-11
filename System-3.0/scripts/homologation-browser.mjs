@@ -117,10 +117,10 @@ try{
     },null,{timeout:6000});
     await page.screenshot({path:resolve(output,device+'-assinatura.png'),animations:'disabled'});
     await page.locator('.velocity-band').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center'}));
-    const track=page.locator('.native-marquee-track');
+    const track=page.locator('.ff-editorial-ticker-track');
     assert.equal(await track.evaluate(el=>el.getAnimations().some(a=>a.playState==='running')),false);
     await page.emulateMedia({reducedMotion:'no-preference'});
-    await page.waitForFunction(()=>document.querySelector('.native-marquee-track').getAnimations().some(a=>a.playState==='running'&&a.currentTime>100),null,{timeout:3000});
+    await page.waitForFunction(()=>document.querySelector('.ff-editorial-ticker-track').getAnimations().some(a=>a.playState==='running'&&a.currentTime>100),null,{timeout:3000});
     await page.emulateMedia({reducedMotion:'reduce'});
    }
   });
@@ -245,7 +245,7 @@ try{
     assert.doesNotMatch(await page.locator('#tracking-content').innerText(),repeated);
    }else{assert.match(await page.locator('#form-error').innerText(),/suspensas/);}});
   await page.emulateMedia({reducedMotion:'reduce'});
-  await scan('care',mode==='live'?'/atendimento/?plan=careFrequent':'/atendimento/?care=10-10&plan=careFrequent','[name="model"]',async()=>{if(mode!=='live')return;await page.locator('[name="model"]').fill('Compacto sintético');await page.locator('#next-step').click();await page.locator('[data-value="careFrequent"]').waitFor({state:'visible'});assert.match(await page.locator('.quote-box').innerText(),/259/);assert.match(await page.locator('.care-terms').innerText(),/três mensalidades pagas/);});
+  await scan('care',mode==='live'?'/atendimento/?plan=careFrequent':'/atendimento/?care=10-10&plan=careFrequent','[name="model"]',async()=>{if(mode!=='live')return;await page.locator('[name="model"]').fill('Compacto sintético');await page.locator('#next-step').click();await page.locator('[data-value="careFrequent"]').waitFor({state:'visible'});assert.match(await page.locator('.quote-box').innerText(),/259/);assert.match(await page.locator('.care-terms').innerText(),/1 Essencial \+ 1 Premium por mês/);});
   await scan('painel','/painel/','#access-form',async()=>{await page.locator('[name="key"]').fill(key);await page.locator('#access-form button[type="submit"]').click();await page.locator('.ff-overview-hero').waitFor({state:'visible',timeout:15000});});
   await context.close();
  }

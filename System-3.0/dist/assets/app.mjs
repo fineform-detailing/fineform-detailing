@@ -26,19 +26,7 @@ function mountCustomerHeader(host){
  const home=document.body.dataset.page==='home';
  const section=home?'':root;
  host.classList.add('ff-topbar');
- host.innerHTML=`<div class="ff-header-menu">
-  <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Abrir menu">
-   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-    <path d="M4 6.5h16"/><path d="M4 12h16"/><path d="M4 17.5h16"/>
-   </svg>
-  </button>
-  <nav class="nav-links" id="main-nav" aria-label="Navegação principal" hidden>
-   <a href="${section}#cuidados">Cuidados</a><a href="${section}#care">Planos</a>
-   <a href="${section}#horarios">Horários</a><a href="${section}#avaliacoes">Avaliações</a>
-   <a href="${root}acompanhar/">Meus pedidos</a><a href="${root}atendimento/">Pedir orçamento</a>
-  </nav>
- </div>
- <a class="brand ff-header-mark" href="${home?'#conteudo':root}" aria-label="Fine Form, página inicial">
+ host.innerHTML=`<a class="brand ff-header-mark" href="${home?'#conteudo':root}" aria-label="Fine Form, página inicial">
   <span class="ff-wordmark"><img src="${root}assets/fine-form-header.png" width="384" height="81" alt="" decoding="async"></span>
  </a>
  <div class="ff-header-alerts">
@@ -52,6 +40,18 @@ function mountCustomerHeader(host){
    <p role="status"></p>
    <a class="ff-order-link" href="${root}acompanhar/">Meus pedidos</a>
   </section>
+ </div>
+ <div class="ff-header-menu">
+  <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Abrir menu">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+    <path d="M3 6.5h18"/><path d="M3 12h18"/><path d="M3 17.5h18"/>
+   </svg>
+  </button>
+  <nav class="nav-links" id="main-nav" aria-label="Navegação principal" hidden>
+   <a href="${section}#cuidados">Cuidados</a><a href="${section}#care">Planos</a>
+   <a href="${section}#horarios">Horários</a><a href="${section}#avaliacoes">Avaliações</a>
+   <a href="${root}acompanhar/">Meus pedidos</a><a href="${root}atendimento/">Pedir orçamento</a>
+  </nav>
  </div>`;
  const menu=$('.nav-toggle',host), bell=$('.ff-bell',host);
  const notices=$('#ff-notifications',host);

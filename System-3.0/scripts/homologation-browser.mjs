@@ -52,17 +52,24 @@ try{
    await logo.waitFor({state:'visible'});
    const artwork=logo.locator('img');
    await artwork.evaluate(img=>img.decode());
-   const [left,center,right]=await Promise.all([menu.boundingBox(),logo.boundingBox(),bell.boundingBox()]);
-   assert.ok(Math.abs(center.x+center.width/2-width/2)<1,'logotipo alinhado ao centro da tela');
+   const [mark,alertsBox,menuBox,bar]=await Promise.all([logo.boundingBox(),bell.boundingBox(),menu.boundingBox(),header.boundingBox()]);
+   assert.ok(mark.x>0 && mark.x+mark.width<width/2,'nome à esquerda, centro livre');
+   assert.ok(alertsBox.x>width/2 && alertsBox.x+alertsBox.width<=menuBox.x && menuBox.x+menuBox.width<width,'ações à direita');
+   for(const box of [alertsBox,menuBox]){
+    assert.ok(box.width===box.height && box.width>=44,'alvo de toque');
+    assert.ok(Math.abs(box.y+box.height/2-bar.y-bar.height/2)<1,'alinhamento vertical');
+   }
    const source=await artwork.boundingBox();
-   assert.ok(Math.abs((center.x-source.x)*384/source.width-113)<1,'somente letras, sem símbolo ou divisória');
-   assert.ok(Math.abs(center.height*81/source.height-39)<1,'sem legenda sob a marca');
+   assert.ok(Math.abs((mark.x-source.x)*384/source.width-113)<1,'somente letras, sem símbolo ou divisória');
+   assert.ok(Math.abs(mark.height*81/source.height-39)<1,'sem legenda sob a marca');
    assert.equal(await logo.evaluate(el=>getComputedStyle(el).overflow),'hidden');
-   assert.ok(left.width===right.width && left.width===left.height && left.width>=44);
-   assert.ok(Math.abs(width-right.x-right.width-left.x)<1);
-   assert.ok(left.x+left.width<center.x && right.x>center.x+center.width);
+   async function checkPanel(panel){
+    const box=await panel.boundingBox();
+    assert.ok(box.x>=0 && box.x+box.width<=width && box.y>=bar.y+bar.height && box.y+box.height<height,'painel no espaço visível');
+   }
    await menu.click();
    await header.locator('#main-nav').waitFor({state:'visible',timeout:3000});
+   await checkPanel(header.locator('#main-nav'));
    assert.equal(await menu.getAttribute('aria-expanded'),'true');
    const hours=header.getByRole('link',{name:'Horários',exact:true});
    assert.equal(await hours.getAttribute('href'),'#horarios');
@@ -70,6 +77,7 @@ try{
    await bell.click();
    const alerts=header.locator('#ff-notifications');
    await alerts.waitFor({state:'visible',timeout:3000});
+   await checkPanel(alerts);
    assert.equal(await menu.getAttribute('aria-expanded'),'false');
    assert.equal(await header.locator('#main-nav').isVisible(),false);
    assert.equal(await alerts.locator('a').getAttribute('href'),'./acompanhar/');

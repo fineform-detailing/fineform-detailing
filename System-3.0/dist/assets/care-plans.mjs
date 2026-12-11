@@ -1,6 +1,6 @@
 // Manual navigation keeps each plan readable without advancing while someone reads.
 export function mountCarePlans(host, {plans, money, root}) {
- const photos=[['fineform-studio.webp','Estúdio ilustrativo de estética automotiva, com carro cinza e iluminação de teto',1280,720],['fineform-facade.webp','Fachada angular ilustrativa de estúdio automotivo com veículo cinza',1280,720],['fineform-wheels.webp','Detalhamento de uma roda de automóvel em estúdio ilustrativo',1280,720]];
+ const photos=[['fineform-studio.webp','Carro preto no estúdio ilustrativo Fine Form, com carrinho de detalhamento',1280,720],['fineform-facade.webp','BMW preta com reflexos da iluminação geométrica no estúdio ilustrativo Fine Form',1280,720],['fineform-wheels.webp','Moto esportiva preta e verde no estúdio ilustrativo Fine Form',1280,720]];
  const choices=plans.map((p,i)=>
   '<button type="button" data-plan-index="'+i+'" aria-label="'+p.name+'" aria-pressed="'+(i===0)+'">'+p.name.replace(/^Care /,'')+'</button>'
  ).join('');

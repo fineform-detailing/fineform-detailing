@@ -48,21 +48,15 @@ try{
   await scan('home','/','body',async()=>{if(mode==='live')await page.locator('[data-proposal-service="premium"]').waitFor({state:'visible'});if(mode==='hold')await page.getByText('Novas solicitações temporariamente suspensas.',{exact:false}).first().waitFor({state:'visible'});
    const header=page.locator('header[data-header]');
    const menu=header.locator('.nav-toggle'), bell=header.locator('.ff-bell');
-   const logo=header.locator('.ff-wordmark');
-   await logo.waitFor({state:'visible'});
-   const artwork=logo.locator('img');
-   await artwork.evaluate(img=>img.decode());
-   const [mark,alertsBox,menuBox,bar]=await Promise.all([logo.boundingBox(),bell.boundingBox(),menu.boundingBox(),header.boundingBox()]);
-   assert.ok(mark.x>0 && mark.x+mark.width<width/2,'nome à esquerda, centro livre');
-   assert.ok(alertsBox.x>width/2 && alertsBox.x+alertsBox.width<=menuBox.x && menuBox.x+menuBox.width<width,'ações à direita');
+   await menu.waitFor({state:'visible'});
+   assert.equal(await header.locator('img,.brand,.ff-wordmark').count(),0);
+   const [alertsBox,menuBox,bar]=await Promise.all([bell.boundingBox(),menu.boundingBox(),header.boundingBox()]);
+   assert.ok(menuBox.x>0 && menuBox.x+menuBox.width<width/2 && alertsBox.x>width/2,'centro livre');
+   assert.ok(Math.abs(menuBox.x-(width-alertsBox.x-alertsBox.width))<1,'margens iguais');
    for(const box of [alertsBox,menuBox]){
     assert.ok(box.width===box.height && box.width>=44,'alvo de toque');
     assert.ok(Math.abs(box.y+box.height/2-bar.y-bar.height/2)<1,'alinhamento vertical');
    }
-   const source=await artwork.boundingBox();
-   assert.ok(Math.abs((mark.x-source.x)*384/source.width-113)<1,'somente letras, sem símbolo ou divisória');
-   assert.ok(Math.abs(mark.height*81/source.height-39)<1,'sem legenda sob a marca');
-   assert.equal(await logo.evaluate(el=>getComputedStyle(el).overflow),'hidden');
    async function checkPanel(panel){
     const box=await panel.boundingBox();
     assert.ok(box.x>=0 && box.x+box.width<=width && box.y>=bar.y+bar.height && box.y+box.height<height,'painel no espaço visível');
@@ -89,7 +83,27 @@ try{
    await menu.click();
    await page.mouse.click(width-10,Math.round(height*.68));
    assert.equal(await menu.getAttribute('aria-expanded'),'false');
+   const dock=page.locator('.ff-dock');
+   await dock.waitFor({state:'visible'});
+   const initial=await dock.boundingBox();
+   assert.ok(initial.x>10 && Math.abs(initial.x+initial.width/2-width/2)<1 && initial.y+initial.height<height-6,'barra flutuante centralizada');
+   assert.ok(initial.height<=64 && initial.height>=44);
    if(mode==='live')await page.screenshot({path:resolve(output,device+'-cabecalho.png'),animations:'disabled'});
+   // A suíte usa movimento reduzido. Mede os limites na própria rolagem.
+   const moving=await page.evaluate(async()=>{
+    const bar=document.querySelector('.ff-topbar'),dock=document.querySelector('.ff-dock');
+    const tick=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+    for(let y=20;y<=240;y+=20){window.scrollTo({top:y,behavior:'instant'});await tick();}
+    return [bar.getBoundingClientRect().bottom,dock.getBoundingClientRect().top,innerHeight];
+   });
+   assert.ok(moving[0]<=0 && moving[1]>=moving[2],'as duas barras liberam a tela durante a descida');
+   await page.waitForFunction(()=>!document.querySelector('.ff-dock').classList.contains('is-scrolling'),null,{timeout:2000});
+   assert.ok(Math.abs((await dock.boundingBox()).y-initial.y)<1,'barra volta ao parar');
+   assert.ok((await header.boundingBox()).y<0,'topo permanece recolhido na pausa');
+   await page.evaluate(()=>window.scrollBy({top:-30,behavior:'instant'}));
+   await page.waitForFunction(()=>document.querySelector('.ff-topbar').getBoundingClientRect().top===0,null,{timeout:2000});
+   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+   await page.waitForFunction(()=>window.scrollY===0 && !document.querySelector('.ff-dock.is-scrolling'),null,{timeout:2000});
   });
   await scan('catalogo','/?catalog=10-10#cuidados','#service-grid',async()=>{assert.match(await page.locator('#service-grid').innerText(),/Premium/);await page.locator('[data-menu-vehicle="moto"]').click();assert.match(await page.locator('#service-grid').innerText(),/Moto Premium/);await page.locator('[data-menu-vehicle="car"]').click();
     const rail=page.locator('.ff-rail'), current=rail.locator('[aria-current]');
@@ -133,6 +147,7 @@ try{
     const nav=page.locator('.ff-dock');
     assert.equal(await nav.locator('a').count(),5);
     await nav.locator('[data-dock="care"][aria-current]').waitFor({state:'visible'});
+    await page.waitForFunction(()=>!document.querySelector('.ff-dock.is-scrolling'),null,{timeout:2000});
     const plus=await nav.locator('.ff-dock-primary .ff-dock-icon').boundingBox();
     assert.ok(Math.abs(plus.x+plus.width/2-width/2)<1);
     assert.ok(plus.width>=44 && plus.width===plus.height);

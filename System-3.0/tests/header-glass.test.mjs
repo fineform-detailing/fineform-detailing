@@ -21,7 +21,7 @@ test('cabeçalho ativa o desfoque durante a rolagem e desativa ao voltar ao topo
  assert.equal(header.classList.contains('is-scrolled'),true,'cleanup não deixa ouvintes ativos');
  dom.window.close();
 });
-test('estilo frosted glass preserva marca e menu, com ajuste mobile e texto mais alto',()=>{
+test('estilo frosted glass preserva os controles, com ajuste mobile e texto mais alto',()=>{
  assert.match(app,/mountHeaderGlass\(header\)/);
  assert.match(css,/\.site-header\.is-scrolled::before\{/);
  assert.match(css,/position:fixed;inset:0 0 auto/);
@@ -34,4 +34,29 @@ test('loader não foi removido e suas regras mantêm logo isolada',()=>{
  const intro=readFileSync(new URL('../src/intro/intro.css',import.meta.url),'utf8');
  assert.match(intro,/ff-logo-fade 2\.375s/);
  assert.match(intro,/\.ff-drive-mark/);
+});
+
+test('recolhe ao descer, ignora tremores e preserva navegação em uso',()=>{
+ const dom=new JSDOM('<header><button aria-expanded="false">Menu</button></header>');
+ const win=dom.window, header=win.document.querySelector('header'), button=header.querySelector('button');
+ const cleanup=mountHeaderGlass(header,{win});
+ const move=y=>{win.scrollY=y;win.dispatchEvent(new win.Event('scroll'));return header.classList.contains('is-retracted');};
+ assert.equal(move(42),false);
+ assert.equal(move(110),true);
+ assert.equal(move(108),true);
+ assert.equal(move(100),false);
+ button.setAttribute('aria-expanded','true');
+ assert.equal(move(221),false);
+ button.setAttribute('aria-expanded','false');
+ assert.equal(move(300),true);
+ button.focus();
+ assert.equal(header.classList.contains('is-retracted'),false);
+ button.blur();
+ assert.equal(move(500),true);
+ win.dispatchEvent(new win.Event('pageshow'));
+ assert.equal(header.classList.contains('is-retracted'),false);
+ assert.equal(move(-8),false);
+ cleanup();
+ assert.equal(move(800),false);
+ win.close();
 });

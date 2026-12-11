@@ -54,6 +54,24 @@ export function mountFloatingNav({root = './', window = globalThis.window} = {})
     if (index >= 0) indicator.style.transform = `translateX(${index * 100}%)`;
   }
 
+  // O mesmo evento atualiza a seção e recolhe a barra. A pausa também
+  // funciona em navegadores que não emitem scrollend durante gestos de toque.
+  let idleTimer = 0;
+  let updateOnScroll;
+  function showDock() {
+    window.clearTimeout(idleTimer);
+    idleTimer = 0;
+    nav.classList.remove('is-scrolling');
+  }
+  window.addEventListener('scroll', () => {
+    if (!idleTimer) nav.classList.add('is-scrolling');
+    window.clearTimeout(idleTimer);
+    idleTimer = window.setTimeout(showDock, 180);
+    updateOnScroll?.();
+  }, {passive:true});
+  window.addEventListener('pageshow', showDock);
+  nav.addEventListener('focusin', showDock);
+
   if (page === 'home') {
     const services = document.getElementById('cuidados');
     const plans = document.getElementById('care');
@@ -78,11 +96,11 @@ export function mountFloatingNav({root = './', window = globalThis.window} = {})
       pending = null;
       scheduleSection();
     }
-    function onScroll() {
+    updateOnScroll = () => {
       if (!pending) return scheduleSection();
       window.clearTimeout(timer);
       timer = window.setTimeout(settle, 140);
-    }
+    };
     nav.addEventListener('click', event => {
       const link = event.target.closest('a');
       if (!link?.hash || event.defaultPrevented || event.button || event.metaKey ||
@@ -93,7 +111,6 @@ export function mountFloatingNav({root = './', window = globalThis.window} = {})
       timer = window.setTimeout(settle, 450);
     });
     updateSection();
-    window.addEventListener('scroll', onScroll, {passive:true});
     window.addEventListener('scrollend', () => { if (pending) settle(); });
     window.addEventListener('resize', scheduleSection, {passive:true});
     window.addEventListener('pageshow', settle);

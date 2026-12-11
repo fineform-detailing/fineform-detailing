@@ -51,7 +51,7 @@ test('barra libera espaço ao digitar no celular e retorna ao sair do campo', as
   window.close();
 });
 
-test('cinco alvos fixos com indicador animado, sem esconder os links na rolagem',()=>{
+test('cinco atalhos preservam seleção e acesso por teclado durante a rolagem',()=>{
  const {window, nav, scrollTo} = setup();
  const css = readFileSync(new URL('../dist/assets/studio.css', import.meta.url), 'utf8');
  const links=[...nav.querySelectorAll('.ff-dock-link')];
@@ -60,7 +60,7 @@ test('cinco alvos fixos com indicador animado, sem esconder os links na rolagem'
  assert.ok(links.every(x=>x.querySelector('svg') && x.getAttribute('aria-label')));
  assert.match(css,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
  assert.match(css,/prefers-reduced-motion:reduce/);
- assert.doesNotMatch(css,/ff-dock-scroll-hidden|--dock-columns/);
+ assert.match(css,/\.ff-dock\.is-scrolling\{[^}]*translateY\([^}]*pointer-events:none/);
  for(const [y,name,position] of [[0,'home',0],[1000,'care',100],[2300,'plans',300],[0,'home',0]]) {
   window.scrollY=y;
   scrollTo(y);
@@ -107,3 +107,29 @@ test('Cuidados recebe destaque mesmo quando a seção Care aparece antes no docu
  window.close();
 });
 test('avaliação tem navegação própria e nunca monta o dock sobre os campos',()=>{const {window,nav}=setup('review');assert.equal(nav,undefined);assert.equal(window.document.querySelector('.ff-dock'),null);assert.equal(window.document.body.classList.contains('has-ff-dock'),false);window.close();});
+
+test('barra volta na pausa inclusive nas páginas internas e ao receber foco',()=>{
+ for (const page of ['home','booking','tracking']) {
+  const {window,nav,scrollTo}=setup(page);
+  const timers=new Map();
+  let id=0;
+  window.setTimeout=fn=>{timers.set(++id,fn);return id;};
+  window.clearTimeout=key=>timers.delete(key);
+  const moving=()=>nav.classList.contains('is-scrolling');
+  scrollTo(120);
+  assert.equal(moving(),true);
+  const first=id;
+  scrollTo(85);
+  assert.equal(timers.has(first),false);
+  assert.equal(moving(),true);
+  timers.get(id)();
+  assert.equal(moving(),false);
+  scrollTo(240);
+  nav.querySelector('a').focus();
+  assert.equal(moving(),false);
+  scrollTo(340);
+  window.dispatchEvent(new window.Event('pageshow'));
+  assert.equal(moving(),false);
+  window.close();
+ }
+});

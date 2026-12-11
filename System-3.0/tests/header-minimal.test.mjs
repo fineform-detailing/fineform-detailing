@@ -2,26 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
-test('cabeçalho com nome à esquerda, sino e menu à direita na ordem de navegação',()=>{
+test('menu à esquerda e sino à direita, sem marca central',()=>{
  const app=read('../dist/assets/app.mjs');
  const css=read('../dist/assets/studio.css');
- const logo=readFileSync(new URL('../dist/assets/fine-form-header.png',import.meta.url));
- assert.match(app,/class="brand ff-header-mark"/);
- assert.match(app,/class="ff-wordmark"><img [^>]*fine-form-header\.png/);
- assert.match(css,/\.ff-wordmark\{[^}]*aspect-ratio:271\/39;overflow:hidden/);
- assert.doesNotMatch(app,/class="brand-title">FINE FORM/);
- assert.match(app,/class="ff-header-menu"/);
- assert.match(app,/aria-expanded="false" aria-controls="main-nav"/);
- assert.ok(app.indexOf('class="brand ff-header-mark"')<app.indexOf('class="ff-header-alerts"'));
- assert.ok(app.indexOf('class="ff-header-alerts"')<app.indexOf('class="ff-header-menu"'));
- assert.match(css,/\.ff-topbar\{[^}]*grid-template-columns:minmax\(0,1fr\) auto auto/);
- assert.match(css,/\.ff-topbar,\.ff-dock\{[^}]*--nav-surface:/);
- assert.match(app,/aria-controls="ff-notifications" aria-label="Notificações"/);
- assert.match(app,/class="ff-header-alerts"/);
- assert.match(css,/background:transparent;border:0;border-radius:0/);
+ const bar=app.slice(app.indexOf('function mountCustomerHeader'),app.indexOf('const footer='));
+ assert.doesNotMatch(bar,/ff-wordmark|ff-header-mark|fine-form-header\.png|<img/);
+ assert.match(bar,/class="ff-header-menu"[\s\S]*class="ff-header-alerts"/);
+ assert.match(bar,/aria-expanded="false" aria-controls="main-nav"/);
+ assert.match(bar,/aria-controls="ff-notifications" aria-label="Notificações"/);
+ assert.match(css,/\.ff-topbar\{[^}]*grid-template-columns:1fr 1fr/);
+ assert.match(css,/\.ff-topbar\.is-retracted\{[^}]*pointer-events:none/);
  assert.match(css,/\.nav-links\.open\{display:flex\}/);
- assert.equal(logo.readUInt32BE(16),384);
- assert.equal(logo.readUInt32BE(20),81);
 });
 test('Logo mantém o header separado e a transição branca',()=>{
  const css=read('../src/intro/intro.css');

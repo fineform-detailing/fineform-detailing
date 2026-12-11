@@ -41,7 +41,7 @@ test('horários são apresentados sozinhos e FAQ mantém primeira, segunda e úl
  const links=await readFile('dist/links/index.html','utf8');
  const app=await readFile('dist/assets/app.mjs','utf8');
  assert.ok(!app.includes("href=\"'+root+'#sobre\""));
- assert.ok(app.includes("href=\"'+root+'#horarios\""));
+ assert.ok(app.includes('href="${section}#horarios"'));
  assert.ok(!links.includes('href="../#experiencia"'));
  assert.ok(links.includes('href="../atendimento/?mode=guidance"'));
 });

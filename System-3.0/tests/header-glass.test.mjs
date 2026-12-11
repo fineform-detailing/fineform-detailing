@@ -25,7 +25,7 @@ test('estilo frosted glass preserva marca e menu, com ajuste mobile e texto mais
  assert.match(app,/mountHeaderGlass\(header\)/);
  assert.match(css,/\.site-header\.is-scrolled::before\{/);
  assert.match(css,/position:fixed;inset:0 0 auto/);
- assert.match(css,/backdrop-filter:blur\(16px\)/);
+ assert.match(css,/backdrop-filter:blur\(24px\) saturate\(175%\)/);
  assert.match(css,/\.ff-hero \.hero-content\{\s*position:relative;top:-24px/);
  assert.match(css,/top:-12px/);
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);

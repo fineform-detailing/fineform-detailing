@@ -59,12 +59,16 @@ try{
    await menu.click();
    await header.locator('#main-nav').waitFor({state:'visible',timeout:3000});
    assert.equal(await menu.getAttribute('aria-expanded'),'true');
+   const hours=header.getByRole('link',{name:'Horários',exact:true});
+   assert.equal(await hours.getAttribute('href'),'#horarios');
+   assert.equal(await page.locator('#horarios .hours-panel').count(),1);
    await bell.click();
    const alerts=header.locator('#ff-notifications');
    await alerts.waitFor({state:'visible',timeout:3000});
    assert.equal(await menu.getAttribute('aria-expanded'),'false');
    assert.equal(await header.locator('#main-nav').isVisible(),false);
    assert.equal(await alerts.locator('a').getAttribute('href'),'./acompanhar/');
+   await alerts.getByText('Nenhum pedido salvo',{exact:false}).waitFor({state:'visible',timeout:4500});
    if(mode==='live')await page.screenshot({path:resolve(output,device+'-sino.png'),animations:'disabled'});
    await page.keyboard.press('Escape');
    assert.equal(await alerts.isVisible(),false);

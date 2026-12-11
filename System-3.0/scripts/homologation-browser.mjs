@@ -111,7 +111,10 @@ try{
     assert.match(await plan.innerText(),/2 lavagens por mês/);
     assert.match(await plan.innerText(),/259/);
     assert.doesNotMatch(await plan.innerText(),/ciclo pago/);
-    await plan.locator('img').evaluate(img=>img.decode());
+    await page.waitForFunction(()=>{
+     const photo=document.querySelector('#plan-grid .care-feature:not([hidden]) img');
+     return photo.complete&&photo.naturalWidth>0;
+    },null,{timeout:6000});
     await page.screenshot({path:resolve(output,device+'-assinatura.png'),animations:'disabled'});
     await page.locator('.velocity-band').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center'}));
     const track=page.locator('.native-marquee-track');

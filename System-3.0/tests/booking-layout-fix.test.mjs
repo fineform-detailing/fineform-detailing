@@ -4,12 +4,12 @@ import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 
 const css=()=>readFile('dist/assets/booking-layout-fix.css','utf8');
-test('cards de contexto e formulário voltam nas cinco etapas',async()=>{
+test('formulário em um único cartão com link de retorno independente',async()=>{
  const s=await css();
- assert.match(s,/not\(\.is-booking-complete\) \.booking-aside\{[\s\S]*?background:#f2f1ec!important/);
+ assert.match(s,/not\(\.is-booking-complete\) \.booking-aside\{[\s\S]*?background:transparent!important/);
  assert.match(s,/not\(\.is-booking-complete\) \.booking-panel\{[\s\S]*?background:#fff!important/);
  assert.match(s,/not\(\.is-booking-complete\) \.booking-panel\{[\s\S]*?border:1px solid/);
- assert.match(s,/not\(\.is-booking-complete\) \.booking-panel\{[\s\S]*?border-radius:27px!important/);
+ assert.match(s,/not\(\.is-booking-complete\) \.booking-panel\{[\s\S]*?border-radius:23px!important/);
 });
 test('comprovante continua sem card maior e sem navegação das etapas',async()=>{
  const s=await css();
@@ -36,8 +36,8 @@ test('botões secundários ficam recolhidos, sem expor link privado por padrão'
 });
 test('espaçamentos evitam legendas coladas e reduzem o branco final',async()=>{
  const s=await css();
- assert.match(s,/#wizard-content>\.wizard-title\{[\s\S]*?margin:0 0 14px!important/);
- assert.match(s,/#wizard-content>\.wizard-lead\{[\s\S]*?margin:0 0 29px!important/);
+ assert.match(s,/#wizard-content>\.wizard-title\{[\s\S]*?margin:0 0 16px!important/);
+ assert.match(s,/#wizard-content>\.wizard-lead\{[\s\S]*?margin:-6px 0 20px!important/);
  assert.match(s,/is-booking-complete \.booking-layout\{[\s\S]*?margin-bottom:5px!important/);
  assert.match(s,/is-booking-complete \.booking-panel\{[\s\S]*?min-height:0!important/);
  assert.match(s,/@media\(max-width:800px\)/);

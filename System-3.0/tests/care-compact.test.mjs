@@ -20,11 +20,16 @@ test('Care compacto exibe descrição, preço e economia sem legendas e setas ex
   assert.equal(host.querySelectorAll('.care-facts').length,1);
   assert.equal(host.querySelectorAll('.care-interest').length,3);
   assert.equal(host.querySelectorAll('[data-plan-index]').length,3);
-  assert.equal(host.querySelectorAll('.care-facts div').length,1,'apenas a economia de cada plano');
-  for(const item of host.querySelectorAll('.care-facts')){
-   assert.match(item.textContent,/Economia no plano/);
-   assert.doesNotMatch(item.textContent,/Visitas|atendimentos/);
-  }
+  assert.equal(host.querySelector('.care-facts').textContent,'Economize R$ 20');
+  assert.equal(host.querySelectorAll('.care-photo .care-caption h3').length,3);
+  assert.equal(host.querySelector('.care-controls').nextElementSibling,host.querySelector('.care-stage'));
+  const premium=host.querySelector('[data-plan-index="1"]');
+  premium.click();
+  assert.equal(premium.getAttribute('aria-pressed'),'true');
+  const current=host.querySelector('.care-feature:not([hidden])');
+  assert.equal(current.querySelector('h3').textContent,'Care Premium');
+  assert.equal(current.querySelector('.care-interest').getAttribute('href'),'/atendimento/?plan=frequent');
+  assert.equal(current.querySelector('.care-facts'),null);
   for(const selector of ['.care-photo > span','.care-kind','.care-agreement','.care-dot','.care-arrow','[data-plan-step]']){
    assert.equal(host.querySelector(selector),null,selector+' não deve aparecer');
   }

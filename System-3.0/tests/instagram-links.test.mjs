@@ -22,3 +22,5 @@ test('estados de foco e toque da página de links usam a paleta Fine Form, sem h
  assert.doesNotMatch(css,/\.links-request:hover\{background:#60c9b7/);
  assert.equal((css.match(/\{/g)||[]).length,(css.match(/\}/g)||[]).length);
 });
+
+test('horário dos links é idêntico ao site oficial',async()=>{const home=new JSDOM(await read('../dist/index.html')).window.document;const links=new JSDOM(await read('../dist/links/index.html')).window.document;const rows=doc=>[...doc.querySelectorAll('dl dt,dl dd')].map(x=>x.textContent.trim());assert.deepEqual(rows(links.querySelector('.links-hours')),rows(home.querySelector('#horarios')));assert.ok(links.querySelector('.links-hours').open);});

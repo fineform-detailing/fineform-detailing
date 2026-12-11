@@ -1,3 +1,5 @@
+import {CARE_VERSION,carePlanBudget} from '../dist/assets/care-versioned.mjs';
+import {VERSION,proposalBudget,selectable} from '../dist/assets/commercial-preview.mjs';
 import {services,extras,plans,findService,findPlan,normalizeTreatments,normalizeExtras,quoteFor,validDate,isBusinessDay,timesFor,todaySP,validatePreference} from '../dist/assets/catalog.mjs';
 import {normalizePlate,isPlate} from '../dist/assets/plates.mjs';
 import {BUSINESS_STAGE} from '../dist/assets/business-stage.mjs';
@@ -26,6 +28,7 @@ export function validateSelection(raw,now=new Date()){
  if(!vehicle||!mode)fail(400,'Escolha o veículo e o cuidado.');
  const name=text(raw.name),model=text(raw.model),phone=phoneOf(raw.phone);
  if(name.length<2||model.length<2)fail(400,'Informe seu nome e o modelo do veículo.');
+ if((mode==='single'&&['polishMedium','correction'].includes(raw.service))||(Array.isArray(raw.treatments)&&raw.treatments.some(id=>['polishMedium','correction'].includes(id))))fail(400,'Este polimento não está disponível para novos pedidos.');
  const service=findService(raw.service),plan=findPlan(raw.plan);
  if(mode==='single'&&service?.vehicle!==vehicle)fail(400,'Serviço inválido para o veículo.');
  if(mode==='plan'&&plan?.vehicle!==vehicle)fail(400,'Plano inválido para o veículo.');
@@ -42,6 +45,21 @@ export function validateSelection(raw,now=new Date()){
  const preferenceError=validatePreference(state,now);if(preferenceError)fail(400,preferenceError);
  state.treatments=normalizeTreatments(state);state.extras=normalizeExtras(state);
  return {state,budget:quoteFor(state)};
+}
+export function validateCareSelection(raw,now=new Date()){
+ if(raw?.careVersion!==CARE_VERSION||raw.mode!=='plan'||(raw.extras?.length||raw.treatments?.length))fail(400,'Novo Care inválido; adicionais são combinados na visita.');
+ const {state}=validateSelection({...raw,extras:[],treatments:[]},now);state.careVersion=CARE_VERSION;state.porte=raw.porte??null;
+ try{return {state,budget:carePlanBudget(state)};}catch(e){if(e instanceof RangeError)fail(400,e.message);throw e;}
+}
+// Only the public quotation endpoint calls this adapter. Care visit requests retain legacy pricing.
+export function validateProposalSelection(raw,now=new Date()){
+ if(raw?.catalogVersion!==VERSION||raw.mode!=='guidance')fail(400,'Versão ou modalidade de orçamento inválida.');
+ const ids=raw.proposalIds;
+ if(!Array.isArray(ids)||ids.length<1||ids.length>20||ids.some(id=>typeof id!=='string'||!selectable(id,raw.vehicle)))fail(400,'Escolha cuidados disponíveis para este veículo.');
+ if(raw.vehicle==='car'&&!['P','M','G','GG'].includes(raw.porte)||raw.vehicle==='moto'&&raw.porte!=null)fail(400,'Escolha um porte válido.');
+ const {state}=validateSelection({...raw,mode:'guidance',service:undefined,plan:undefined,treatments:[],extras:[]},now);
+ state.catalogVersion=VERSION;state.porte=state.vehicle==='car'?raw.porte:null;state.proposalIds=[...new Set(ids)].sort();const categoryPorte={hatch:'P',sedan:'M',suv:'G',esportivo:'M',picape:'GG'};if(raw.vehicleCategory!=null){if(state.vehicle!=='car'||!Object.hasOwn(categoryPorte,raw.vehicleCategory)||categoryPorte[raw.vehicleCategory]!==state.porte)fail(400,'Categoria incompatível com o veículo.');state.vehicleCategory=raw.vehicleCategory;}
+ try{return {state,budget:proposalBudget(state)};}catch(e){if(e instanceof RangeError)fail(400,e.message);throw e;}
 }
 export function cycleView(cycle,visits,today=todaySP()){
  if(!cycle)return null;

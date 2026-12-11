@@ -1,5 +1,5 @@
 // Policy version presented with an order; never a marketing-consent flag.
-export const PRIVACY_VERSION='2026-10-22';
+export const PRIVACY_VERSION='2026-12-10';
 export const DRAFT_TTL=30*86400000;
 export const LINK_TTL=90*86400000;
 export function readOrders(storage,timestamp=Date.now()){
@@ -20,17 +20,17 @@ export function rememberOrder(storage,id,token,reference,{remember=false,timesta
  const item={id,token,reference:String(reference||'Pedido').slice(0,30),expiresAt:existing?.expiresAt||timestamp+LINK_TTL};
  try{storage.setItem('ff-orders-v2',JSON.stringify([item,...list.filter(q=>q.id!==id)].slice(0,20)));return true;}catch{return false;}
 }
-export function readDraft(storage,timestamp=Date.now()){
+export function readDraft(storage,timestamp=Date.now(),key='ff-care-draft-v1'){
  try{
-  const raw=JSON.parse(storage.getItem('ff-care-draft-v1')||'null');
+  const raw=JSON.parse(storage.getItem(key)||'null');
   if(!raw||typeof raw!=='object')return null;
   // Existing optional drafts receive a bounded lifetime on their first new visit.
   const expiresAt=Number.isFinite(raw.expiresAt)?raw.expiresAt:timestamp+DRAFT_TTL;
-  if(expiresAt<=timestamp||expiresAt>timestamp+DRAFT_TTL){storage.removeItem('ff-care-draft-v1');return null;}
-  if(!raw.expiresAt)storage.setItem('ff-care-draft-v1',JSON.stringify({...raw,expiresAt}));
+  if(expiresAt<=timestamp||expiresAt>timestamp+DRAFT_TTL){storage.removeItem(key);return null;}
+  if(!raw.expiresAt)storage.setItem(key,JSON.stringify({...raw,expiresAt}));
   return raw;
  }catch{return null;}
 }
 export function clearSavedData(storage){
- try{storage.removeItem('ff-care-draft-v1');storage.removeItem('ff-orders-v2');return true;}catch{return false;}
+ try{storage.removeItem('ff-care-draft-v1');storage.removeItem('ff-care-draft-10-10');storage.removeItem('ff-care-draft-care-10-10');storage.removeItem('ff-orders-v2');return true;}catch{return false;}
 }

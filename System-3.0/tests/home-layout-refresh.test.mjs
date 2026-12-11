@@ -30,15 +30,19 @@ test('horários e cards em destaque usam o layout editorial',async()=>{
 });
 test('orçamento mantém todos os campos e etapas com hierarquia revisada',async()=>{
  const booking=new JSDOM(await readFile('dist/atendimento/index.html','utf8')).window.document;
- assert.ok(booking.querySelector('.booking-intro'));
- assert.ok(booking.querySelector('.booking-aside h1'));
- assert.equal(booking.querySelectorAll('#step-nav li').length,5);
+ const back=booking.querySelector('.booking-aside > :only-child');
+ assert.ok(back.matches('a.back-link[href="../"]'));
+ assert.match(back.textContent,/Voltar ao início/);
+ assert.equal(booking.querySelectorAll('#step-nav,.booking-intro').length,0);
+ assert.equal(booking.querySelectorAll('.booking-panel').length,1);
+ assert.equal(booking.querySelector('.booking-panel h1').textContent,'Orçamento');
  for(const id of ['step-count','reset-draft','wizard-progress','care-form','wizard-content','previous-step','next-step','remember-draft','summary-result']){
   assert.ok(booking.getElementById(id),id+' preservado');
  }
  const css=await readFile('dist/assets/studio.css','utf8');
  assert.ok(css.includes('body[data-page=booking] .booking-layout{'));
- assert.ok(css.includes('grid-template-columns:minmax(250px,330px) minmax(0,1fr)'));
+ const layout=await readFile('dist/assets/booking-layout-fix.css','utf8');
+ assert.match(layout,/\.booking-layout\{[^}]*flex-direction:column!important/);
  assert.ok(css.includes('body[data-page=booking] .wizard-actions #next-step'));
  assert.ok(css.includes('@media(max-width:800px)'));
 });

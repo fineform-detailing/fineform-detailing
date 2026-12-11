@@ -1,5 +1,6 @@
+import {allowNewQuote} from './release.mjs';
 import {isBusinessDay} from '../dist/assets/catalog.mjs';
-import {fail,validateSelection,transitions,text,idValid,validDate,todaySP,matchPlate} from './domain.mjs';
+import {fail,validateSelection,validateProposalSelection,validateCareSelection,transitions,text,idValid,validDate,todaySP,matchPlate} from './domain.mjs';
 import {digest,randomToken,limit} from './security.mjs';
 import {now,uuid,stmt,first,all,getQuote,quoteView,checkVersion,customerFor} from './store.mjs';
 import {requireRegisteredVehicle} from './plates.mjs';
@@ -40,7 +41,8 @@ export async function publicQuote(req,env,body){
  if(body.website)fail(400,'Não foi possível receber este pedido.');
  if(body.ack!==true)fail(400,'Confirme o envio dos seus dados para a Fine Form.');
  await limit(req,env,'quote',8);
- const {state,budget}=validateSelection(body);
+ allowNewQuote(req,env,body);
+ const {state,budget}=body.careVersion!==undefined?validateCareSelection(body):body.catalogVersion===undefined?validateSelection(body):validateProposalSelection(body);
  return saveQuote(env,{state,budget,token:body.submissionToken});
 }
 export async function updateQuote(env,id,body){
@@ -59,7 +61,8 @@ export async function updateQuote(env,id,body){
   if(body.confirmedTotal===null)confirmed=null;
   else{const amount=body.confirmedTotal;if(typeof amount!=='number'||!Number.isFinite(amount)||amount<0||amount>100000||Math.abs(amount*100-Math.round(amount*100))>0.000001)fail(400,'Valor confirmado inválido. Use até duas casas decimais.');confirmed=Math.round(amount*100);}
  }
- if(q.kind==='guidance'&&status==='accepted'&&confirmed===null)fail(400,'Defina o valor completo antes de aceitar o pedido de orientação.');
+ if(body.confirmedTotal!==undefined&&confirmed!==q.confirmed_total_cents){if(await first(env,'SELECT quote_id FROM rewards_spends WHERE quote_id=?',id))fail(409,'Valor protegido por crédito Rewards aplicado. Cancele o pedido para liberar o saldo.');if(await first(env,'SELECT quote_id FROM rewards_payments WHERE quote_id=? AND reversed_at IS NULL',id))fail(409,'Valor protegido por pagamento Rewards confirmado. Estorne a confirmação antes de alterar.');}
+ if((q.kind==='guidance'&&status==='accepted'||JSON.parse(q.selection_json).catalogVersion&&['accepted','in_progress','ready','completed'].includes(status))&&confirmed===null)fail(400,'Defina o valor completo antes de aceitar o pedido de orientação.');
  if(changing&&['declined','cancelled'].includes(status)&&!message)fail(400,'Explique ao cliente o motivo dessa atualização.');
  if(status==='completed'&&date&&date>todaySP())fail(400,'Não conclua um atendimento futuro.');
  let checkedAt=q.plate_checked_at||null,checkedBy=q.plate_checked_by||null,verifiedAt=q.plate_verified_at||null,verifiedBy=q.plate_verified_by||null;
@@ -103,7 +106,7 @@ export async function quoteList(env,url){
  const status=url.searchParams.get('status')||'',search=text(url.searchParams.get('q'),60),limitSize=30;
  const page=Math.max(0,Math.min(10000,Number(url.searchParams.get('page'))||0));
  if(status&&!Object.keys(transitions).includes(status))fail(400,'Filtro inválido.');
- const where=[],args=[];if(status){where.push('status=?');args.push(status);}if(search){where.push('(name LIKE ? OR phone LIKE ? OR reference LIKE ? OR plate LIKE ?)');args.push(search+'%',(search.replace(/\D/g,'')?search.replace(/\D/g,'')+'%':'__none__%'),search.toUpperCase()+'%',search.replace(/[\s-]/g,'').toUpperCase()+'%');}
+ const where=[],args=[];if(url.searchParams.get('verifiedPlate')==='1')where.push("plate IS NOT NULL AND plate!='' AND plate_verified_at IS NOT NULL");if(status){where.push('status=?');args.push(status);}if(search){where.push('(name LIKE ? OR phone LIKE ? OR reference LIKE ? OR plate LIKE ? OR model LIKE ?)');args.push(search+'%',(search.replace(/\D/g,'')?search.replace(/\D/g,'')+'%':'__none__%'),search.toUpperCase()+'%',search.replace(/[\s-]/g,'').toUpperCase()+'%',search+'%');}
  const filter=where.length?'WHERE '+where.join(' AND '):'';
  const rows=await all(env,`SELECT * FROM quotes ${filter} ORDER BY created_at DESC LIMIT ? OFFSET ?`,...args,limitSize+1,page*limitSize);
  return {items:rows.slice(0,limitSize).map(q=>quoteView(q,true)),page,hasMore:rows.length>limitSize};

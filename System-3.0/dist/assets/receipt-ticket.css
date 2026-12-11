@@ -144,11 +144,3 @@ body[data-page=booking] #summary-result[hidden]{display:none!important}
  body[data-page=booking] .ff-receipt-bottom .tracking-link{color:#111!important;background:#fff!important;border:1px solid #111!important}
  body[data-page=booking] .ff-receipt-bottom .tracking-link span{color:#111!important}
 }
-/* Papéis entram em sequência visível antes do fechamento da pasta. */
-.ff-journey .ff-folder-paper{
- animation-duration:1s;
- animation-delay:calc(var(--i)*.82s + .35s);
-}
-@media(prefers-reduced-motion:reduce){
- .ff-journey .ff-folder-paper{animation:none!important}
-}

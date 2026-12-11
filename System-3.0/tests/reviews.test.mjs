@@ -24,7 +24,7 @@ async function browser(){
 async function fixture(t){
  const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test");}}',compatibilityDate:'2026-07-30',cf:false,d1Databases:{DB:crypto.randomUUID()},log:new Log(LogLevel.ERROR)});
  t.after(()=>mf.dispose());const db=await mf.getD1Database('DB');await applyMigrations(db);
- const vapid=await generateVapid(origin),env={DB:db,ADMIN_KEY:key,ADMIN_TOTP_SECRET:secret,PUSH_VAPID:JSON.stringify(vapid)};
+ const vapid=await generateVapid(origin),env={DB:db,ADMIN_KEY:key,ADMIN_TOTP_SECRET:secret,FF_RELEASE_MODE:'preview',FF_PREVIEW_HOST:'fine-form.test',PUSH_VAPID:JSON.stringify(vapid)};
  let cookie='',csrf='',ip=0;
  async function call(path,{method='GET',body,token,headers={}}={}){
   await vehicleFixture(db,path,body);

@@ -182,13 +182,20 @@ test('confirmação de exclusão do cliente é renovada se uma lavagem chegar en
  assert.match(w.document.getElementById('admin-detail').textContent,/1 registro\(s\)/);assert.equal((await request('/api/subscriptions/'+care.subscription.id,null,null,care.portalToken)).r.status,200);
  w.document.querySelector('[data-action="delete-customer"]').click();await until(()=>w.document.getElementById('admin-toast').textContent==='Cliente e registros vinculados excluídos.');assert.equal(w.document.querySelector(selector),null);closeWindow(w);
 });
-test('painel exige confirmação recente e retoma a ativação uma única vez',async()=>{
- const w=await open('painel','admin');await until(()=>w.document.getElementById('access-form'));input(w,'key',key);submit(w,'access-form');await until(()=>w.document.querySelector('[data-action="new-sub"]'));
+test('painel exige confirmação recente para ativar Care originado de pedido, uma única vez',async()=>{
+ const cap=Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
+ const created=await request('/api/quotes',{vehicle:'car',mode:'plan',plan:'careEssential',name:'Confirmacao recente DOM',phone:'11900000981',model:'Toyota confirmacao',date:'',time:'',treatments:[],extras:[],ack:true,submissionToken:cap});
+ assert.equal(created.r.status,201);const q=created.data.quote;
+ const w=await open('painel','admin');await until(()=>w.document.getElementById('access-form'));input(w,'key',key);submit(w,'access-form');await until(()=>w.document.querySelector('[data-quote="'+q.id+'"]'));
+ assert.equal(w.document.querySelector('[data-action="new-sub"]'),null);
+ w.document.querySelector('[data-quote="'+q.id+'"]').click();await until(()=>w.document.getElementById('quote-edit'));
+ input(w,'status','accepted');const editing=w.document.getElementById('quote-edit');submit(w,'quote-edit');await until(()=>w.document.getElementById('quote-edit')!==editing&&w.document.querySelector('#quote-edit [name="status"]')?.value==='accepted');
+ const vehicle=w.document.getElementById('register-vehicle');vehicle.elements.plate.value=fixturePlate();vehicle.elements.confirm.checked=true;submit(w,'register-vehicle');await until(()=>w.document.getElementById('activate-plan'));
  const oldCookie=w.__testCookie(),id=await digest(oldCookie.split('=')[1]);await db.prepare('UPDATE admin_sessions SET authenticated_at=? WHERE id=?').bind(Math.floor(Date.now()/1000)-REAUTH_SECONDS-1,id).run();
- w.document.querySelector('[data-action="new-sub"]').click();input(w,'name','Confirmacao recente DOM');input(w,'phone','11900000981');input(w,'model','Toyota confirmacao');input(w,'plate',fixturePlate());w.document.querySelector('#manual-sub [name="paidConfirmed"]').checked=true;w.document.querySelector('#manual-sub [name="confirmVehicle"]').checked=true;submit(w,'manual-sub');
- await until(()=>w.document.getElementById('admin-auth-dialog')?.open);assert.equal((await db.prepare('SELECT COUNT(*) n FROM customers WHERE phone=?').bind('5511900000981').first()).n,0);
+ w.document.querySelector('#activate-plan [name="paidConfirmed"]').checked=true;submit(w,'activate-plan');
+ await until(()=>w.document.getElementById('admin-auth-dialog')?.open);assert.equal((await db.prepare('SELECT COUNT(*) n FROM subscriptions s JOIN customers c ON c.id=s.customer_id WHERE c.phone=?').bind('5511900000981').first()).n,0);
  const form=w.document.getElementById('reauth-form');form.elements.key.value=key;submit(w,'reauth-form');
- await until(()=>w.document.getElementById('admin-detail').textContent.includes('Toyota confirmacao'));assert.notEqual(w.__testCookie(),oldCookie);
+ await until(()=>w.document.getElementById('generated-link'));assert.notEqual(w.__testCookie(),oldCookie);
  assert.equal((await db.prepare('SELECT COUNT(*) n FROM subscriptions s JOIN customers c ON c.id=s.customer_id WHERE c.phone=?').bind('5511900000981').first()).n,1);
  assert.equal((await request('/api/admin/dashboard',null,oldCookie)).r.status,401);
 });
@@ -321,7 +328,7 @@ test('orçamento conserva a tentativa durante falha, limpa dados ao confirmar e 
  closeWindow(w);closeWindow(tracking);
 });
 
-test('painel cadastra local, libera para um pedido e prepara WhatsApp; retirada remove do cliente',async()=>{
+test('painel preserva dados do estúdio sem exibir card de endereço no pedido',async()=>{
  const cap=Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
  const created=await request('/api/quotes',{vehicle:'car',mode:'single',service:'essential',name:'Cliente endereço',phone:'11900000990',model:'Veículo de teste',date:'',time:'',treatments:[],extras:[],ack:true,submissionToken:cap});
  const q=created.data.quote;
@@ -332,21 +339,11 @@ test('painel cadastra local, libera para um pedido e prepara WhatsApp; retirada 
  const form=admin.document.getElementById('business-profile-form');submit(admin,'business-profile-form');
  await until(()=>admin.document.getElementById('business-profile-form')!==form);
  admin.document.querySelector('[data-tab="quotes"]').click();await until(()=>admin.document.querySelector('[data-quote="'+q.id+'"]'));
- admin.document.querySelector('[data-quote="'+q.id+'"]').click();await until(()=>admin.document.querySelector('[data-location-action="share"]'));
- const client=await open('acompanhar','tracking','http://localhost/acompanhar/?id='+q.id+'#t='+cap);
- await until(()=>client.document.querySelector('[data-customer-location]'));
- assert.doesNotMatch(client.document.querySelector('[data-customer-location]').textContent,/Rua de teste/);
- admin.document.querySelector('[data-location-action="share"]').click();await until(()=>admin.document.querySelector('[data-location-whatsapp]'));
- const link=new URL(admin.document.querySelector('[data-location-whatsapp]').href);assert.equal(link.hostname,'wa.me');assert.equal(link.pathname,'/5511900000990');assert.match(link.searchParams.get('text'),/Rua de teste/);assert.match(link.searchParams.get('text'),/precisam estar confirmados/);
- assert.equal(admin.document.querySelector('#quote-location img'),null);
- client.document.querySelector('#refresh-order').click();await until(()=>client.document.querySelector('[data-customer-location]').textContent.includes('Rua de teste'));
- assert.equal(client.document.querySelector('[data-customer-location] img'),null);
- assert.match(client.document.querySelector('[data-customer-location] a').rel,/noreferrer/);
- const saved=(await request('/api/quotes/'+q.id,null,null,cap)).data.quote;assert.equal(saved.status,'pending');assert.equal(saved.scheduledDate,null);
- admin.document.querySelector('[data-location-action="revoke"]').click();await until(()=>!admin.document.querySelector('[data-location-whatsapp]')&&admin.document.querySelector('[data-location-action="share"]'));
- client.document.querySelector('#refresh-order').click();await until(()=>!client.document.querySelector('[data-customer-location]').textContent.includes('Rua de teste'));
+ admin.document.querySelector('[data-quote="'+q.id+'"]').click();await until(()=>admin.document.getElementById('quote-edit'));
+ assert.equal(admin.document.querySelector('#quote-location'),null);
+ assert.equal(admin.document.querySelector('[data-location-action="share"]'),null);
  assert.equal((await request('/api/business')).data.location,null);
- closeWindow(admin);closeWindow(client);
+ closeWindow(admin);
 });
 
 test('assistente retoma etapa autorizada, permite editar e anuncia progresso real',async()=>{
@@ -354,10 +351,11 @@ test('assistente retoma etapa autorizada, permite editar e anuncia progresso rea
  assert.match(w.document.getElementById('step-count').textContent,/04/);
  assert.equal(w.document.querySelector('[role="progressbar"]').getAttribute('aria-valuenow'),'3');
  assert.match(w.document.getElementById('draft-status').textContent,/retomado na etapa 4/);
- w.document.querySelector('[data-go-step="0"]').click();
+ assert.equal(w.document.getElementById('step-nav'),null);
+ for(let i=0;i<3;i++)w.document.getElementById('previous-step').click();
  assert.equal(w.document.querySelector('[name="model"]').value,'Civic');
  assert.equal(w.document.querySelector('[role="progressbar"]').getAttribute('aria-valuenow'),'0');
- assert.equal(w.document.querySelector('[data-go-step="4"]').disabled,true);
+ assert.ok(w.document.getElementById('previous-step').hidden);
  submit(w,'care-form');submit(w,'care-form');submit(w,'care-form');submit(w,'care-form');
  assert.equal(w.document.querySelector('[name="ack"]').checked,false);
  w.document.querySelector('[data-review-step="1"]').click();
@@ -375,4 +373,91 @@ test('rascunho incompleto não pula veículo e erro fica associado ao campo',asy
  assert.equal(w.document.querySelector('.booking-treatments summary'),null);
  assert.ok(w.document.querySelector('.booking-treatments .choice-stack'));
  assert.ok(w.document.querySelector('.booking-treatments [data-action="service"][data-value="polishPremium"]'));closeWindow(w);
+});
+
+test('assistente exibe o escopo na Premium e envia o subtotal por porte sem repetir as inclusões',async()=>{
+ const w=await open('atendimento','booking','http://localhost/atendimento/?catalog=10-10&vehicle=car&service=premium');
+ input(w,'model','Civic teste 10/10');w.document.querySelector('[data-action="category"][data-value="sedan"]').click();submit(w,'care-form');
+ const premium=w.document.querySelector('[data-action="proposal-primary"][data-value="premium"]');
+ assert.equal(premium.getAttribute('aria-pressed'),'true');
+ assert.match(premium.textContent,/tratamento completo dos vidros e retrovisores/i);
+ assert.doesNotMatch(w.document.querySelector('.quote-box').textContent,/Já incluído|tratamento completo dos vidros/i);
+ assert.match(w.document.querySelector('.quote-box').textContent,/449/);
+ assert.equal(w.document.querySelector('[data-action="proposal-primary"][data-value="polishMedium"]'),null);
+ assert.equal(w.document.querySelector('[data-action="proposal-primary"][data-value="ppfContact"]'),null);
+ submit(w,'care-form');
+ for(const id of ['glassCare','leatherHydration','exteriorPlastic','essential']){
+  assert.equal(w.document.querySelector('[name="proposal-extra"][value="'+id+'"]'),null);
+ }
+ assert.equal(w.document.querySelector('#wizard-content .ff-inclusions, #wizard-content details'),null);
+ assert.doesNotMatch(w.document.querySelector('#wizard-content').textContent,/Já incluído|Incluído na Premium|tratamento completo dos vidros/i);
+ assert.match(w.document.querySelector('.quote-box').textContent,/449/);
+ assert.doesNotMatch(w.document.querySelector('.quote-box').textContent,/escolher o cuidado principal|179/);
+ submit(w,'care-form');submit(w,'care-form');
+ input(w,'name','Cliente Catálogo Proposta');input(w,'phone','11900000992');const ack=w.document.querySelector('[name="ack"]');ack.checked=true;ack.dispatchEvent(new w.Event('change',{bubbles:true}));submit(w,'care-form');
+ await until(()=>!w.document.getElementById('summary-result').hidden);
+ assert.match(w.document.getElementById('summary-result').textContent,/Subtotal estimado/);
+ assert.match(w.document.getElementById('summary-result').textContent,/449/);
+ assert.doesNotMatch(w.document.getElementById('summary-result').textContent,/Já incluído|tratamento completo dos vidros/i);
+ const url=new URL(w.document.querySelector('.tracking-link').href),id=url.searchParams.get('id'),cap=new URLSearchParams(url.hash.slice(1)).get('t');
+ const saved=await request('/api/quotes/'+id,null,null,cap);
+ assert.ok(saved.data.quote.budget.included.some(item=>item.id==='glassCare'));
+ assert.equal(saved.data.quote.budget.total,449);assert.equal(saved.data.quote.selection.porte,'M');assert.equal(saved.data.quote.selection.vehicleCategory,'sedan');assert.equal(saved.data.quote.budget.requiresReview,true);
+ closeWindow(w);
+});
+test('10/10 não sobrescreve rascunho legado e não oferece PPF por URL direta',async()=>{
+ const w=await open('atendimento','booking','http://localhost/atendimento/?catalog=10-10&vehicle=car&service=ppfContact',w=>w.localStorage.setItem('ff-care-draft-v1',JSON.stringify({vehicle:'car',model:'Legado',expiresAt:Date.now()+86400000})));
+ input(w,'model','Veículo teste');submit(w,'care-form');assert.equal(w.document.querySelector('[data-action="proposal-primary"][aria-pressed="true"]'),null);
+ submit(w,'care-form');assert.match(w.document.getElementById('form-error').textContent,/Escolha um cuidado/);
+ assert.equal(JSON.parse(w.localStorage.getItem('ff-care-draft-v1')).model,'Legado');closeWindow(w);
+});
+
+test('assistente apresenta Care 2.0 por versão, sem substituir Care legado',async()=>{
+ const w=await open('atendimento','booking','http://localhost/atendimento/?care=10-10&plan=careFrequent');
+ input(w,'model','Compacto Care teste');submit(w,'care-form');
+ assert.match(w.document.querySelector('.quote-box').textContent,/259/);const option=w.document.querySelector('[data-value="careFrequent"]');
+ assert.equal(option.querySelector('p').textContent,'1 Essencial + 1 Premium por mês');
+ assert.match(w.document.querySelector('.care-terms').textContent,/1 Essencial \+ 1 Premium por mês/);
+ assert.doesNotMatch(option.textContent,/ciclo pago/);
+ submit(w,'care-form');submit(w,'care-form');submit(w,'care-form');
+ input(w,'name','Cliente Care 2.0');input(w,'phone','11900000876');const ack=w.document.querySelector('[name="ack"]');ack.checked=true;ack.dispatchEvent(new w.Event('change',{bubbles:true}));submit(w,'care-form');
+ await until(()=>!w.document.getElementById('summary-result').hidden);
+ assert.match(w.document.getElementById('summary-result').textContent,/259/);
+ const url=new URL(w.document.querySelector('.tracking-link').href),id=url.searchParams.get('id'),cap=new URLSearchParams(url.hash.slice(1)).get('t');
+ const saved=await request('/api/quotes/'+id,null,null,cap);assert.equal(saved.data.quote.budget.recurring,259);assert.equal(saved.data.quote.selection.careVersion,'care-2026-12-10');closeWindow(w);
+});
+
+test('Passport aparece no portal Care somente após autorização do veículo',async()=>{
+ const login=await request('/api/admin/session',{key});const cookie=login.r.headers.get('Set-Cookie').split(';')[0];
+ const sub=(await request('/api/admin/subscriptions/'+subId,null,cookie)).data.subscription;
+ const w=await open('assinatura','membership','http://localhost/assinatura/?id='+subId+'#t='+portalToken);
+ await until(()=>w.document.getElementById('care-overview')?.textContent.includes('Essencial'));
+ assert.doesNotMatch(w.document.getElementById('care-overview').textContent,/Fine Form Passport/);
+ const endpoint='/api/admin/customers/'+sub.customerId+'/passport';
+ const result=await request(endpoint,{action:'access',plate:sub.plate,grant:true,confirm:true},cookie);assert.equal(result.r.status,200);
+ w.document.getElementById('refresh-care').click();await until(()=>w.document.getElementById('care-overview').textContent.includes('Fine Form Passport'));
+ assert.match(w.document.getElementById('care-overview').textContent,/Histórico do veículo conferido/);
+ const revoke=await request(endpoint,{action:'access',plate:sub.plate,grant:false,confirm:true},cookie);assert.equal(revoke.r.status,200);
+ closeWindow(w);
+});
+
+test('painel remove capacidade e configuração operacional da interface sem perder indicadores',async()=>{
+ const w=await open('painel','admin');await until(()=>w.document.getElementById('access-form'));input(w,'key',key);submit(w,'access-form');
+ await until(()=>w.document.querySelector('.ff-overview-hero'));
+ assert.equal(w.document.querySelector('.ff-panel-footer'),null);
+ assert.equal(w.document.querySelector('[data-action="new-sub"]'),null);
+ assert.match(w.document.querySelector('.ff-progress-ring').textContent,/recebidos/);
+ w.document.querySelector('.admin-nav [data-tab="agenda"]').click();await until(()=>w.document.getElementById('agenda-form'));
+ assert.equal(w.document.getElementById('ops-capacity'),null);
+ assert.doesNotMatch(w.document.getElementById('admin-view').textContent,/Capacidade operacional|A agenda exibe pedidos aceitos/);
+ w.document.querySelector('.admin-nav [data-tab="analytics"]').click();await until(()=>w.document.getElementById('ops-report-form'));
+ assert.match(w.document.getElementById('admin-view').textContent,/Resultado gerencial/);
+ w.document.querySelector('.admin-nav [data-tab="settings"]').click();await until(()=>w.document.getElementById('business-profile-form'));
+ assert.equal(w.document.getElementById('ops-settings'),null);
+ assert.doesNotMatch(w.document.getElementById('admin-view').textContent,/Gestão operacional · configuração/);
+ w.document.querySelector('.admin-nav [data-tab="subscriptions"]').click();await until(()=>w.document.getElementById('filter-form'));
+ assert.doesNotMatch(w.document.getElementById('admin-view').textContent,/Cadastrar Care/);
+ w.document.querySelector('.admin-nav [data-tab="plates"]').click();await until(()=>w.document.getElementById('admin-view').textContent.includes('Placas e assinaturas'));
+ assert.doesNotMatch(w.document.getElementById('admin-view').textContent,/Cadastrar Care|Conferir e cadastrar/);
+ closeWindow(w);
 });

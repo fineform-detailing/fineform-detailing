@@ -1,23 +1,40 @@
 name: Deploy finance portal
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'System-3.0/**'
-      - '.github/workflows/deploy-finance.yml'
   workflow_dispatch:
+    inputs:
+      release_sha:
+        description: SHA exato aprovado na main
+        required: true
+        type: string
+      phase:
+        description: Uma fase por execução
+        required: true
+        type: choice
+        options: [freeze, migrate, hold, live]
+        default: freeze
+      confirmation:
+        description: Digite FINE FORM seguido da fase escolhida
+        required: true
+        type: string
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: finance-deploy-main
   cancel-in-progress: false
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
+  authorized-phase:
+    if: github.ref == 'refs/heads/main' && inputs.release_sha == github.sha
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
+    environment: ${{ inputs.phase == 'migrate' && 'production-migration' || inputs.phase == 'freeze' && 'production-maintenance' || 'production' }}
     defaults:
       run:
         working-directory: System-3.0
+    env:
+      FF_PHASE: ${{ inputs.phase }}
+      FF_CONFIRMATION: ${{ inputs.confirmation }}
+      FF_RELEASE_AUTHORIZED_SHA: ${{ inputs.release_sha }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,11 +42,30 @@ jobs:
           node-version: '24'
           cache: 'npm'
           cache-dependency-path: 'System-3.0/package-lock.json'
+      - name: Verify exact authorization and CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$FF_RELEASE_AUTHORIZED_SHA"
+          test "$FF_CONFIRMATION" = "FINE FORM $FF_PHASE"
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/security-quality.yml/runs?head_sha=$FF_RELEASE_AUTHORIZED_SHA&status=success" --jq '.total_count > 0' | grep -qx true
       - run: npm ci
-      - run: npm run audit:deps
+      - run: npm audit --audit-level=low
       - run: npm test
       - run: npm run build && node scripts/verify-build-assets.mjs
-      - name: Deploy Worker and static assets
+      - name: Migrate only
+        if: inputs.phase == 'migrate'
+        run: npm run db:remote
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_MIGRATION_TOKEN }}
+          CLOUDFLARE_PREFLIGHT_TOKEN: ${{ secrets.CLOUDFLARE_PREFLIGHT_TOKEN }}
+          FF_RELEASE_ATTESTATION: ${{ secrets.FF_RELEASE_ATTESTATION }}
+          FF_RELEASE_VERIFY_KEY: ${{ vars.FF_RELEASE_VERIFY_KEY }}
+      - name: Deploy only (no implicit D1 migration)
+        if: inputs.phase != 'migrate'
         run: npm run deploy
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKER_DEPLOY_TOKEN }}
+          CLOUDFLARE_PREFLIGHT_TOKEN: ${{ secrets.CLOUDFLARE_PREFLIGHT_TOKEN }}
+          FF_RELEASE_ATTESTATION: ${{ secrets.FF_RELEASE_ATTESTATION }}
+          FF_RELEASE_VERIFY_KEY: ${{ vars.FF_RELEASE_VERIFY_KEY }}

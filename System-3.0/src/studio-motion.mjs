@@ -85,11 +85,15 @@ if(folder){
 }
 
 const ticker=document.getElementById('react-velocity');
-if(ticker){
- ticker.innerHTML='<div class="native-marquee" aria-hidden="true"><div class="native-marquee-track"><span>LIMPAR. CORRIGIR. PROTEGER. ✳&nbsp; LIMPAR. CORRIGIR. PROTEGER. ✳&nbsp;</span><span>LIMPAR. CORRIGIR. PROTEGER. ✳&nbsp; LIMPAR. CORRIGIR. PROTEGER. ✳&nbsp;</span></div></div>';
- let visible=false;
+if(ticker?.querySelector('.native-marquee-track > span')){
+ // A largura de cada metade cobre até uma tela ultrawide sem lacunas.
+ const track=ticker.querySelector('.native-marquee-track');
+ const copy=track.firstElementChild;
+ for(let i=1;i<12;i++)track.append(copy.cloneNode(true));
+ let visible=true;
  const update=()=>ticker.classList.toggle('is-running',visible&&!document.hidden&&(window.ffMotion?.enabled?.()??!matchMedia('(prefers-reduced-motion:reduce)').matches));
  if('IntersectionObserver' in window){const observer=new IntersectionObserver(entries=>{visible=entries.some(entry=>entry.isIntersecting);update();});observer.observe(ticker);}
+ update();
  document.addEventListener('visibilitychange',update);window.addEventListener('ff:motion',update);
 }
 

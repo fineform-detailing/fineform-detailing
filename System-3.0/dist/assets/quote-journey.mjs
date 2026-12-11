@@ -2,7 +2,8 @@
 import {money} from './catalog.mjs';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const reduced=()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+const reduced=()=>window.ffMotion?.enabled?.()===false||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+const JOURNEY_MS=3000, PACK_AT=1780, TICKET_AT=2060, FADE_AT=JOURNEY_MS-220;
 const dateTime=value=>{
  if(!value)return '';
  const d=new Date(value);
@@ -14,7 +15,7 @@ const details=quote=>{
  const data=[
   ['Veículo',[quote.model,quote.vehicle==='moto'?'Moto':quote.vehicle==='car'?'Carro':''].filter(Boolean).join(' · ')],
   ['Cuidados escolhidos',services.map(item=>item.label).join(' · ')||(state.mode==='guidance'?'Orientação técnica solicitada':'')],
-  ['Interesses',Array.isArray(state.goals)?state.goals.join(' · '):''],
+  ['Porte',state.porte||''],['Interesses',Array.isArray(state.goals)?state.goals.join(' · '):''],
   ['Data desejada',state.date?state.date.split('-').reverse().join('/'):'A combinar'],
   ['Horário desejado',state.time||'A combinar'],
   ['Observações',state.notes||'']
@@ -26,7 +27,7 @@ export function buildDigitalReceipt(quote,link){
  const stamp=dateTime(quote.createdAt);
  const date=stamp?'<div class="ff-receipt-field"><dt>Recebida em</dt><dd>'+esc(stamp)+'</dd></div>':'';
  const rows=details(quote).map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(value)+'</dd></div>').join('');
- const total=quote.budget?.hasBase&&Number.isFinite(Number(quote.budget.total))?'<div class="ff-receipt-amount"><span>Orçamento apresentado</span><strong>'+esc(money(Number(quote.budget.total)))+'</strong></div>':'';
+ const total=(quote.budget?.hasBase||quote.budget?.requiresReview)&&Number.isFinite(Number(quote.budget.total))?'<div class="ff-receipt-amount"><span>'+ (quote.budget?.requiresReview?'Subtotal estimado · sujeito à avaliação':'Orçamento apresentado')+'</span><strong>'+esc(money(Number(quote.budget.total)))+'</strong></div>':'';
  return '<article class="ff-digital-receipt receipt" id="ff-digital-receipt" aria-label="Comprovante digital de solicitação">'+
   '<div class="ff-receipt-brand"><img src="../assets/logo-transparent.svg" width="42" height="42" alt="Símbolo Fine Form"><span>FINE FORM<small>ESTÉTICA AUTOMOTIVA</small></span></div>'+
   '<div class="ff-receipt-hero"><span class="ff-receipt-check" aria-hidden="true">✓</span><h2 class="ff-receipt-title wizard-title" tabindex="-1">Solicitação recebida.</h2><p>Sua solicitação foi recebida. Vamos analisar os dados do veículo antes de confirmar o atendimento.</p></div>'+
@@ -42,7 +43,7 @@ export function downloadDigitalReceipt(quote,link){
  'body{font-family:Arial,sans-serif;background:#eee;padding:24px;color:#151515}main{max-width:600px;margin:auto;background:#fff;border-radius:20px;padding:28px;box-shadow:0 6px 28px #0001}h1{font-size:27px}dl>div{padding:13px 0;border-bottom:1px solid #eee}dt{font-size:12px;color:#555}dd{margin:4px 0 0;overflow-wrap:anywhere}a{color:#111}small{display:block}header{font-weight:750;font-size:23px}p{line-height:1.5}footer{font-size:12px;color:#555}@media print{body{padding:0;background:white}main{padding:16px;box-shadow:none}}</style></head><body><main>'+
  '<header>FINE FORM <small>ESTÉTICA AUTOMOTIVA</small></header><h1>Solicitação recebida.</h1>'+
  '<p>Este documento registra a solicitação, sem reservar horário ou confirmar serviços.</p>'+
- '<dl>'+[['Protocolo',quote.reference],['Recebida em',dateTime(quote.createdAt)],['Status','Solicitação recebida'],...details(quote),['Orçamento apresentado',quote.budget?.hasBase?money(quote.budget.total):'']].filter(([,v])=>Boolean(v)).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
+ '<dl>'+[['Protocolo',quote.reference],['Recebida em',dateTime(quote.createdAt)],['Status','Solicitação recebida'],...details(quote),[quote.budget?.requiresReview?'Subtotal estimado · sujeito à avaliação':'Orçamento apresentado',(quote.budget?.hasBase||quote.budget?.requiresReview)?money(quote.budget.total):'']].filter(([,v])=>Boolean(v)).map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>'+
  '<footer><p>O link abaixo permite acompanhar este pedido e deve ser mantido privado.</p><a href="'+esc(link)+'">'+esc(link)+'</a></footer></main></body></html>';
  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -61,45 +62,48 @@ export function startQuoteJourney(){
   ).join('')+'</div>'+
   '<div class="ff-folder-front"><div class="ff-folder-label"><img src="../assets/logo-transparent.svg" width="36" height="36" alt=""><strong>FINE FORM</strong><small>SEU ORÇAMENTO</small></div></div>'+
   '<div class="ff-folder-accent"></div></div>'+
-  '<div class="ff-journey-confirm"><span>✓</span></div>'+
-  '<div class="ff-journey-ticket"><div class="ff-ticket-mark">FINE FORM</div><div class="ff-ticket-title"></div><div class="ff-ticket-reference"></div><div class="ff-ticket-rule"></div><div class="ff-ticket-line"></div><div class="ff-ticket-line short"></div></div>'+
+  '<div class="ff-journey-ticket"><div class="ff-journey-confirm"><span>✓</span></div>'+
+  '<div class="ff-ticket-mark">FINE FORM</div><div class="ff-ticket-title"></div><div class="ff-ticket-reference"></div><div class="ff-ticket-rule"></div><div class="ff-ticket-line"></div><div class="ff-ticket-line short"></div></div>'+
   '</div><div class="ff-journey-message">Organizando sua solicitação...</div>'+
   '<div class="ff-journey-indicator" aria-hidden="true"><span></span></div>'+
   '<div class="ff-journey-error" hidden><p role="alert"></p><div class="ff-journey-error-actions"><button type="button" data-journey-retry>Tentar novamente</button><button type="button" data-journey-back>Revisar pedido</button></div></div></div>';
  document.body.append(stage);
- const begunAt=Date.now(),presentationMs=5100;
- const timeoutIds=[],after=(fn,ms)=>{const t=setTimeout(fn,ms);timeoutIds.push(t);};
- let confirmed=false;
+ // All phases share the submission clock. The request runs while the papers move.
+ const started=performance.now();
+ const elapsed=()=>performance.now()-started;
+ const timers=[];
+ const at=(ms,fn)=>timers.push(setTimeout(fn,Math.max(0,ms-elapsed())));
+ const clear=()=>{timers.forEach(clearTimeout);timers.length=0;};
  const message=stage.querySelector('.ff-journey-message');
- let closed=false;
- const clear=()=>{timeoutIds.forEach(clearTimeout);timeoutIds.length=0;};
+ let closed=false,confirmed=false;
  const remove=()=>{if(closed)return;closed=true;clear();stage.remove();};
- if(!reduced()){
-  after(()=>{if(!closed)message.textContent=confirmed?'Preparando seu comprovante...':'Organizando os documentos...';},1800);
-  after(()=>{if(!closed){stage.classList.add('is-packed');message.textContent=confirmed?'Preparando seu comprovante...':'Finalizando o envio...';}},4650);
- }else{stage.classList.add('is-packed');message.textContent='Enviando sua solicitação...';}
+ if(reduced()){
+  stage.classList.add('is-packed');
+  message.textContent='Enviando sua solicitação...';
+ }else{
+  at(PACK_AT,()=>{
+   stage.classList.add('is-packed');
+   message.textContent=confirmed?'Preparando seu comprovante...':'Aguardando confirmação...';
+  });
+ }
  return {
   complete(quote,receipt){
-   if(closed)return;
+   if(closed||confirmed)return;
    confirmed=true;
-   message.textContent='Preparando seu comprovante...';
-   const present=()=>{
-    if(closed)return;
-    clear();
-    stage.classList.add('is-complete','is-packed');
+   const scrollToReceipt=()=>receipt?.scrollIntoView?.({behavior:'instant',block:'start'});
+   const done=()=>{remove();receipt?.querySelector?.('h2')?.focus?.({preventScroll:true});};
+   // Reduced motion or a slow response must not add a second wait.
+   if(reduced()||elapsed()>=JOURNEY_MS){scrollToReceipt();done();return;}
+   at(TICKET_AT,()=>{
     stage.setAttribute('aria-label','Solicitação recebida');
     message.textContent='Solicitação recebida.';
+    if(elapsed()+550>FADE_AT)return;
     stage.querySelector('.ff-ticket-reference').textContent=quote.reference||'';
     stage.querySelector('.ff-ticket-title').textContent='Solicitação recebida.';
-    const done=()=>{remove();receipt?.querySelector?.('h2')?.focus?.({preventScroll:true});};
-    if(reduced()){done();return;}
-    after(()=>{receipt?.scrollIntoView?.({behavior:'auto',block:'start'});stage.classList.add('is-handoff');},820);
-    after(done,1120);
-   };
-   if(reduced()){present();return;}
-   // A duração é apenas apresentação visual. O POST já foi concluído; nunca
-   // exibimos confirmação antes da resposta real nem alteramos o tempo da API.
-   after(present,Math.max(0,presentationMs-(Date.now()-begunAt)));
+    stage.classList.add('is-complete');
+   });
+   at(FADE_AT,()=>{scrollToReceipt();stage.classList.add('is-handoff');});
+   at(JOURNEY_MS,done);
   },
   fail(messageText,retry){
    if(closed)return;

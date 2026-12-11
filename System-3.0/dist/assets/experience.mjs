@@ -4,13 +4,11 @@ let paused=false;
 try{paused=localStorage.getItem('ff-motion-paused')==='1';}catch{}
 const enabled=()=>!reduced.matches&&!paused;
 window.ffMotion={enabled};
-const button=$('#motion-toggle');
 function apply(){
  document.body.classList.toggle('motion-paused',paused);
- if(button){button.setAttribute('aria-pressed',String(paused));button.setAttribute('aria-label',paused?'Retomar animações decorativas':'Pausar animações decorativas');button.firstElementChild.textContent=paused?'▶':'Ⅱ';}
+
  window.dispatchEvent(new CustomEvent('ff:motion',{detail:{enabled:enabled()}}));
 }
-button?.addEventListener('click',()=>{paused=!paused;try{localStorage.setItem('ff-motion-paused',paused?'1':'0');}catch{}apply();});
 reduced.addEventListener('change',apply);apply();
 const hero=$('.ff-hero'),photo=$('[data-hero-image]');
 const desktop=matchMedia('(hover: hover) and (pointer: fine) and (min-width: 851px)');
@@ -54,7 +52,7 @@ function watchContent(){
  if(document.body.dataset.page!=='home')return;
  const candidates=$$(revealSelector).filter(element=>!element.dataset.revealState).map(element=>({element,rect:element.getBoundingClientRect()}));
  candidates.forEach(({element,rect})=>{
-  if(!enabled()||!observer||rect.bottom<0){element.dataset.revealState='visible';return;}
+  if(!enabled()||!observer||!desktop.matches||rect.bottom<0){element.dataset.revealState='visible';return;}
   if(element.matches('.service-row,.treatment-item,.extra-item,.faq-list>details,.review-card'))element.dataset.revealKind='card';
   else if(element.matches('.care-stage'))element.dataset.revealKind='image';
   const siblings=[...element.parentElement.children],index=siblings.indexOf(element);

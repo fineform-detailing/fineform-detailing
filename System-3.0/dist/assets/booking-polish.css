@@ -63,7 +63,7 @@ body[data-page=booking] .progress-track{
 }
 body[data-page=booking] #wizard-progress{background:#161616!important}
 body[data-page=booking] .wizard-status{
- color:#767b77!important;font-size:12px!important;
+ color:#686e68!important;font-size:12px!important;
  margin:8px 0 18px!important;line-height:1.55!important;
 }
 body[data-page=booking] .wizard-title{color:#121212!important}
@@ -117,7 +117,7 @@ body[data-page=booking] .field :is(input,select,textarea):focus{
 }
 body[data-page=booking] .field :is(input,select,textarea)::placeholder{color:#9ba09a}
 body[data-page=booking] .field textarea{min-height:112px!important}
-body[data-page=booking] .field small{color:#858985;font-size:11px!important;line-height:1.45!important}
+body[data-page=booking] .field small{color:#686e68;font-size:11px!important;line-height:1.45!important}
 body[data-page=booking] .check-line{
  background:transparent!important;color:#545954!important;
  border:0!important;border-radius:0!important;

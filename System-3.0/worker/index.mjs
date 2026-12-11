@@ -1,9 +1,14 @@
+import {RELEASE,releaseMode,allowManualContract} from './release.mjs';
+import {saveOpsSettings,getOpsJob,saveOpsJob,opsDay,opsReport} from './operations.mjs';
+import {requirePlate} from './domain.mjs';
+import {rewardsView,changeRewards,passportView,savePassport,changePassportAccess} from './rewards.mjs';
+import {contractView} from './care-contracts.mjs';
 import {loyaltyView,changeLoyalty} from './loyalty.mjs';
 import {AppError,fail,text,idValid,todaySP,plans,cycleView} from './domain.mjs';
 import {keyReady,adminReady,mfaReady,isLocal,digest,sign,verify,checkOrigin,jsonBody,adminSession,requireAdmin,limit,randomToken,bearer,createSession,sessionCookie,csrfToken,verifyCredentials,securityHeaders} from './security.mjs';
 import {all,first,stmt,now,uuid,getQuote,quoteView,authorizeQuote,getSub,authorizeSub,subView,audit,checkVersion} from './store.mjs';
 import {publicQuote,updateQuote,quoteList} from './quotes.mjs';
-import {activateSubscription,renewSubscription,changeSubscription,deleteSubscription,recordVisit,updateVisit,requestVisit} from './subscriptions.mjs';
+import {activateSubscription,renewSubscription,reconcileContract,changeSubscription,deleteSubscription,recordVisit,updateVisit,requestVisit} from './subscriptions.mjs';
 import {notify} from './live.mjs';
 import {deleteQuote,customerDeletionPreview,deleteCustomer} from './deletions.mjs';
 import {notificationStatus,registerPush,removePush,testPush,wakePush,dispatchPush} from './push.mjs';
@@ -21,7 +26,7 @@ const emit=(ctx,env,topics,revoke=[])=>{const p=notify(env,topics,revoke).catch(
 async function subscriptionList(env,url){
  const status=url.searchParams.get('status')||'',q=text(url.searchParams.get('q'),60),page=Math.max(0,Math.min(10000,Number(url.searchParams.get('page'))||0));
  if(status&&!['active','paused','cancelled'].includes(status))fail(400,'Filtro inválido.');
- const filters=[],args=[];if(status){filters.push('s.status=?');args.push(status);}if(q){filters.push('(c.name LIKE ? OR c.phone LIKE ? OR s.model LIKE ? OR s.plate LIKE ?)');args.push(q+'%',q.replace(/\D/g,'')?q.replace(/\D/g,'')+'%':'__none__%',q+'%',q.replace(/[\s-]/g,'').toUpperCase()+'%');}
+ const filters=[],args=[];if(url.searchParams.get('verifiedPlate')==='1')filters.push("s.plate IS NOT NULL AND s.plate!='' AND s.plate_verified_at IS NOT NULL");if(status){filters.push('s.status=?');args.push(status);}if(q){filters.push('(c.name LIKE ? OR c.phone LIKE ? OR s.model LIKE ? OR s.plate LIKE ?)');args.push(q+'%',q.replace(/\D/g,'')?q.replace(/\D/g,'')+'%':'__none__%',q+'%',q.replace(/[\s-]/g,'').toUpperCase()+'%');}
  const rows=await all(env,'SELECT s.*,c.name,c.phone FROM subscriptions s JOIN customers c ON c.id=s.customer_id '+(filters.length?'WHERE '+filters.join(' AND '):'')+' ORDER BY s.created_at DESC LIMIT 31 OFFSET ?',...args,page*30);
  const selected=rows.slice(0,30),today=todaySP();if(!selected.length)return {items:[],page,hasMore:false};
  const ids=selected.map(s=>s.id),marks=ids.map(()=>'?').join(',');
@@ -29,7 +34,7 @@ async function subscriptionList(env,url){
  const picked=selected.map(s=>{const list=cycles.filter(c=>c.subscription_id===s.id).sort((a,b)=>b.starts_on.localeCompare(a.starts_on));return list.find(c=>c.starts_on<=today&&c.ends_on>today)||[...list].reverse().find(c=>c.starts_on>today)||list[0];});
  const cycleIds=picked.filter(Boolean).map(c=>c.id);
  const visits=cycleIds.length?await all(env,`SELECT * FROM visits WHERE cycle_id IN (${cycleIds.map(()=>'?').join(',')})`,...cycleIds):[];
- return {items:selected.map((s,i)=>({id:s.id,name:s.name,phone:s.phone,model:s.model,vehicle:s.vehicle,plate:s.plate||null,plateVerified:Boolean(s.plate_verified_at),planId:s.plan_id,status:s.status,version:s.version,cycle:cycleView(picked[i],visits.filter(v=>v.cycle_id===picked[i]?.id))})),page,hasMore:rows.length>30};
+ return {items:selected.map((s,i)=>({id:s.id,name:s.name,phone:s.phone,model:s.model,vehicle:s.vehicle,plate:s.plate||null,plateVerified:Boolean(s.plate_verified_at),planId:s.plan_id,...contractView(s),nonrenewalStatus:s.nonrenewal_status||null,status:s.status,version:s.version,cycle:cycleView(picked[i],visits.filter(v=>v.cycle_id===picked[i]?.id))})),page,hasMore:rows.length>30};
 }
 async function dashboard(env){
  const today=todaySP();
@@ -55,7 +60,8 @@ async function api(req,env,ctx){
   let database=false;try{if(env.DB)await first(env,'SELECT id FROM quotes LIMIT 1');database=Boolean(env.DB);}catch{}
   let security=false;try{security=Boolean(database&&await first(env,'SELECT id FROM admin_sessions LIMIT 1')!==undefined&&await first(env,'SELECT id FROM payment_receipts LIMIT 1')!==undefined);}catch{}
   let locationSharing=false;try{locationSharing=Boolean(await first(env,'SELECT location_json FROM quotes LIMIT 1')!==undefined&&await first(env,'SELECT id FROM business_profile WHERE id=1'));}catch{}
-  return response({version:'3.0.0',release:'2026-10-21-appointments',ready:database&&security&&locationSharing&&adminReady(req,env),database,security,locationSharing,realtime:Boolean(env.LIVE),mfa:mfaReady(env)});
+  let reformulation=false;try{await env.DB.batch([stmt(env,'SELECT contract_json,nonrenewal_status FROM subscriptions LIMIT 1'),stmt(env,'SELECT paid_cycle_number FROM cycles LIMIT 1'),stmt(env,'SELECT customer_id FROM rewards_balances LIMIT 1'),stmt(env,'SELECT customer_id FROM passport_access LIMIT 1'),stmt(env,'SELECT id FROM ops_settings LIMIT 1'),stmt(env,'SELECT id FROM ops_jobs LIMIT 1')]);reformulation=true;}catch{}
+  return response({version:'3.0.0',release:RELEASE,releaseMode:releaseMode(req,env),ready:releaseMode(req,env)!=='maintenance'&&database&&security&&locationSharing&&reformulation&&adminReady(req,env),maintenance:releaseMode(req,env)==='maintenance',database,security,locationSharing,reformulation,realtime:Boolean(env.LIVE),mfa:mfaReady(env)});
  }
  if(method!=='GET')checkOrigin(req);
  if(!env.DB||!keyReady(env))fail(503,'O sistema ainda precisa da configuração do banco e da chave do painel.');
@@ -100,7 +106,15 @@ async function api(req,env,ctx){
  if(path==='/api/quotes'&&method==='POST'){
   const result=await publicQuote(req,env,await jsonBody(req));emit(ctx,env,['quote:'+result.quote.id]);if(!result.duplicate)wakePush(ctx,env);return response(result,result.duplicate?200:201);
  }
- let match=path.match(/^\/api\/quotes\/([^/]+)$/);
+ let match=path.match(/^\/api\/(quotes|subscriptions)\/([^/]+)\/passport$/);
+ if(match&&method==='GET'){
+  await limit(req,env,'private-read',120,60);
+  const record=match[1]==='quotes'?await authorizeQuote(req,env,idFrom(match[2])):await authorizeSub(req,env,idFrom(match[2]));
+  if(!record.plate_verified_at||(match[1]==='quotes'&&(record.status!=='completed'||record.kind==='plan')))fail(404,'Passport indisponível neste link.');
+  const passport=await passportView(env,record.customer_id,record.plate);if(!passport.available)fail(404,'Compartilhamento do Passport não autorizado.');
+  return response({passport,rewards:await rewardsView(env,record.customer_id)});
+ }
+ match=path.match(/^\/api\/quotes\/([^/]+)$/);
  if(match&&method==='GET'){
   await limit(req,env,'private-read',120,60);
   const q=await authorizeQuote(req,env,idFrom(match[1]));
@@ -141,6 +155,11 @@ async function api(req,env,ctx){
   if(path==='/api/admin/notifications/test'&&method==='POST')return response(await testPush(req,env,await jsonBody(req)));
   if(path==='/api/admin/notifications/subscription'&&method==='DELETE'){const body=await jsonBody(req);return response(await removePush(req,env,body.id));}
   if(path==='/api/admin/dashboard'&&method==='GET')return response(await dashboard(env));
+  if(path==='/api/admin/operations/day'&&method==='GET')return response(await opsDay(env,text(url.searchParams.get('date'),10)||todaySP()));
+  if(path==='/api/admin/operations/report'&&method==='GET')return response(await opsReport(env,text(url.searchParams.get('month'),7)||todaySP().slice(0,7)));
+  if(path==='/api/admin/operations/settings'&&method==='PUT'){const result=await saveOpsSettings(env,await jsonBody(req));emit(ctx,env,[]);return response(result);}
+  match=path.match(/^\/api\/admin\/operations\/(quote|visit)\/([^/]+)$/);
+  if(match){const id=idFrom(match[2]);if(method==='GET')return response(await getOpsJob(env,match[1],id));if(method==='PUT'){const result=await saveOpsJob(env,match[1],id,await jsonBody(req));emit(ctx,env,[]);return response(result);}}
   if(path==='/api/admin/business'){
    if(method==='GET')return response({profile:await businessProfile(env)});
    if(method==='PUT'){const profile=await saveBusinessProfile(env,await jsonBody(req));emit(ctx,env,[]);return response({profile});}
@@ -163,12 +182,12 @@ async function api(req,env,ctx){
   }
   if(path==='/api/admin/subscriptions'){
    if(method==='GET')return response(await subscriptionList(env,url));
-   if(method==='POST'){const result=await activateSubscription(env,await jsonBody(req));emit(ctx,env,['subscription:'+result.subscription.id,...(result.subscription.originQuoteId?['quote:'+result.subscription.originQuoteId]:[])]);return response(result,201);}
+   if(method==='POST'){const body=await jsonBody(req);allowManualContract(req,env,body);if(releaseMode(req,env)!=='preview'&&!body.quoteId)fail(400,'A assinatura deve ser contratada no site e vinculada a um pedido.');const result=await activateSubscription(env,body);emit(ctx,env,['subscription:'+result.subscription.id,...(result.subscription.originQuoteId?['quote:'+result.subscription.originQuoteId]:[])]);return response(result,201);}
   }
   match=path.match(/^\/api\/admin\/subscriptions\/([^/]+)(\/(renew|visits|portal|plate))?$/);
   if(match){const id=idFrom(match[1]),action=match[3];
    if(!action&&method==='GET')return response({subscription:await subView(env,await getSub(env,id),true)});
-   if(!action&&method==='PATCH'){const subscription=await changeSubscription(env,id,await jsonBody(req));emit(ctx,env,['subscription:'+id]);return response({subscription});}
+   if(!action&&method==='PATCH'){const body=await jsonBody(req);const subscription=body.reconcileContract===true?await reconcileContract(env,id,body):await changeSubscription(env,id,body);emit(ctx,env,['subscription:'+id]);return response({subscription});}
    if(!action&&method==='DELETE'){const result=await deleteSubscription(env,id,await jsonBody(req));emit(ctx,env,['subscription:'+id]);return response(result);}
    if(action==='plate'&&method==='PATCH'){const subscription=await changePlate(env,id,await jsonBody(req));const linked=await all(env,"SELECT id FROM quotes WHERE subscription_id=? AND kind='subscription_visit' AND status IN ('pending','accepted','in_progress','ready') LIMIT 200",id);const topics=['subscription:'+id,...linked.map(q=>'quote:'+q.id)];for(let i=0;i<topics.length;i+=4)emit(ctx,env,topics.slice(i,i+4));return response({subscription});}
    if(action==='renew'&&method==='POST'){const subscription=await renewSubscription(env,id,await jsonBody(req));emit(ctx,env,['subscription:'+id]);return response({subscription});}
@@ -179,6 +198,9 @@ async function api(req,env,ctx){
   }
   match=path.match(/^\/api\/admin\/visits\/([^/]+)$/);
   if(match&&method==='PATCH'){const result=await updateVisit(env,idFrom(match[1]),await jsonBody(req));emit(ctx,env,['subscription:'+result.subscriptionId,...(result.quoteId?['quote:'+result.quoteId]:[])]);wakeReviewPush(ctx,env);return response(result);}
+  match=path.match(/^\/api\/admin\/customers\/([^/]+)\/(rewards|passport)$/);
+  if(match){const id=idFrom(match[1]);if(match[2]==='rewards'){if(method==='GET')return response(await rewardsView(env,id,{admin:true}));if(method==='POST'){const body=await jsonBody(req);if(body.action==='enroll'&&releaseMode(req,env)==='hold')fail(503,'Novas adesões ao Rewards temporariamente suspensas.');const result=await changeRewards(env,id,body);emit(ctx,env,[]);return response(result);}}
+   else{if(method==='GET')return response(await passportView(env,id,requirePlate(url.searchParams.get('plate')),{admin:true}));if(method==='POST'){const body=await jsonBody(req);return response(body.action==='access'?await changePassportAccess(env,id,body):await savePassport(env,id,body));}}}
   match=path.match(/^\/api\/admin\/customers\/([^/]+)\/loyalty$/);
   if(match){const id=idFrom(match[1]);if(method==='GET')return response(await loyaltyView(env,id));if(method==='POST'){const result=await changeLoyalty(env,id,await jsonBody(req));emit(ctx,env,[]);return response(result);}}
   match=path.match(/^\/api\/admin\/customers\/([^/]+)$/);
@@ -194,7 +216,7 @@ async function api(req,env,ctx){
    const [quotes,visits]=await Promise.all([all(env,"SELECT id,reference,name,model,plate,scheduled_date date,scheduled_time time,status,kind FROM quotes WHERE scheduled_date=? AND kind!='subscription_visit' AND status IN ('accepted','in_progress','ready','completed') ORDER BY scheduled_time",date),all(env,"SELECT v.id,c.name,s.model,v.plate,v.visit_date date,v.visit_time time,v.status,v.kind,v.quote_id,v.version,s.id subscriptionId FROM visits v JOIN cycles cy ON cy.id=v.cycle_id JOIN subscriptions s ON s.id=cy.subscription_id JOIN customers c ON c.id=s.customer_id WHERE v.visit_date=? AND v.status!='cancelled' ORDER BY v.visit_time",date)]);return response({date,quotes,visits});
   }
   if(path==='/api/admin/export'&&method==='GET'){
-   const tables=['customers','subscriptions','cycles','quotes','quote_events','visits','audit_events','payment_receipts','reviews','business_profile','loyalty_cards','loyalty_stamps','loyalty_events'];const result={version:'3.0.0',exportedAt:now()};let count=0;
+   const tables=['customers','subscriptions','cycles','quotes','quote_events','visits','audit_events','payment_receipts','reviews','business_profile','loyalty_cards','loyalty_stamps','loyalty_events','rewards_accounts','rewards_payments','rewards_claims','rewards_referrals','rewards_spends','rewards_spent_archive','passport_notes','passport_access','ops_settings','ops_durations','ops_jobs'];const result={version:'3.0.0',exportedAt:now()};let count=0;
    for(const table of tables){const rows=await all(env,'SELECT * FROM '+table+' LIMIT 5001');count+=rows.length;if(rows.length>5000||count>15000)fail(413,'Use o comando de backup D1 para exportar essa base completa.');result[table]=rows;}
    return response(result,200,{'Content-Disposition':'attachment; filename="fine-form-backup.json"'});
   }
@@ -210,6 +232,13 @@ export default {async fetch(req,env,ctx){
   return securityHeaders(req,blocked,{api:isApi,privatePage:true});
  }
  if(url.protocol!=='https:'&&!isLocal(req)){if(!['GET','HEAD'].includes(req.method))return securityHeaders(req,response({error:'Use uma conexão HTTPS.'},403),{api:true});url.protocol='https:';return Response.redirect(url.href,308);}
+ // Block before routing, authentication, rate limits, assets and Durable Object upgrades. Health only reads D1.
+ if(releaseMode(req,env)==='maintenance'){
+  if(url.pathname==='/api/health'&&req.method==='GET')return securityHeaders(req,await api(req,env,ctx),{api:true});
+  const message='Fine Form em manutenção temporária. Nenhuma operação será processada.';
+  const blocked=isApi?response({error:message,code:'maintenance'},503,{'Retry-After':'300'}):new Response(req.method==='HEAD'?null:'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fine Form — Manutenção</title></head><body><main><h1>Fine Form em manutenção</h1><p>Estamos realizando uma atualização segura. Tente novamente mais tarde.</p></main></body></html>',{status:503,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Retry-After':'300'}});
+  return securityHeaders(req,blocked,{api:isApi,privatePage:true});
+ }
  if(env.PRELAUNCH_MODE==='true')return securityHeaders(req,await prelaunchResponse(req,env),{api:isApi,privatePage:true});
  if(!isApi){
   let result=env.ASSETS?await env.ASSETS.fetch(req):new Response('Fine Form 3.0',{status:200});
@@ -220,7 +249,11 @@ export default {async fetch(req,env,ctx){
     result=new Response(html,{status:result.status,headers});
    }catch{result=new Response('Não foi possível consultar as informações. Fale com Mateus pelo WhatsApp (11) 95947-3298 ou fineformcare@gmail.com.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});}
   }
+  if(result.ok&&req.method==='GET'&&result.headers.get('Content-Type')?.includes('text/html')){
+   const html=(await result.text()).replace('</head>','<meta name="ff-release-mode" content="'+releaseMode(req,env)+'"></head>');
+   const headers=new Headers(result.headers);headers.delete('Content-Length');headers.delete('ETag');headers.set('Cache-Control','no-store');result=new Response(html,{status:result.status,headers});
+  }
   return securityHeaders(req,result,{privatePage});
  }
- try{return securityHeaders(req,await api(req,env,ctx),{api:true});}catch(error){const registrationMissing=String(error.message||'').includes('FF_VEHICLE_NOT_REGISTERED'),plateConflict=String(error.message||'').includes('FF_PLATE_MISMATCH');const status=registrationMissing||plateConflict?409:error instanceof AppError?error.status:500;return securityHeaders(req,response({error:registrationMissing?'Confira o veículo pessoalmente e cadastre a placa no painel antes de iniciar o atendimento ou ativar/utilizar o Care.':plateConflict?'A placa do veículo não corresponde à assinatura ou ainda precisa ser conferida. Atualize o cadastro no painel.':status===500?'Não foi possível concluir a operação. Tente novamente.':error.message,...(status===428?{code:'reauth_required'}:{})},status,status===429?{'Retry-After':'600'}:{}),{api:true});}
-},async scheduled(_controller,env){await Promise.all([dispatchPush(env),dispatchReviewPush(env),dispatchFamilyFinance(env)]);}};
+ try{return securityHeaders(req,await api(req,env,ctx),{api:true});}catch(error){const registrationMissing=String(error.message||'').includes('FF_VEHICLE_NOT_REGISTERED'),plateConflict=String(error.message||'').includes('FF_PLATE_MISMATCH');const opsConflict=String(error.message||'').includes('FF_OPS_CONFLICT'),opsQuality=String(error.message||'').includes('FF_OPS_QUALITY');const status=registrationMissing||plateConflict||opsConflict||opsQuality?409:error instanceof AppError?error.status:500;return securityHeaders(req,response({error:opsConflict?'Horário incompatível com a capacidade ou outro atendimento. Confira a duração e a agenda.':opsQuality?'Conclua o checklist de qualidade antes de entregar. Para Care, agende a visita primeiro.':registrationMissing?'Confira o veículo pessoalmente e cadastre a placa no painel antes de iniciar o atendimento ou ativar/utilizar o Care.':plateConflict?'A placa do veículo não corresponde à assinatura ou ainda precisa ser conferida. Atualize o cadastro no painel.':status===500?'Não foi possível concluir a operação. Tente novamente.':error.message,...(status===428?{code:'reauth_required'}:{})},status,status===429?{'Retry-After':'600'}:{}),{api:true});}
+},async scheduled(_controller,env){if(env.FF_RELEASE_MODE==='maintenance')return;await Promise.all([dispatchPush(env),dispatchReviewPush(env),dispatchFamilyFinance(env)]);}};

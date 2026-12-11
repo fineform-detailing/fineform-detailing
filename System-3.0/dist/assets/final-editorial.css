@@ -1,0 +1,144 @@
+/* Fine Form Care */
+body[data-page=home] #care{padding-block:clamp(38px,5vw,76px)}
+#care .care-heading{margin-bottom:22px}
+#care .care-heading h2{font-size:clamp(26px,4.1vw,48px);line-height:1.12;letter-spacing:-.048em;text-wrap:balance}
+#care .care-heading p{margin:10px auto 0;font-size:15px;line-height:1.5;color:#575d62;text-wrap:balance}
+#care .care-showcase{max-width:760px;margin-inline:auto}
+#care .care-controls{margin:0 auto 16px;width:min(100%,396px)}
+#care .care-selectors{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:2px;
+ padding:4px;background:#f2f3f4;border-radius:30px;
+}
+#care .care-selectors button{
+ min-width:0;min-height:44px;margin:0;border:0;border-radius:24px;padding:8px 2px;
+ color:#50555b;font:600 14px/1.2 'FF Sans',sans-serif;cursor:pointer;
+ transition:color .2s,background-color .2s;
+}
+#care .care-selectors button[aria-pressed=true]{background:#232427;color:#fff}
+#care .care-feature{
+ display:grid;grid-template-columns:1fr;gap:0;overflow:hidden;padding:0;
+ background:white;border:0;border-radius:26px;
+ box-shadow:0 0 0 1px #10172010,0 10px 30px #1017200c;
+}
+#care .care-photo{
+ display:flex;align-items:end;min-height:0;height:clamp(228px,32vw,338px);
+ border-radius:0;isolation:isolate;background:#1c1d20;
+}
+#care .care-photo img{object-position:50% 54%}
+#care .care-photo:after{
+ content:"";display:block;position:absolute;inset:0;
+ background:linear-gradient(to top,#0a0b0df5,#0a0b0da6 31%,transparent 68%);
+}
+#care .care-caption{position:relative;z-index:1;padding:clamp(20px,3vw,32px);text-align:left}
+#care .care-caption h3{
+ font-size:clamp(28px,3.5vw,40px);line-height:1.12;letter-spacing:-.04em;color:white;margin:0;
+}
+#care .care-description{margin:6px 0 0;font-size:15px;line-height:1.4;color:#fff;max-width:none}
+#care .care-copy{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;
+ width:100%;max-width:none;padding:20px clamp(20px,3vw,32px);text-align:left;
+}
+#care .care-price{display:flex;align-items:baseline;gap:6px;justify-content:flex-start;margin:0}
+#care .care-price strong{font-size:clamp(26px,3vw,36px);line-height:1.18;letter-spacing:-.045em;color:#17181b}
+#care .care-price>span{color:#545b61;font-size:14px}
+#care .care-facts{display:block;grid-column:1;margin:0;padding:0;border:0;font-size:13px;color:#575c63}
+#care .care-interest.button{
+ grid-area:1/2/3/3;display:flex;align-items:center;justify-content:center;gap:15px;margin:0;
+ min-height:48px;padding:12px 22px;border-radius:28px;border:0;color:#fff;background:#222326;font-size:14px;
+}
+#care .care-interest span[aria-hidden=true]:not(.ff-tap-wave){font-size:18px;color:#ffad4d;line-height:1}
+@media(hover:hover){
+ #care .care-selectors button[aria-pressed=false]:hover{color:#121315;background:#e6e7e9}
+ #care .care-interest.button:hover{background:#08090a}
+}
+@media(max-width:700px){
+ #care .care-photo{height:clamp(204px,57vw,278px)}
+ #care .care-copy{padding:16px 18px;column-gap:8px}
+ #care .care-feature{border-radius:22px}
+ #care .care-description,#care .care-heading p{font-size:14px}
+ #care .care-interest.button{padding:12px 17px;gap:12px}
+ #care .care-selectors button{font-size:13px}
+ #care .care-heading h2{font-size:clamp(24px,7vw,33px)}
+}
+@media(max-width:359px){
+ #care .care-price{gap:4px}
+ #care .care-price strong{font-size:22px}
+ #care .care-price>span{font-size:12px}
+ #care .care-copy{padding:14px}
+ #care .care-interest.button{padding:12px;gap:6px;font-size:13px}
+ #care .care-caption{padding:16px}
+}
+@media(prefers-reduced-motion:reduce){#care .care-selectors button{transition:none}}
+body.motion-paused #care .care-selectors button{transition:none}
+
+
+/* Fine Form — refinamento editorial da demonstração */
+body[data-page=home] .hero-content h1{font-size:clamp(38px,5vw,66px);line-height:1.06;letter-spacing:-.055em;max-width:15ch;text-wrap:balance}
+body[data-page=home] .hero-lead{font-size:clamp(14px,1.3vw,16px);line-height:1.5;max-width:36ch;margin-top:14px}
+body[data-page=home] .menu-heading h2{line-height:1.1;text-wrap:balance;letter-spacing:-.045em}
+body[data-page=home] .menu-heading>p{font-size:14px;line-height:1.5;max-width:38ch;margin:12px auto 0}
+.ff-editorial-ticker{overflow:hidden;width:100%;padding:15px 0;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.ff-editorial-ticker-track{display:flex;width:max-content;animation:ff-editorial-slide 32s linear infinite;will-change:transform}
+.ff-editorial-ticker-group{display:flex;align-items:center;flex:none;gap:20px;padding-right:20px;white-space:nowrap;font:600 clamp(13px,1.5vw,17px)/1.4 'FF Sans',sans-serif;color:#353638}
+.ff-editorial-ticker-group b{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:#1b1b1b}
+.ff-editorial-ticker-group i{font-style:normal;color:#ee8b1b}
+@keyframes ff-editorial-slide{to{transform:translateX(-50%)}}
+.ff-editorial-ticker:hover .ff-editorial-ticker-track{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.ff-editorial-ticker{mask-image:none}.ff-editorial-ticker-track{animation:none;width:100%;justify-content:center;will-change:auto}.ff-editorial-ticker-group{white-space:normal;text-align:center;padding:0 18px}.ff-editorial-ticker-group+ .ff-editorial-ticker-group{display:none}}
+body.motion-paused .ff-editorial-ticker-track{animation-play-state:paused}
+#care .care-feature[hidden]{display:none!important}
+#care .care-feature{border-radius:24px;box-shadow:0 12px 36px #1017200d,0 0 0 1px #10172012}
+#care .care-copy{gap:5px 12px;padding:20px 22px}
+#care .care-photo:after{display:block!important;background:linear-gradient(0deg,#0a0b0df2 0%,#0a0b0d82 38%,transparent 78%)}
+#care .care-caption{padding:22px 24px}
+#care .care-description{color:#f6f6f6;font-size:14px}
+#care .care-interest.button{min-height:46px;padding:10px 20px;border-radius:24px}
+body[data-page=booking] .booking-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;max-width:780px!important;gap:14px!important;margin-inline:auto!important}
+body[data-page=booking] .booking-aside{position:static!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;min-height:0!important;display:block!important}
+body[data-page=booking] .booking-aside .back-link{display:inline-flex;align-items:center;gap:9px;padding:11px 15px;border:1px solid #e1e2e3;border-radius:30px;background:#fff;color:#222;text-decoration:none;min-height:44px;font-size:13px}
+body[data-page=booking] .booking-panel{min-width:0;border:1px solid #e6e6e6!important;border-radius:26px!important;box-shadow:0 12px 36px #11111108!important;background:#fff!important;padding:clamp(22px,4vw,38px)!important}
+body[data-page=booking] .booking-panel .wizard-title{line-height:1.14!important;text-wrap:balance}
+body[data-page=booking] .wizard-actions{gap:10px}
+.ff-dock{position:fixed!important;left:50%!important;right:auto!important;bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;width:min(350px,calc(100vw - 32px))!important;height:58px!important;border-radius:30px!important;transform:translateX(-50%)!important;box-shadow:0 10px 32px #0002!important;transition:transform .28s cubic-bezier(.2,.75,.2,1),opacity .22s!important}
+.ff-dock.is-scrolling{transform:translate(-50%,calc(100% + 24px + env(safe-area-inset-bottom,0px)))!important;opacity:0;pointer-events:none}
+@media(max-width:700px){body[data-page=home] .hero-content h1{font-size:clamp(32px,9.7vw,50px);max-width:none}body[data-page=home] .hero-lead{font-size:14px;margin:13px auto 0}body[data-page=home] .ff-hero{gap:20px;padding:24px 22px 30px}body[data-page=booking] .booking-layout{width:calc(100% - 32px);margin-top:88px!important}#care .care-copy{padding:16px}#care .care-caption{padding:18px}#care .care-price strong{font-size:clamp(22px,6.5vw,32px)}#care .care-interest.button{padding:10px 14px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){.ff-dock{transition:none!important}.ff-editorial-ticker-track{animation:none}}
+
+/* Mantém o identificador histórico da faixa sem duplicar os separadores. */
+#react-velocity .ff-editorial-ticker-group b:before,#react-velocity .ff-editorial-ticker-group b:after{content:none}
+@media(prefers-reduced-motion:reduce){#react-velocity .ff-editorial-ticker-group b{display:inline}}
+
+/* Care 17 — animated membership card, no photographic assets. */
+body[data-page=home] .hero-image picture{display:block;width:100%;height:100%}
+body[data-page=home] .hero-image{background:#b33b00}
+body[data-page=home] .hero-image img{object-position:50% 50%}
+#care .care-showcase{max-width:760px}
+#care .care-controls{width:min(100%,430px);margin-bottom:16px}
+#care .care-selectors{background:#eeeef0;padding:5px;gap:4px}
+#care .care-selectors button[aria-pressed=true]{background:#232427;color:#fff;box-shadow:0 3px 10px #10172022}
+#care .care-feature{--care-glow:#e17a26;--care-deep:#27292d;border-radius:28px;background:#fff;box-shadow:0 14px 40px #10172012,0 0 0 1px #10172010}
+#care .care-feature[data-plan=careFrequent]{--care-glow:#ff8b24;--care-deep:#42271b}
+#care .care-feature[data-plan=careMoto]{--care-glow:#bb865b;--care-deep:#202a30}
+#care .care-cover{position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:space-between;gap:24px;min-height:clamp(190px,27vw,245px);padding:clamp(22px,4vw,36px);background:radial-gradient(ellipse at 95% 100%,var(--care-deep),transparent 68%),#1c1e21;color:#fff}
+#care .care-cover:before{content:"";position:absolute;inset:0;z-index:-1;opacity:.25;background:linear-gradient(115deg,transparent 42%,var(--care-glow) 50%,transparent 58%);transform:translateX(-110%);animation:ff-care-sheen 850ms .12s ease-out both;pointer-events:none}
+#care .care-orbit{position:absolute;z-index:-1;right:-44px;bottom:-104px;width:clamp(220px,42vw,350px);aspect-ratio:1;border:1px solid #ffffff26;border-radius:50%;box-shadow:0 0 0 25px #ffffff09,0 0 0 50px #ffffff08,0 0 0 75px #ffffff05;opacity:.8;animation:ff-care-orbit 750ms cubic-bezier(.2,.7,.25,1) both}
+#care .care-topline{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#f1efeb;font-size:11px;letter-spacing:.13em;font-weight:600}
+#care .care-plan-number{font-variant-numeric:tabular-nums;letter-spacing:.08em;color:#f1efeb}
+#care .care-cover .care-caption{padding:0;max-width:100%;animation:ff-care-enter .35s cubic-bezier(.2,.7,.25,1) both}
+#care .care-cover .care-caption h3{color:#fff;font-size:clamp(34px,5.7vw,60px);font-weight:650;line-height:1.05;letter-spacing:-.055em}
+#care .care-cover .care-description{font-size:clamp(14px,1.7vw,17px);color:#fff;margin-top:10px}
+#care .care-cycle{display:flex;gap:5px;height:5px;width:68px}
+#care .care-cycle span{flex:1;border-radius:8px;background:#ffffff40}
+#care .care-cycle span:first-child,#care .care-cycle span:nth-child(2){background:#ffad57}
+#care .care-copy{padding:clamp(19px,3vw,29px);gap:8px 16px}
+#care .care-price strong{font-size:clamp(30px,4.7vw,44px)}
+#care .care-interest.button{background:#232427;color:#fff;min-height:48px;white-space:nowrap;transition:transform .2s,background-color .2s}
+@media(hover:hover){#care .care-interest.button:hover{transform:translateY(-2px);background:#101113}}
+@keyframes ff-care-sheen{to{transform:translateX(115%)}}
+@keyframes ff-care-enter{from{opacity:.5;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ff-care-orbit{from{transform:translate(20px,18px) scale(.92);opacity:.4}to{transform:none;opacity:.8}}
+@media(max-width:700px){#care .care-cover{min-height:190px;gap:20px;padding:24px 20px}#care .care-copy{padding:18px 15px;gap:8px 8px}#care .care-price strong{font-size:clamp(24px,7.6vw,36px)}#care .care-interest.button{padding:11px 14px;font-size:13px}body[data-page=home] .hero-actions{flex-wrap:wrap}}
+@media(max-width:359px){#care .care-copy{grid-template-columns:1fr}#care .care-interest.button{grid-area:auto;justify-self:stretch}#care .care-cover .care-caption h3{font-size:32px}}
+@media(prefers-reduced-motion:reduce){#care .care-cover:before,#care .care-orbit,#care .care-cover .care-caption,#care .care-feature{animation:none!important;transform:none!important}#care .care-cover:before{display:none}#care .care-interest.button{transition:none}}
+body.motion-paused #care .care-cover:before,body.motion-paused #care .care-orbit,body.motion-paused #care .care-cover .care-caption{animation:none!important;transform:none!important}
+body.motion-paused #care .care-cover:before{display:none}

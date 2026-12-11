@@ -23,8 +23,8 @@ async function browserSubscription(suffix='one'){
 }
 async function fixture(t,{legacy=false}={}){
  const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("test");}}',compatibilityDate:'2026-07-30',cf:false,d1Databases:{DB:'push-'+crypto.randomUUID()},log:new Log(LogLevel.ERROR)});
- t.after(()=>mf.dispose());const db=await mf.getD1Database('DB');await applyMigrations(db,legacy?{files:['0001_initial.sql','0002_security.sql','0004_vehicle_plates.sql','0005_in_person_vehicle_registration.sql']}:{});
- const vapid=await generateVapid(origin),env={DB:db,ADMIN_KEY:key,ADMIN_TOTP_SECRET:secret,...(!legacy?{PUSH_VAPID:JSON.stringify(vapid)}:{})};
+ t.after(()=>mf.dispose());const db=await mf.getD1Database('DB');await applyMigrations(db,legacy?{files:['0001_initial.sql','0002_security.sql','0004_vehicle_plates.sql','0005_in_person_vehicle_registration.sql','0010_care_contract_versions.sql']}:{});
+ const vapid=await generateVapid(origin),env={DB:db,ADMIN_KEY:key,ADMIN_TOTP_SECRET:secret,FF_RELEASE_MODE:'preview',FF_PREVIEW_HOST:'fine-form.test',...(!legacy?{PUSH_VAPID:JSON.stringify(vapid)}:{})};
  let cookie='',csrf='',ip=1;const deliveries=[];let status=201;
  const fetcher=async(endpoint,options)=>{assert.ok(endpoint.startsWith('https://fcm.googleapis.com/'));assert.equal(options.redirect,'manual');deliveries.push({endpoint,options});return new Response(null,{status});};
  currentFetcher=fetcher;
@@ -197,7 +197,7 @@ test('Worker real no Miniflare envia Web Push criptografado com as APIs nativas 
   deliveries.push({endpoint:browser.subscription.endpoint,options:{body:options.body,headers:options.headers}});return {statusCode:201,data:''};
  });
  const script=(await build({entryPoints:['worker/index.mjs'],bundle:true,format:'esm',write:false})).outputFiles[0].text;
- const mf=new Miniflare({modules:true,script,compatibilityDate:'2026-07-30',cf:{country:'BR'},bindings:{ADMIN_KEY:key,ADMIN_TOTP_SECRET:secret,PUSH_VAPID:JSON.stringify(vapid)},d1Databases:{DB:'workerd-push'},fetchMock:mock,log:new Log(LogLevel.ERROR)});t.after(()=>mf.dispose());
+ const mf=new Miniflare({modules:true,script,compatibilityDate:'2026-07-30',cf:{country:'BR'},bindings:{ADMIN_KEY:key,ADMIN_TOTP_SECRET:secret,PUSH_VAPID:JSON.stringify(vapid),FF_RELEASE_MODE:'preview',FF_PREVIEW_HOST:'fine-form.test'},d1Databases:{DB:'workerd-push'},fetchMock:mock,log:new Log(LogLevel.ERROR)});t.after(()=>mf.dispose());
  const db=await mf.getD1Database('DB');await applyMigrations(db);let cookie='',csrf='',ip=1;
  async function call(path,body,authenticated=true){
   const response=await mf.dispatchFetch(origin+path,{method:body?'POST':'GET',headers:{Origin:origin,'User-Agent':'workerd-push-test','CF-Connecting-IP':'192.0.2.'+ip++,...(body?{'Content-Type':'application/json'}:{}),...(authenticated?{Cookie:cookie,'X-FF-CSRF':csrf}:{})},body:body?JSON.stringify(body):undefined});return {response,data:await response.json()};

@@ -11,6 +11,7 @@ export async function loyaltyView(env,customerId){
 export async function changeLoyalty(env,customerId,body){
  const actor=env.ADMIN_SESSION?.id;if(!actor)fail(401,'Acesso administrativo necessário.');
  const action=body.action,stamp=now(),eventId=uuid();let cardId=body.cardId,results;
+ if(await first(env,'SELECT customer_id FROM rewards_accounts WHERE customer_id=?',customerId))fail(409,'Cliente já aderiu ao Rewards 2.0. Cartões anteriores permanecem no histórico.');
  if(action==='issue'){
   const target=body.target,reward=text(body.reward,160);
   if(!Number.isInteger(target)||target<2||target>30||reward.length<3)fail(400,'Defina de 2 a 30 pontos e descreva o prêmio.');

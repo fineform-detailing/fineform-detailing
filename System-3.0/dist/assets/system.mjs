@@ -10,6 +10,7 @@ export const clearAdminSession=()=>{adminCsrf='';authGeneration++;};
 if(typeof document!=='undefined')for(const event of ['pointerdown','keydown','touchstart'])document.addEventListener(event,()=>{lastActivity=Date.now();},{passive:true});
 export async function api(path,{method='GET',body,token,signal,_retried=false}={}){
  const target=new URL(path,location.origin);if(target.origin!==location.origin||!target.pathname.startsWith('/api/'))throw new Error('Destino de envio inválido.');
+ if(typeof document!=='undefined'&&document.querySelector('meta[name="ff-demo"]')&&location.hostname==='fine-form-demo-1010.fineformcare.workers.dev'&&(target.pathname==='/api/quotes'||target.pathname.startsWith('/api/quotes/'))){const {demoRequest}=await import('./demo-order.mjs');return demoRequest(target.pathname,{method,body,token});}
  const generation=authGeneration,adminRequest=target.pathname.startsWith('/api/admin/')&&!['/api/admin/session','/api/admin/reauth'].includes(target.pathname);
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),15000);
  const stop=()=>controller.abort();signal?.addEventListener('abort',stop,{once:true});

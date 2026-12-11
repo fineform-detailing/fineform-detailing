@@ -31,7 +31,7 @@ export function renderFooter({root='./',config={},year=new Date().getFullYear()}
   '<div class="ff-footer-bottom">'+
    '<p class="ff-footer-copyright">© '+escape(year)+' Fine Form</p>'+
    '<div class="footer-utilities">'+legalFooter+
-    '<button class="motion-toggle" id="motion-toggle" type="button" aria-pressed="false" aria-label="Pausar animações decorativas"><span aria-hidden="true">Ⅱ</span><span class="motion-label">Animações</span></button>'+
+
    '</div>'+
   '</div>'+
  '</div>';

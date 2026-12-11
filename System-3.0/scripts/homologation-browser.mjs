@@ -75,6 +75,12 @@ try{
     assert.equal(await page.locator('[data-catalog-group]:visible').count(),6);
     assert.equal(await page.locator('[data-proposal-service="premium"]').isVisible(),true);
     if (mode==='live') {
+     const stem=note.locator('.ff-note-stem');
+     if (await stem.isVisible()) {
+      const [connector,stop]=await Promise.all([stem.boundingBox(),current.boundingBox()]);
+      const center=stop.y+stop.height/2;
+      assert.ok(Math.min(Math.abs(connector.y-center),Math.abs(connector.y+connector.height-center))<2,'notice must point to active category');
+     }
      await page.screenshot({path:resolve(output,device+'-linha.png'),animations:'disabled'});
      await note.waitFor({state:'hidden',timeout:3600});
      assert.equal(await current.getAttribute('aria-label'),'Pintura');

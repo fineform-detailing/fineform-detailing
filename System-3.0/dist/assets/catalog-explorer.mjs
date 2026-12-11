@@ -48,7 +48,11 @@ function followCategories(grid, groups) {
    if (y < 108 || y > win.innerHeight - 100) continue;
    if (Math.abs(y - center) < Math.abs(dy)) dy = y - center;
   }
-  note.style.setProperty('--lift', (Number.isFinite(dy) ? Math.round(dy) : 0)+'px');
+  const lift = Number.isFinite(dy) ? Math.round(dy) : 0;
+  note.style.setProperty('--lift', lift+'px');
+  note.style.setProperty('--stem-length', Math.abs(lift)+'px');
+  note.style.setProperty('--stem-direction', lift > 0 ? -1 : 1);
+  note.classList.toggle('is-offset', Math.abs(lift) > 9);
  }
  function show(index) {
   hide();
@@ -190,7 +194,7 @@ export function mountCatalog(grid,{vehicle,money,escape,hold=false}) {
  <div class="ff-timeline">
   <nav class="ff-rail" aria-label="Categorias de serviços">
    ${groups.map((g,i)=>`<button type="button" data-stop="${i}" aria-label="${escape(g.label)}" aria-controls="ff-group-${g.id}"><span aria-hidden="true"></span></button>`).join('')}
-   <button type="button" tabindex="-1" class="ff-category-note" aria-label="Fechar aviso da categoria"><span></span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
+   <button type="button" tabindex="-1" class="ff-category-note" aria-label="Fechar aviso da categoria"><span></span><svg class="ff-note-stem" aria-hidden="true" viewBox="0 0 30 60" preserveAspectRatio="none" fill="none"><path d="M30 0 C4 0 26 60 0 60" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>
   </nav>
   <div class="ff-catalog-groups">${groups.map(g=>`<section id="ff-group-${g.id}" data-catalog-group="${g.id}" aria-label="${escape(g.title)}">${g.items.map(card).join('')}</section>`).join('')}</div>
  </div>`;

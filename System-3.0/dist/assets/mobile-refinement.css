@@ -84,7 +84,17 @@ body.ff-catalog-active #paint-treatments[hidden]{display:none!important}
  content:"";position:absolute;left:-4px;top:calc(50% - 5px);width:10px;height:10px;
  transform:rotate(45deg);border-radius:2px;background:inherit;
 }
-.ff-category-note svg{opacity:.78}
+.ff-category-note svg:last-child{opacity:.78}
+.ff-note-stem{display:none}
+@media(max-width:1239.98px){
+ .ff-category-note.is-offset{left:64px}
+ .ff-category-note.is-offset::before{display:none}
+ .ff-category-note.is-offset:not(.is-dragging) .ff-note-stem{
+  display:block;position:absolute;top:50%;left:-30px;width:30px;height:var(--stem-length);
+  transform-origin:top;transform:scaleY(var(--stem-direction));color:#34363b;
+  pointer-events:none;overflow:visible;
+ }
+}
 .ff-category-note.is-shown{visibility:visible;opacity:1;transform:translate(var(--drag,0px),calc(-50% + var(--lift,0px)))}
 .ff-category-note.is-dragging{transition:none}
 .ff-category-note:not(.is-shown){pointer-events:none;transition:opacity .16s,visibility .16s;transform:translate(var(--drag,0px),calc(-50% + var(--lift,0px))) scale(.95)}

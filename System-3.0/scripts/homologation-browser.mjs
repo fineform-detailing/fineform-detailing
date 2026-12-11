@@ -99,7 +99,7 @@ try{
    await page.keyboard.press('Escape');
    assert.equal(await disclosure.evaluate(el=>el.open),false);
    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
-   await page.waitForFunction(()=>window.scrollY===0);
+   await page.waitForFunction(()=>window.scrollY===0 && !document.querySelector('.ff-dock.is-scrolling'),null,{timeout:3000});
    const dock=page.locator('.ff-dock');
    await dock.waitFor({state:'visible'});
    const initial=await dock.boundingBox();

@@ -228,51 +228,89 @@ body[data-page=booking] .field small{font-size:12px;color:#697078}
  body[data-page=booking] .step-nav{margin-top:10px}
 }
 
-/* Fine Form floating footer: white shell, turquoise action, native destinations. */
-body.has-ff-dock{padding-bottom:calc(106px + env(safe-area-inset-bottom,0px))}
-html:has(.ff-dock){scroll-padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+/* Atalhos Fine Form. Cinco colunas fixas, com o indicador alinhado ao centro de cada uma. */
+html:has(.ff-dock){scroll-padding-bottom:calc(106px + env(safe-area-inset-bottom,0px))}
+.has-ff-dock .toast{bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 .ff-dock{
- position:fixed;z-index:70;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));
- transform:translateX(-50%);width:min(420px,calc(100% - 32px));height:80px;
+ --dock-ink:#232427;--dock-muted:#84878e;--dock-safe:env(safe-area-inset-bottom,0px);
+ --dock-ease:cubic-bezier(.22,1,.36,1);
+ position:fixed;z-index:70;inset:auto 0 0;margin:0 auto;
  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;
- padding:7px 10px;border:1px solid #e3e9e5;border-radius:999px;background:#fff;
- color:#0b0d0c;box-shadow:0 12px 34px #301c0b1a,0 2px 7px #301c0b0b;
- isolation:isolate;transition:opacity .18s,visibility .18s;
+ box-sizing:border-box;width:100%;height:calc(74px + var(--dock-safe));
+ padding:0 0 var(--dock-safe);color:var(--dock-ink);background:#fdfdfd;
+ box-shadow:0 -1px 0 #18191d08,0 -6px 24px #1519200b;
 }
+.ff-dock .ff-dock-link{
+ display:grid;place-items:center;position:relative;height:100%;min-width:0;padding:0;
+ color:var(--dock-muted);background:none;border:0;text-decoration:none;
+ -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+ transition:color .2s ease;
+}
+.ff-dock .ff-dock-icon{
+ display:grid;place-items:center;transform:translateY(-2px);
+ transition:transform .32s var(--dock-ease);
+}
+.ff-dock-icon svg{display:block;width:23px;height:23px}
+.ff-dock .ff-dock-link[aria-current]{color:var(--dock-ink)}
+.ff-dock .ff-dock-link:not(.ff-dock-primary)[aria-current] .ff-dock-icon{transform:translateY(-4px) scale(1.06)}
+.ff-dock-primary .ff-dock-icon{
+ width:48px;height:48px;background:var(--dock-ink);color:white;
+ border-radius:50%;box-shadow:0 0 0 4px #dfe3e5,0 4px 10px #16191c20;
+ transition:transform .32s var(--dock-ease),box-shadow .22s ease;
+}
+.ff-dock-primary .ff-dock-icon svg{width:24px;height:24px}
+.ff-dock-primary[aria-current] .ff-dock-icon{box-shadow:0 0 0 4px #ffb56d,0 4px 12px #ec780f21}
 .ff-dock-indicator{
- position:absolute;z-index:-1;left:10px;top:9px;width:calc((100% - 20px)/5);height:60px;
- border-radius:28px;background:#f7efe8;transition:transform .28s cubic-bezier(.22,1,.36,1);
+ position:absolute;left:0;bottom:calc(10px + var(--dock-safe));width:20%;height:6px;
+ pointer-events:none;transition:transform .38s var(--dock-ease);
+}
+.ff-dock-indicator::before{
+ content:"";display:block;margin:auto;width:6px;height:6px;border-radius:50%;
+ background:currentColor;
 }
 .ff-dock-indicator[hidden]{display:none}
-.ff-dock .ff-dock-link{
- display:flex;min-width:0;height:64px;align-items:center;justify-content:center;flex-direction:column;
- gap:4px;padding:4px 0;border:0;border-radius:28px;color:#626d66;background:none;text-decoration:none;
- font:600 10px/1.2 'FF Sans',Arial,sans-serif;letter-spacing:0;-webkit-tap-highlight-color:transparent;
- transition:color .18s,transform .18s;
+.ff-dock-label{
+ position:absolute;bottom:calc(100% + 6px);padding:7px 12px;border-radius:12px;
+ color:#fff;background:var(--dock-ink);font:600 .875rem/1.2 "FF Sans",sans-serif;
+ white-space:nowrap;opacity:0;visibility:hidden;transform:translateY(4px);pointer-events:none;
+ transition:opacity .16s,transform .16s,visibility .16s;
 }
-.ff-dock-icon{display:grid;place-items:center;width:28px;height:27px}
-.ff-dock-icon svg{display:block;width:23px;height:23px}
-.ff-dock .ff-dock-link[aria-current]{color:#5c3512}
-.ff-dock .ff-dock-primary{gap:2px;color:#382514;transform:translateY(-3px)}
-.ff-dock-primary .ff-dock-icon{
- width:52px;height:52px;flex-shrink:0;border:4px solid #f5eae1;border-radius:50%;background:#fc9f2a;
- box-shadow:0 0 0 1px #cbb192,0 4px 10px #69471e20;transition:transform .18s,background .18s;
+.ff-dock-link:last-child .ff-dock-label{right:8px}
+.ff-dock .ff-dock-link:focus-visible{outline:2px solid #994500;outline-offset:-4px;border-radius:18px}
+.ff-dock-link:focus-visible .ff-dock-label{opacity:1;visibility:visible;transform:none}
+@media(min-width:601px){
+ .ff-dock{
+  width:min(410px,calc(100% - 32px));height:72px;bottom:calc(16px + var(--dock-safe));
+  padding:0;border-radius:30px;box-shadow:0 0 0 1px #1017200b,0 6px 28px #1017201c;
+ }
+ .ff-dock-indicator{bottom:9px}
 }
-.ff-dock-primary .ff-dock-icon svg{width:26px;height:26px;stroke-width:2}
-.ff-dock-primary[aria-current] .ff-dock-icon{background:#e3d1bc;box-shadow:0 0 0 2px #77542a}
-.ff-dock .ff-dock-link:focus-visible{outline:2px solid #6d3f17;outline-offset:3px}
-.ff-dock .ff-dock-link:active .ff-dock-icon{transform:scale(.92)}
-.has-ff-dock .toast{bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+@media(hover:hover) and (pointer:fine){
+ .ff-dock .ff-dock-link:hover{color:var(--dock-ink)}
+ .ff-dock-link:hover .ff-dock-icon{transform:translateY(-5px)}
+ .ff-dock-link:hover .ff-dock-label{opacity:1;visibility:visible;transform:none;transition-delay:.3s}
+}
+.ff-dock .ff-dock-link:active .ff-dock-icon,
+.ff-dock .ff-dock-link:not(.ff-dock-primary)[aria-current]:active .ff-dock-icon{
+ transform:translateY(-2px) scale(.88);transition-duration:.09s;
+}
+.ff-dock .ff-dock-primary:active .ff-dock-icon{box-shadow:0 0 0 5px #ffb56d}
+@media(max-height:480px){
+ .ff-dock{height:calc(58px + var(--dock-safe))}
+ .ff-dock-primary .ff-dock-icon{width:40px;height:40px;transform:none}
+ .ff-dock-indicator{bottom:calc(6px + var(--dock-safe))}
+}
 html[data-ff-intro] .ff-dock,body:has(dialog[open]) .ff-dock,.ff-dock.ff-dock-keyboard{
- opacity:0;visibility:hidden;pointer-events:none;
+ visibility:hidden;pointer-events:none;
 }
-@media(hover:hover){
- .ff-dock .ff-dock-link:hover{color:#5c3512}
- .ff-dock-primary:hover .ff-dock-icon{background:#c4a279;transform:translateY(-2px)}
+@media(prefers-contrast:more){.ff-dock{--dock-muted:#565960;background:#fff}}
+@media(forced-colors:active){
+ .ff-dock .ff-dock-icon{color:LinkText}
+ .ff-dock-primary .ff-dock-icon{outline:2px solid LinkText}
+ .ff-dock-indicator::before{background:CanvasText}
 }
-@media(max-width:359px){.ff-dock{width:calc(100% - 24px);padding-right:8px;padding-left:8px}.ff-dock .ff-dock-link{font-size:9px}.ff-dock-indicator{left:8px;width:calc((100% - 16px)/5)}}
-@media(prefers-reduced-motion:reduce){.ff-dock,.ff-dock-indicator,.ff-dock .ff-dock-link,.ff-dock-primary .ff-dock-icon{transition:none}}
-body.motion-paused .ff-dock,body.motion-paused .ff-dock-indicator,body.motion-paused .ff-dock .ff-dock-link,body.motion-paused .ff-dock-primary .ff-dock-icon{transition:none}
+@media(prefers-reduced-motion:reduce){.ff-dock *{transition:none!important}}
+body.motion-paused .ff-dock *{transition:none!important}
 @media print{.ff-dock{display:none}body.has-ff-dock{padding-bottom:0}}
 
 /* Fine Form — no overlines preceding primary section headings. */
@@ -396,62 +434,6 @@ body[data-page=home] .ff-hero .hero-content{
  body[data-design=kinetic] .site-header{transition:none}
 }
 body.motion-paused[data-design=kinetic] .site-header{transition:none}
-
-/* Barra flutuante Fine Form: vidro fosco ativo desde a abertura.
-   Mesmo acabamento do header ao rolar, sem depender do scroll.
-   Preserva posição, links, indicador e regras de acessibilidade. */
-body[data-design=kinetic] .ff-dock{
- background:rgba(248,250,248,.86);
- border:1px solid rgba(255,255,255,.80);
- -webkit-backdrop-filter:blur(24px) saturate(175%);
- backdrop-filter:blur(24px) saturate(175%);
- box-shadow:0 12px 34px rgba(22,35,31,.13),inset 0 1px 0 rgba(255,255,255,.78);
-}
-body[data-design=kinetic] .ff-dock-indicator{
- background:rgba(83,195,177,.21);
- border:1px solid rgba(255,255,255,.65);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.70);
-}
-@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
- body[data-design=kinetic] .ff-dock{background:rgba(249,250,249,.97)}
-}
-@media(prefers-contrast:more){
- body[data-design=kinetic] .ff-dock{
-  background:rgba(255,255,255,.96);
-  border-color:#4b625b;
- }
- body[data-design=kinetic] .ff-dock-indicator{background:#e7d9c7}
-}
-
-/* Entrada de texto, modal e loader têm prioridade sobre o dock recolhido. */
-body[data-design=kinetic] .ff-dock.ff-dock-keyboard,
-html[data-ff-intro] body[data-design=kinetic] .ff-dock,
-body[data-design=kinetic]:has(dialog[open]) .ff-dock {
- opacity:0!important;visibility:hidden!important;pointer-events:none!important;
-}
-
-/* Refinamento: mesmo acabamento do header, sem reduzir durante a rolagem. */
-body[data-design=kinetic] .ff-dock {
- width:min(390px,calc(100% - 36px));
- height:72px;
- padding:5px 8px;
- border:1px solid rgba(255,255,255,.80);
- background:rgba(248,250,248,.86);
- -webkit-backdrop-filter:blur(24px) saturate(175%);
- backdrop-filter:blur(24px) saturate(175%);
- box-shadow:0 12px 34px rgba(22,35,31,.13),inset 0 1px 0 rgba(255,255,255,.78);
-}
-body[data-design=kinetic] .ff-dock-indicator {
- left:8px;top:8px;
- width:calc((100% - 16px)/5);height:54px;
-}
-body[data-design=kinetic] .ff-dock .ff-dock-link {height:58px}
-@media(prefers-contrast:more),(prefers-reduced-transparency:reduce){
- body[data-design=kinetic] .ff-dock{
-  background:rgba(255,255,255,.98);border-color:#40574f;
-  -webkit-backdrop-filter:none;backdrop-filter:none;
- }
-}
 
 /* Fine Form Care — cards compactos, sem selos ou setas redundantes. */
 .care-section .care-showcase{max-width:980px;margin-inline:auto}
@@ -663,158 +645,6 @@ body[data-page=home] .closing-section{padding-top:0}
  body[data-page=home] .personal-section .hours-panel dl>div{gap:10px}
  body[data-page=home] .faq-section{padding-top:34px;padding-bottom:48px;gap:22px}
  body[data-page=home] .faq-section .faq-list summary{padding:18px 0;line-height:1.5}
-}
-
-
-/* Fine Form Liquid Glass segmented dock — referência: aba ativa em cápsula.
-   A navegação nativa, o recolhimento no scroll, o loader e o teclado continuam funcionando. */
-body[data-design=kinetic] .ff-dock{
- width:min(426px,calc(100% - 28px));
- height:72px;
- padding:7px 9px;
- display:grid;
- grid-template-columns:var(--dock-columns,1fr 1fr 1fr 1fr 1fr);
- align-items:center;
- gap:2px;
- border:1px solid rgba(255,255,255,.88);
- border-radius:25px;
- background:rgba(248,250,248,.86);
- -webkit-backdrop-filter:blur(24px) saturate(175%);
- backdrop-filter:blur(24px) saturate(175%);
- box-shadow:0 12px 34px rgba(22,35,31,.13),inset 0 1px 0 rgba(255,255,255,.9);
- transition:grid-template-columns .46s cubic-bezier(.22,1,.36,1),
-  width .37s cubic-bezier(.22,1,.36,1),
-  height .37s cubic-bezier(.22,1,.36,1),
-  padding .37s cubic-bezier(.22,1,.36,1),
-  border-radius .37s cubic-bezier(.22,1,.36,1),
-  opacity .2s ease,visibility .2s ease;
-}
-body[data-design=kinetic] .ff-dock::before{
- content:"";position:absolute;inset:1px;z-index:-1;pointer-events:none;
- border-radius:24px;
- background:linear-gradient(154deg,rgba(255,255,255,.35),rgba(255,255,255,0) 58%);
-}
-body[data-design=kinetic] .ff-dock-indicator{display:none!important}
-body[data-design=kinetic] .ff-dock>.ff-dock-link{
- position:relative;min-width:0;width:100%;height:54px;
- padding:0 5px;gap:0;
- flex-direction:row;align-items:center;justify-content:center;
- border:1px solid transparent;border-radius:19px;
- color:#202925;background:transparent;
- transform:none;
- font:600 12px/1.2 'FF Sans',Arial,sans-serif;
- white-space:nowrap;overflow:hidden;
- transition:background-color .28s ease,color .28s ease,
-  border-color .28s ease,box-shadow .28s ease,transform .28s ease;
-}
-body[data-design=kinetic] .ff-dock .ff-dock-link .ff-dock-icon,
-body[data-design=kinetic] .ff-dock .ff-dock-primary .ff-dock-icon{
- flex:0 0 24px;width:24px;height:24px;
- display:grid;place-items:center;border:0;border-radius:0;
- background:transparent;box-shadow:none;
- transform:none;transition:transform .28s cubic-bezier(.22,1,.36,1);
-}
-body[data-design=kinetic] .ff-dock .ff-dock-icon svg,
-body[data-design=kinetic] .ff-dock .ff-dock-primary .ff-dock-icon svg{
- width:23px;height:23px;stroke-width:1.8;
-}
-body[data-design=kinetic] .ff-dock .ff-dock-label{
- display:block;max-width:0;opacity:0;overflow:hidden;
- margin:0;transform:translateX(-4px);
- font-size:12px;letter-spacing:-.01em;
- transition:max-width .42s cubic-bezier(.22,1,.36,1),
-  margin .42s cubic-bezier(.22,1,.36,1),
-  opacity .2s ease,transform .32s cubic-bezier(.22,1,.36,1);
-}
-body[data-design=kinetic] .ff-dock>.ff-dock-link[aria-current]{
- padding:0 10px;
- gap:0;
- color:#f8fbfa;
- background:linear-gradient(150deg,#22292a,#111719);
- border-color:rgba(255,255,255,.13);
- box-shadow:0 5px 12px rgba(15,27,26,.2),inset 0 1px 0 rgba(255,255,255,.11);
- animation:ff-dock-pill-appear .32s cubic-bezier(.2,.8,.2,1) both;
-}
-body[data-design=kinetic] .ff-dock .ff-dock-link[aria-current] .ff-dock-icon{
- background:transparent;border:0;box-shadow:none;color:#f8fbfa;
-}
-body[data-design=kinetic] .ff-dock .ff-dock-link[aria-current] .ff-dock-label{
- max-width:76px;margin-left:8px;opacity:1;transform:translateX(0);
-}
-@keyframes ff-dock-pill-appear{
- 0%{transform:scale(.94)}
- 100%{transform:scale(1)}
-}
-body[data-design=kinetic] .ff-dock .ff-dock-link:active .ff-dock-icon{
- transform:scale(.86);
-}
-body[data-design=kinetic] .ff-dock .ff-dock-link:focus-visible{
- outline:2px solid #754f20;outline-offset:-2px;
-}
-@media(hover:hover) and (pointer:fine){
- body[data-design=kinetic] .ff-dock>.ff-dock-link:not([aria-current]):hover{
-  background:rgba(83,195,177,.14);color:#4b2d12;
- }
- body[data-design=kinetic] .ff-dock>.ff-dock-link[aria-current]:hover{
-  color:#fff;background:linear-gradient(150deg,#293839,#111719);
- }
-}
-@media(max-width:359px){
- body[data-design=kinetic] .ff-dock{
-  width:calc(100% - 18px);padding:6px;gap:0;height:66px;
- }
- body[data-design=kinetic] .ff-dock>.ff-dock-link{
-  height:50px;padding:0 3px;border-radius:17px;
- }
- body[data-design=kinetic] .ff-dock>.ff-dock-link[aria-current]{
-  padding:0 6px;
- }
- body[data-design=kinetic] .ff-dock .ff-dock-label{font-size:11px}
- body[data-design=kinetic] .ff-dock .ff-dock-link[aria-current] .ff-dock-label{
-  margin-left:4px;max-width:64px;
- }
- body[data-design=kinetic] .ff-dock .ff-dock-link .ff-dock-icon{
-  flex-basis:21px;width:21px;height:21px;
- }
- body[data-design=kinetic] .ff-dock .ff-dock-icon svg{width:20px;height:20px}
-}
-@media(prefers-reduced-motion:reduce){
- body[data-design=kinetic] .ff-dock,
- body[data-design=kinetic] .ff-dock .ff-dock-link,
- body[data-design=kinetic] .ff-dock .ff-dock-label{
-  transition:none!important;animation:none!important;
- }
-}
-body.motion-paused[data-design=kinetic] .ff-dock,
-body.motion-paused[data-design=kinetic] .ff-dock .ff-dock-link,
-body.motion-paused[data-design=kinetic] .ff-dock .ff-dock-label{
- transition:none!important;animation:none!important;
-}
-@media(prefers-contrast:more),(prefers-reduced-transparency:reduce){
- body[data-design=kinetic] .ff-dock{
-  background:#fff;border-color:#546c61;
-  -webkit-backdrop-filter:none;backdrop-filter:none;
- }
- body[data-design=kinetic] .ff-dock .ff-dock-link[aria-current]{
-  background:#101919;border-color:#101919;color:#fff;
- }
-}
-
-/* Fade discreto da barra inteira ao rolar — sem encolhimento. */
-body[data-design=kinetic] .ff-dock {
- transition:grid-template-columns .46s cubic-bezier(.22,1,.36,1),
-  opacity .26s ease,visibility .26s ease;
-}
-body[data-design=kinetic] .ff-dock.ff-dock-scroll-hidden {
- opacity:0;
- visibility:hidden;
- pointer-events:none;
-}
-@media(prefers-reduced-motion:reduce){
- body[data-design=kinetic] .ff-dock{transition:none!important}
-}
-body.motion-paused[data-design=kinetic] .ff-dock{
- transition:none!important;
 }
 
 

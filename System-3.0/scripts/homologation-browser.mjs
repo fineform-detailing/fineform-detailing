@@ -46,7 +46,41 @@ try{
   }
   if(mode==='maintenance'){await scan('manutencao','/','h1',async()=>{assert.match(await page.locator('h1').innerText(),/manutenção/);const h=await page.request.get(origin+'/api/health');assert.equal((await h.json()).maintenance,true);const r=await page.request.post(origin+'/api/quotes',{data:{}});assert.equal(r.status(),503);});await context.close();continue;}
   await scan('home','/','body',async()=>{if(mode==='live')await page.locator('[data-proposal-service="premium"]').waitFor({state:'visible'});if(mode==='hold')await page.getByText('Novas solicitações temporariamente suspensas.',{exact:false}).first().waitFor({state:'visible'});});
-  await scan('catalogo','/?catalog=10-10#cuidados','#service-grid',async()=>{assert.match(await page.locator('#service-grid').innerText(),/Premium/);await page.locator('[data-menu-vehicle="moto"]').click();assert.match(await page.locator('#service-grid').innerText(),/Moto Premium/);await page.locator('[data-menu-vehicle="car"]').click();await page.locator('[data-category="wheels"]').click();assert.equal(await page.locator('[data-catalog-group]:visible').count(),1);assert.match(await page.locator('[data-catalog-group="wheels"]').innerText(),/59/);assert.equal(await page.locator('[data-proposal-service="premium"]').isVisible(),false);await page.locator('[data-category="all"]').click();assert.equal(await page.locator('[data-catalog-group]:visible').count(),6);await page.locator('[data-proposal-service="premium"]').click();await page.locator('#dialog-title').waitFor({state:'visible'});assert.match(await page.locator('#dialog-title').innerText(),/Premium/);assert.equal(await page.locator('[data-proposal-service="fullClean"],[data-proposal-service^="ppf"]').count(),0);await page.keyboard.press('Escape');});
+  await scan('catalogo','/?catalog=10-10#cuidados','#service-grid',async()=>{assert.match(await page.locator('#service-grid').innerText(),/Premium/);await page.locator('[data-menu-vehicle="moto"]').click();assert.match(await page.locator('#service-grid').innerText(),/Moto Premium/);await page.locator('[data-menu-vehicle="car"]').click();
+    const rail=page.locator('.ff-rail'), current=rail.locator('[aria-current]');
+    assert.equal(await page.locator('[data-catalog-group]:visible').count(),6);
+    assert.equal(await page.locator('[data-category],.ff-catalog-heading').count(),0);
+    assert.match(await page.locator('[data-catalog-group="wheels"]').innerText(),/59/);
+    const jump=async id=>{
+     await page.locator('[data-catalog-group="'+id+'"]').evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().top-innerHeight*.38+24,behavior:'instant'}));
+    };
+    await jump('interior');
+    await rail.locator('[aria-current][aria-label="Interior"]').waitFor({state:'visible',timeout:4000});
+    await jump('wheels');
+    await rail.locator('[aria-current][aria-label="Rodas"]').waitFor({state:'visible',timeout:4000});
+    assert.equal(await current.count(),1);
+    const note=rail.locator('.ff-category-note');
+    await note.waitFor({state:'visible'});
+    assert.match(await note.innerText(),/Rodas/);
+    const box=await note.boundingBox();
+    await page.mouse.move(box.x+20,box.y+20);
+    await page.mouse.down();
+    await page.mouse.move(box.x+90,box.y+20,{steps:5});
+    await page.mouse.up();
+    await note.waitFor({state:'hidden',timeout:800});
+    await jump('paint');
+    await rail.locator('[aria-current][aria-label="Pintura"]').waitFor({state:'visible',timeout:4000});
+    assert.equal(await page.locator('[data-catalog-group]:visible').count(),6);
+    assert.equal(await page.locator('[data-proposal-service="premium"]').isVisible(),true);
+    const nav=page.locator('.ff-dock');
+    assert.equal(await nav.locator('a').count(),5);
+    await nav.locator('[data-dock="care"][aria-current]').waitFor({state:'visible'});
+    const plus=await nav.locator('.ff-dock-primary .ff-dock-icon').boundingBox();
+    assert.ok(Math.abs(plus.x+plus.width/2-width/2)<1);
+    assert.ok(plus.width>=44 && plus.width===plus.height);
+    await nav.locator('[data-dock="care"]').click();
+    await page.locator('[data-proposal-service="premium"]').click({position:{x:22,y:22}});
+    await page.locator('#dialog-title').waitFor({state:'visible'});assert.match(await page.locator('#dialog-title').innerText(),/Premium/);assert.equal(await page.locator('[data-proposal-service="fullClean"],[data-proposal-service^="ppf"]').count(),0);await page.keyboard.press('Escape');});
   await scan('orcamento',mode==='live'?'/atendimento/?service=premium':'/atendimento/?catalog=10-10&vehicle=car&service=premium','[name="model"]',async()=>{if(mode==='preview')return;await page.locator('[name="model"]').fill('Compacto sintético');await page.locator('#next-step').click();if(mode==='live'){await page.locator('[data-value="premium"]').waitFor({state:'visible'});assert.match(await page.locator('.quote-box').innerText(),/399/);assert.equal(await page.locator('[data-value="fullClean"]').count(),0);await page.locator('#next-step').click();await page.locator('[name="proposal-extra"][value="glassCare"]').check();assert.match(await page.locator('.quote-box').innerText(),/578/);await page.locator('#next-step').click();await page.locator('#next-step').click();await page.locator('[name="name"]').fill('Cliente QA fictício');await page.locator('[name="phone"]').fill('11900000999');await page.locator('[name="ack"]').check();await page.locator('#next-step').click();await page.locator('#ff-digital-receipt').waitFor({state:'visible',timeout:15000});assert.match(await page.locator('#ff-digital-receipt').innerText(),/578/);const link=await page.locator('#ff-digital-receipt .tracking-link').getAttribute('href');await page.goto(link,{waitUntil:'domcontentloaded'});await page.locator('.status-badge').waitFor({state:'visible'});assert.match(await page.locator('#tracking-content').innerText(),/578/);}else{assert.match(await page.locator('#form-error').innerText(),/suspensas/);}});
   await scan('care',mode==='live'?'/atendimento/?plan=careFrequent':'/atendimento/?care=10-10&plan=careFrequent','[name="model"]',async()=>{if(mode!=='live')return;await page.locator('[name="model"]').fill('Compacto sintético');await page.locator('#next-step').click();await page.locator('[data-value="careFrequent"]').waitFor({state:'visible'});assert.match(await page.locator('.quote-box').innerText(),/259/);});
   await scan('painel','/painel/','#access-form',async()=>{await page.locator('[name="key"]').fill(key);await page.locator('#access-form button[type="submit"]').click();await page.locator('.ff-overview-hero').waitFor({state:'visible',timeout:15000});});

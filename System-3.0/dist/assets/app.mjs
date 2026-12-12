@@ -3,7 +3,7 @@ import {proposalPlans} from './care-versioned.mjs';
 import {mountCatalog} from './catalog-explorer.mjs';
 import {PREVIEW_PARAM,CATALOG,descriptions,proposalPrice} from './commercial-preview.mjs';
 import {mountPublicBusiness} from './public-business.mjs';
-import {mountCarePlans} from './care-plans.mjs?v=care18';
+import {mountCarePlans} from './care-plans.mjs?v=care19';
 import {renderFooter} from './footer.mjs';
 import {mountFloatingNav} from './floating-nav.mjs';
 import {mountHeaderGlass} from './header-glass.mjs';

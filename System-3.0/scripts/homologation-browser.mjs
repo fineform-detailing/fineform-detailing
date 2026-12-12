@@ -129,19 +129,19 @@ try{
     assert.match(await plan.innerText(),/1 Essencial \+ 1 Premium por mês/);
     assert.match(await plan.innerText(),/259/);
     assert.doesNotMatch(await plan.innerText(),/ciclo pago/);
-    assert.equal(await plan.locator('img').count(),1);
+    assert.equal(await plan.locator('img,picture').count(),0);
     assert.equal(await plan.locator('a').getAttribute('href'),'./atendimento/?care=10-10&plan=careFrequent');
-    for(const card of await cards.all()){
-     await card.scrollIntoViewIfNeeded();
-     await card.locator('img').evaluate(img=>img.decode());
-     assert.ok(await card.locator('img').evaluate(img=>img.naturalWidth>0 && img.currentSrc.includes('/assets/care-')));
-    }
-    const geometry=await cards.evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,w:r.width}}));
-    const sameRow=Math.abs(geometry[0].y-geometry[1].y)<30;
-    for(let i=1;i<geometry.length;i++){
-     if(sameRow)assert.ok(geometry[i].x-geometry[i-1].right>=47,'48px minimum gap on desktop');
-     else assert.ok(geometry[i].y-geometry[i-1].bottom>=31,'32px minimum gap in single column');
-    }
+    assert.equal(await page.locator('#plan-grid img,#plan-grid picture').count(),0);
+    const rail=page.locator('#plan-grid .care-pricing-grid');
+    assert.ok(await rail.evaluate(el=>el.scrollWidth>el.clientWidth),'horizontal overflow confined to carousel');
+    const geometry=await cards.evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right}}));
+    for(let i=1;i<geometry.length;i++)assert.ok(geometry[i].x-geometry[i-1].right>=19,'generous horizontal gap');
+    await page.locator('[data-care-next]').click();
+    await page.waitForFunction(()=>document.querySelector('[data-care-slide="1"]').getAttribute('aria-current')==='true');
+    await page.locator('[data-care-slide="2"]').click();
+    await page.waitForFunction(()=>document.querySelector('[data-care-slide="2"]').getAttribute('aria-current')==='true');
+    await page.locator('[data-care-slide="0"]').click();
+    await page.waitForFunction(()=>document.querySelector('[data-care-slide="0"]').getAttribute('aria-current')==='true');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal overflow');
     await page.waitForFunction(()=>{const image=document.querySelector('.hero-image img');return image.complete&&image.naturalWidth>0&&image.currentSrc.includes('fineform-applicator');},null,{timeout:6000});
     await page.locator('#care').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'start'}));

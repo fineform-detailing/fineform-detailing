@@ -123,21 +123,28 @@ try{
    await page.waitForFunction(()=>window.scrollY===0 && !document.querySelector('.ff-dock.is-scrolling'),null,{timeout:2000});
    if(mode==='live'){
     await page.locator('#care').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'start'}));
-    await page.locator('[data-plan-index="1"]').click();
-    const plan=page.locator('#plan-grid .care-feature:not([hidden])');
+    const cards=page.locator('#plan-grid .care-pricing-card');
+    assert.equal(await cards.count(),3);
+    const plan=page.locator('#plan-grid [data-plan="careFrequent"]');
     assert.match(await plan.innerText(),/1 Essencial \+ 1 Premium por mês/);
     assert.match(await plan.innerText(),/259/);
     assert.doesNotMatch(await plan.innerText(),/ciclo pago/);
-    assert.equal(await plan.locator('img,picture').count(),0);
-    assert.equal(await plan.locator('.care-cover').count(),1);
-    assert.equal(await plan.locator('.care-cover').evaluate(el=>getComputedStyle(el).backgroundImage.includes('url(')),false);
+    assert.equal(await plan.locator('img').count(),1);
+    assert.equal(await plan.locator('a').getAttribute('href'),'./atendimento/?care=10-10&plan=careFrequent');
+    for(const card of await cards.all()){
+     await card.scrollIntoViewIfNeeded();
+     await card.locator('img').evaluate(img=>img.decode());
+     assert.ok(await card.locator('img').evaluate(img=>img.naturalWidth>0 && img.currentSrc.includes('/assets/care-')));
+    }
+    const geometry=await cards.evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right,bottom:r.bottom,w:r.width}}));
+    const sameRow=Math.abs(geometry[0].y-geometry[1].y)<30;
+    for(let i=1;i<geometry.length;i++){
+     if(sameRow)assert.ok(geometry[i].x-geometry[i-1].right>=47,'48px minimum gap on desktop');
+     else assert.ok(geometry[i].y-geometry[i-1].bottom>=31,'32px minimum gap in single column');
+    }
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal overflow');
     await page.waitForFunction(()=>{const image=document.querySelector('.hero-image img');return image.complete&&image.naturalWidth>0&&image.currentSrc.includes('fineform-applicator');},null,{timeout:6000});
-    await page.emulateMedia({reducedMotion:'no-preference'});
-    try{
-     await page.locator('[data-plan-index="0"]').click();
-     await page.locator('[data-plan-index="1"]').click();
-     await page.waitForFunction(()=>document.querySelector('#plan-grid .care-feature:not([hidden]) .care-caption').getAnimations().some(a=>a.playState==='running'||a.playState==='finished'),null,{timeout:3000});
-    }finally{await page.emulateMedia({reducedMotion:'reduce'});}
+    await page.locator('#care').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'start'}));
     await page.screenshot({path:resolve(output,device+'-assinatura.png'),animations:'disabled'});
     await page.locator('.velocity-band').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center'}));
     const track=page.locator('.ff-editorial-ticker-track');

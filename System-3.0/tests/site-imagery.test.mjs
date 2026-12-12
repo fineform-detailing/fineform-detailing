@@ -15,7 +15,7 @@ test('Imagens Fine Form e variantes mobile existem como WebP, sem referência ex
   }
  }
 });
-test('capa usa o aplicador e Care usa cards sem imagens',async()=>{
+test('capa usa o aplicador e os três cards Care não têm imagens',async()=>{
  const html=await readFile('dist/index.html','utf8');
  const care=await readFile('dist/assets/care-plans.mjs','utf8');
  const motion=await readFile('dist/assets/studio-motion.mjs','utf8');
@@ -24,7 +24,7 @@ test('capa usa o aplicador e Care usa cards sem imagens',async()=>{
  assert.ok(cover);
  assert.equal(cover.querySelector('img')?.getAttribute('src'),'assets/fineform-applicator.webp');
  assert.equal(cover.querySelector('source')?.getAttribute('srcset'),'assets/fineform-applicator-mobile.webp');
- assert.doesNotMatch(care,/<img\b|<picture\b|fineform-.*\.webp/);assert.match(care,/care-cover/);assert.match(care,/care-plan-number/);assert.ok(doc.querySelector('.hero-actions a[href="#care"]'));
+ assert.doesNotMatch(care,/<img\b|<picture\b|care-pricing-photo/);assert.ok(doc.querySelector('.hero-actions a[href="#care"]'));
  for(const n of ['polish','interior','wheels'])assert.ok(motion.includes('fineform-'+n+'.webp'));
  assert.equal(doc.querySelector('.ff-brand-gallery'),null);
  assert.equal(doc.querySelector('.hero-secondary'),null);

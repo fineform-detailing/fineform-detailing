@@ -10,7 +10,7 @@ assert.equal(image.toString('ascii', 0, 4), 'RIFF', 'cabeçalho RIFF');
 assert.equal(image.toString('ascii', 8, 12), 'WEBP', 'imagem precisa ser WebP');
 assert.ok(html.includes('src="assets/' + photo + '"'), 'capa precisa usar o material fornecido para Fine Form');
 assert.ok(html.includes('rel="preload" as="image" href="assets/' + photo + '"'), 'preload da capa');
-for(const name of ['fineform-applicator','fineform-home','fineform-facade','fineform-studio','fineform-polish','fineform-wheels','fineform-interior']){
+for(const name of ['fineform-applicator','fineform-home','fineform-facade','fineform-studio','fineform-polish','fineform-wheels','fineform-interior','care-essencial','care-premium','care-moto']){
  for(const suffix of ['','-mobile']){
   const bytes=await readFile('dist/assets/'+name+suffix+'.webp');
   assert.equal(bytes.toString('ascii',0,4),'RIFF');

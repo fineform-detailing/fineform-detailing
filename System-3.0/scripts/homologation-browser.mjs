@@ -123,21 +123,40 @@ try{
    await page.waitForFunction(()=>window.scrollY===0 && !document.querySelector('.ff-dock.is-scrolling'),null,{timeout:2000});
    if(mode==='live'){
     await page.locator('#care').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'start'}));
-    await page.locator('[data-plan-index="1"]').click();
-    const plan=page.locator('#plan-grid .care-feature:not([hidden])');
+    const cards=page.locator('#plan-grid .care-pricing-card');
+    assert.equal(await cards.count(),3);
+    const plan=page.locator('#plan-grid [data-plan="careFrequent"]');
     assert.match(await plan.innerText(),/1 Essencial \+ 1 Premium por mês/);
     assert.match(await plan.innerText(),/259/);
     assert.doesNotMatch(await plan.innerText(),/ciclo pago/);
     assert.equal(await plan.locator('img,picture').count(),0);
-    assert.equal(await plan.locator('.care-cover').count(),1);
-    assert.equal(await plan.locator('.care-cover').evaluate(el=>getComputedStyle(el).backgroundImage.includes('url(')),false);
+    assert.equal(await plan.locator('a').getAttribute('href'),'./atendimento/?care=10-10&plan=careFrequent');
+    assert.equal(await page.locator('#plan-grid img,#plan-grid picture').count(),0);
+    const rail=page.locator('#plan-grid .care-pricing-grid');
+    assert.equal(await page.locator('#care-title').textContent(),'Planos Fine Form Care');
+    assert.equal(await page.locator('#care .care-heading p').textContent(),'Escolha o plano ideal para manter seu veículo sempre impecável.');
+    const geometry=await cards.evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,right:r.right}}));
+    for(let i=1;i<geometry.length;i++)assert.ok(geometry[i].x-geometry[i-1].right>=19,'generous horizontal gap');
+    const scrolling=await rail.evaluate(el=>el.scrollWidth>el.clientWidth+1);
+    if(device==='mobile')assert.ok(scrolling,'mobile native carousel');
+    if(scrolling){
+     await page.locator('[data-care-next]').click();
+     await page.waitForFunction(()=>document.querySelector('[data-care-slide="1"]').getAttribute('aria-current')==='true');
+     await page.locator('[data-care-slide="2"]').click();
+     await page.waitForFunction(()=>document.querySelector('[data-care-slide="2"]').getAttribute('aria-current')==='true');
+     await page.locator('[data-care-slide="0"]').click();
+     await page.waitForFunction(()=>document.querySelector('[data-care-slide="0"]').getAttribute('aria-current')==='true');
+    }else{
+     assert.equal(await page.locator('.care-carousel-toolbar').isVisible(),false);
+    }
+    for(const [id,price,desc] of [['careEssential',169,'2 Essenciais por mês'],['careFrequent',259,'1 Essencial + 1 Premium por mês'],['careMoto',279,'2 Moto Premium por mês']]){
+     const card=page.locator('#plan-grid [data-plan="'+id+'"]');
+     assert.ok((await card.locator('.care-price strong').textContent()).includes(String(price)));
+     assert.equal(await card.locator('.care-description').textContent(),desc);
+    }
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal overflow');
     await page.waitForFunction(()=>{const image=document.querySelector('.hero-image img');return image.complete&&image.naturalWidth>0&&image.currentSrc.includes('fineform-applicator');},null,{timeout:6000});
-    await page.emulateMedia({reducedMotion:'no-preference'});
-    try{
-     await page.locator('[data-plan-index="0"]').click();
-     await page.locator('[data-plan-index="1"]').click();
-     await page.waitForFunction(()=>document.querySelector('#plan-grid .care-feature:not([hidden]) .care-caption').getAnimations().some(a=>a.playState==='running'||a.playState==='finished'),null,{timeout:3000});
-    }finally{await page.emulateMedia({reducedMotion:'reduce'});}
+    await page.locator('#care').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'start'}));
     await page.screenshot({path:resolve(output,device+'-assinatura.png'),animations:'disabled'});
     await page.locator('.velocity-band').evaluate(el=>el.scrollIntoView({behavior:'instant',block:'center'}));
     const track=page.locator('.ff-editorial-ticker-track');

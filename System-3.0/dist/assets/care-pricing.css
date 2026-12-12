@@ -59,3 +59,53 @@ body[data-page=home] #care #plan-grid{max-width:920px;width:100%;margin-inline:a
 }
 @media(max-width:359px){#care #plan-grid .care-pricing-grid{--slide:calc(100% - 22px);gap:20px}#care #plan-grid .care-pricing-panel,#care #plan-grid .care-pricing-benefits{padding-inline:15px}#care #plan-grid .care-price strong{font-size:32px}}
 @media(prefers-reduced-motion:reduce){#care #plan-grid *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Approved Fine Form reference: monochrome, continuous cards and authentic terms. */
+body[data-page=home] #care.care-section{background:#f3f3f5}
+body[data-page=home] #care .care-heading{margin-bottom:clamp(32px,5vw,64px)}
+#care .care-heading::before{content:'';display:block;width:34px;height:4px;border-radius:10px;background:#28292a;margin:0 auto 24px}
+body[data-page=home] #care .care-heading h2{font-size:clamp(30px,4.6vw,56px);font-weight:700;letter-spacing:-.055em;line-height:1.08;color:#171717;text-wrap:balance}
+body[data-page=home] #care .care-heading p{max-width:650px;font-size:clamp(15px,1.7vw,19px);line-height:1.5;color:#55565a;margin:16px auto 0;text-wrap:balance}
+body[data-page=home] #care #plan-grid{max-width:1240px;container-type:inline-size}
+#care #plan-grid .care-pricing-grid{--slide:min(410px,calc(100% - 40px));gap:32px;padding:16px 8px 32px}
+#care #plan-grid .care-pricing-card{--care-ink:#171717;--care-muted:#55565a;--care-rule:#dedee2;--care-accent:#171717;padding:30px 28px 26px;border:1px solid #ffffffb0;border-radius:32px;background:linear-gradient(145deg,#fff,#f7f7f9);box-shadow:0 18px 32px #16181c10,0 4px 8px #16181c06}
+#care #plan-grid .care-pricing-premium{--care-ink:#fff;--care-muted:#d5d5d8;--care-rule:#ffffff38;--care-accent:#fff;background:linear-gradient(145deg,#28292b,#101112);border-color:#303033;box-shadow:0 20px 32px #1112172c,0 5px 9px #11121712}
+#care #plan-grid .care-pricing-panel,#care #plan-grid .care-pricing-premium .care-pricing-panel{padding:0;background:none;border-radius:0;box-shadow:none}
+#care #plan-grid .care-pricing-heading{margin-bottom:24px;min-height:54px;align-items:flex-start}
+#care #plan-grid .care-symbol{display:grid;place-items:center;position:relative;width:54px;height:54px;flex:none;background:#ececef;color:#171717;border-radius:18px}
+#care #plan-grid .care-symbol svg{width:32px;height:32px}
+#care #plan-grid .care-pricing-premium .care-symbol{color:#fff;background:#ffffff17}
+#care #plan-grid .care-spark{position:absolute;right:3px;top:3px;font-size:15px;color:#fff;line-height:1}
+#care #plan-grid .care-pricing-badge{color:#171717;background:#fff;border-radius:99px;padding:7px 11px;font-size:11px;font-weight:700;white-space:nowrap}
+#care #plan-grid .care-pricing-panel h3{font-size:clamp(23px,2.1vw,29px);font-weight:700;letter-spacing:-.045em;line-height:1.15;margin:0 0 10px}
+#care #plan-grid .care-plan-caption{font-size:14px;line-height:1.48;min-height:3em;margin:0;color:var(--care-muted);text-wrap:pretty}
+#care #plan-grid .care-price{gap:5px;margin:24px 0 24px;align-items:baseline}
+#care #plan-grid .care-price strong{font-size:clamp(32px,3.15vw,46px);letter-spacing:-.055em;font-weight:750}
+#care #plan-grid .care-price>span{font-size:14px}
+#care #plan-grid .care-pricing-benefits{padding:24px 0 0;border-top:1px solid var(--care-rule)}
+#care #plan-grid .care-pricing-benefits ul{gap:14px;margin:0 0 30px}
+#care #plan-grid .care-pricing-benefits li{gap:12px;font-size:14px;line-height:1.45}
+#care #plan-grid .care-check{width:19px;height:19px;font-size:12px;color:var(--care-ink)}
+#care #plan-grid .care-interest.button{justify-content:center;min-height:48px;background:#e6e6e9;border-color:#e6e6e9;color:#171717;font-weight:700;font-size:14px}
+#care #plan-grid .care-interest.button:hover{background:#d8d8dc;color:#171717}
+#care #plan-grid .care-pricing-premium .care-interest.button{background:#fff;border-color:#fff;color:#171717}
+#care #plan-grid .care-pricing-premium .care-interest.button:hover{background:#e6e6e9;color:#171717}
+@container (min-width:1000px){
+ #care #plan-grid .care-pricing-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row;grid-auto-columns:auto;gap:clamp(32px,3.3cqi,44px);overflow:visible;padding:20px 8px 28px;scroll-snap-type:none}
+ #care #plan-grid .care-pricing-premium{position:relative;top:-12px;margin-bottom:-12px}
+ #care #plan-grid .care-carousel-toolbar,#care #plan-grid .care-carousel-footer{display:none}
+}
+@media(max-width:600px){
+ #care #plan-grid .care-pricing-grid{--slide:calc(100% - 32px);gap:24px;padding:14px 4px 26px}
+ #care #plan-grid .care-pricing-card{padding:24px 22px;border-radius:28px}
+ #care #plan-grid .care-price strong{font-size:38px}
+ #care #plan-grid .care-pricing-heading{margin-bottom:20px}
+ #care #plan-grid .care-pricing-panel h3{font-size:26px}
+}
+@media(max-width:359px){
+ #care #plan-grid .care-pricing-grid{--slide:calc(100% - 20px);gap:20px}
+ #care #plan-grid .care-pricing-card{padding:22px 17px}
+ #care #plan-grid .care-price strong{font-size:32px}
+ #care #plan-grid .care-pricing-panel h3{font-size:23px}
+ #care #plan-grid .care-pricing-badge{font-size:10px;padding:6px 8px}
+}

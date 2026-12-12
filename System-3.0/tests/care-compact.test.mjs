@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {JSDOM} from 'jsdom';
 import {mountCarePlans} from '../dist/assets/care-plans.mjs';
 import {plans} from '../dist/assets/catalog.mjs';
-import {proposalPlans} from '../dist/assets/care-versioned.mjs';
+import {proposalPlans,newPlan} from '../dist/assets/care-versioned.mjs';
 
 test('Care mostra três cards em carrossel sem imagens, valores e links de ambos os catálogos',async()=>{
  for(const catalog of [plans,proposalPlans]){
@@ -18,6 +18,8 @@ test('Care mostra três cards em carrossel sem imagens, valores e links de ambos
    assert.equal(host.querySelectorAll('[data-plan-index]').length,0);
    assert.equal(host.querySelectorAll('.care-pricing-premium').length,1);
    assert.equal(host.querySelectorAll('img,picture').length,0);
+   assert.equal(host.querySelectorAll('.care-symbol svg').length,3);
+   assert.equal(host.querySelector('.care-pricing-badge').textContent,'✦ Destaque');
    assert.equal(host.querySelectorAll('[data-care-slide]').length,3);
    host.querySelector('[data-care-next]').click();
    assert.equal(host.querySelector('[data-care-slide="1"]').getAttribute('aria-current'),'true');
@@ -28,6 +30,11 @@ test('Care mostra três cards em carrossel sem imagens, valores e links de ambos
     assert.equal(card.querySelector('h3').textContent,p.name);
     assert.equal(card.querySelector('.care-price strong').textContent,'R$ '+p.price);
     assert.equal(card.querySelector('.care-description').textContent,p.description);
+    const c=p.careVersion?newPlan(p.id):null;
+    const visits=c?c.essential+c.premium+c.moto:p.visits;
+    assert.match(card.textContent,new RegExp(visits+' visitas mensais'));
+    if(c?.porte)assert.ok(card.textContent.includes('porte '+c.porte));
+    assert.doesNotMatch(card.textContent,/Mais escolhido|Atendimento prioritário|Benefícios exclusivos/);
     assert.equal(card.querySelector('.care-interest').getAttribute('href'),'/atendimento/?'+(p.careVersion?'care=10-10&':'')+'plan='+p.id);
     assert.equal(card.querySelectorAll('img,picture').length,0);
     if(p.saving>0)assert.equal(card.querySelector('.care-facts dd').textContent,'R$ '+p.saving);
@@ -41,5 +48,8 @@ test('Care mostra três cards em carrossel sem imagens, valores e links de ambos
  assert.match(css,/grid-auto-flow:column/);
  assert.match(css,/gap:32px/);
  assert.match(css,/prefers-reduced-motion/);
- assert.match(await readFile('dist/index.html','utf8'),/care-pricing\.css\?v=care19/);
+ const html=await readFile('dist/index.html','utf8');
+ assert.match(html,/care-pricing\.css\?v=care20/);
+ assert.match(html,/Planos Fine Form Care<\/h2>/);
+ assert.match(html,/Escolha o plano ideal para manter seu veículo sempre impecável\./);
 });

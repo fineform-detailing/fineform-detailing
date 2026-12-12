@@ -1,15 +1,14 @@
 /* Fine Form Care — an image-free membership carousel, scoped to home. */
 body[data-page=home] #care .care-heading{margin-bottom:clamp(32px,4vw,48px)}
-body[data-page=home] #care #plan-grid{max-width:1080px;width:100%;margin-inline:auto;min-width:0}
+body[data-page=home] #care #plan-grid{max-width:920px;width:100%;margin-inline:auto;min-width:0}
 #care #plan-grid .care-carousel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 8px 4px}
 #care #plan-grid .care-carousel-hint{font-size:13px;color:#55585a;line-height:1.5}
 #care #plan-grid .care-carousel-arrows{display:flex;align-items:center;gap:10px}
 #care #plan-grid .care-carousel-arrows button{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid #d9d9d6;background:#fff;color:#171717;font-size:21px;line-height:1;transition:background .2s,color .2s;flex-shrink:0}
 #care #plan-grid .care-carousel-arrows button:disabled{opacity:.35;cursor:default}
 #care #plan-grid .care-carousel-arrows button:not(:disabled):hover{background:#171717;color:#fff}
-#care #plan-grid .care-pricing-grid{--slide:min(410px,calc(100% - 48px));display:grid;grid-auto-flow:column;grid-auto-columns:var(--slide);align-items:stretch;gap:32px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:8px;padding:20px 8px 28px;scrollbar-width:none;min-width:0}
+#care #plan-grid .care-pricing-grid{--slide:min(500px,calc(100% - 48px));display:grid;grid-auto-flow:column;grid-auto-columns:var(--slide);align-items:stretch;gap:32px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:8px;padding:20px 8px 28px;scrollbar-width:none;min-width:0}
 #care #plan-grid .care-pricing-grid::-webkit-scrollbar{display:none}
-#care #plan-grid .care-pricing-grid::after{content:'';width:max(0px,calc(100% - var(--slide) - 32px));pointer-events:none}
 #care #plan-grid .care-pricing-card{
  --care-ink:#18191a;--care-muted:#56595c;--care-rule:#dededb;--care-accent:#a44400;
  display:flex;flex-direction:column;align-items:stretch;min-width:0;min-height:0;gap:0;padding:8px;overflow:hidden;text-align:left;scroll-snap-align:start;
@@ -52,12 +51,11 @@ body[data-page=home] #care #plan-grid{max-width:1080px;width:100%;margin-inline:
 #care #plan-grid .care-carousel-count{font-size:12px;letter-spacing:.08em;color:#55585a;font-variant-numeric:tabular-nums}
 @media(max-width:600px){
  #care #plan-grid .care-pricing-grid{--slide:calc(100% - 36px);gap:24px;padding:16px 4px 24px;scroll-padding-inline:4px}
- #care #plan-grid .care-pricing-grid::after{width:max(0px,calc(100% - var(--slide) - 24px))}
- #care #plan-grid .care-pricing-panel{padding:22px 19px 24px}
+  #care #plan-grid .care-pricing-panel{padding:22px 19px 24px}
  #care #plan-grid .care-pricing-benefits{padding:22px 19px 18px}
  #care #plan-grid .care-pricing-heading{margin-bottom:24px}
  #care #plan-grid .care-interest.button{padding:12px 16px}
  #care #plan-grid .care-carousel-toolbar,#care #plan-grid .care-carousel-footer{padding-inline:4px}
 }
-@media(max-width:359px){#care #plan-grid .care-pricing-grid{--slide:calc(100% - 22px);gap:20px}#care #plan-grid .care-pricing-grid::after{width:max(0px,calc(100% - var(--slide) - 20px))}#care #plan-grid .care-pricing-panel,#care #plan-grid .care-pricing-benefits{padding-inline:15px}#care #plan-grid .care-price strong{font-size:32px}}
+@media(max-width:359px){#care #plan-grid .care-pricing-grid{--slide:calc(100% - 22px);gap:20px}#care #plan-grid .care-pricing-panel,#care #plan-grid .care-pricing-benefits{padding-inline:15px}#care #plan-grid .care-price strong{font-size:32px}}
 @media(prefers-reduced-motion:reduce){#care #plan-grid *{scroll-behavior:auto!important;transition:none!important}}
